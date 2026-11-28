@@ -112,6 +112,22 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Component Registry
      - Ledong Max S31 的 ST7123 触摸驱动
      - Apache-2.0
+   * - `rc522 <https://components.espressif.com/components/abobija/rc522/versions/4.0.1/readme>`__ v4.0.1
+     - Component Registry
+     - Ledong Max S31 的 MFRC522 RFID 读卡器驱动
+     - Apache-2.0
+   * - `esp_codec_dev <https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.6.2/readme>`__ v1.6.2
+     - Component Registry
+     - Ledong Max S31 的 ES8390 音频编解码驱动
+     - Apache-2.0
+   * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
+     - Component Registry
+     - Ledong Max S31 的 QMI8658 运动传感器驱动
+     - 包内许可证文件为 Apache-2.0
+   * - `spl06 <https://components.espressif.com/components/ningzixi/spl06/versions/0.1.0/readme>`__ v0.1.0
+     - Component Registry
+     - Ledong Max S31 的 SPL06 气压和温度传感器驱动
+     - MIT
    * - `ESP-IDF <https://github.com/espressif/esp-idf>`__
      - 外部 SDK
      - 构建系统、驱动和媒体组件

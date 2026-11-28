@@ -3,6 +3,42 @@
 
 version: 1.0.0
 devices:
+  # ES8390 uses the compatible ES8389 codec driver.
+  - name: audio_dac
+    chip: es8389
+    type: audio_codec
+    version: default
+    init_skip: true
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      dac_max_channel: 2
+      dac_channel_mask: "11"
+      mclk_enabled: true
+    peripherals:
+      - name: i2s_audio_out
+      - name: i2c_master
+        address: 0x20
+        frequency: 50000
+
+  - name: audio_adc
+    chip: es8389
+    type: audio_codec
+    version: default
+    init_skip: true
+    config:
+      adc_enabled: true
+      adc_max_channel: 2
+      adc_channel_mask: "11"
+      # ES8389 maps 36 dB to the ES8390's maximum PGA setting of 36.5 dB.
+      adc_init_gain: 36
+      mclk_enabled: true
+    peripherals:
+      - name: i2s_audio_in
+      - name: i2c_master
+        address: 0x20
+        frequency: 50000
+
   - name: display_lcd
     chip: st7102
     type: display_lcd

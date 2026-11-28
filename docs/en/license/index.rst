@@ -104,6 +104,22 @@ The following table lists the direct dependencies most relevant to redistributio
      - Component Registry
      - ST7102 LCD panel driver for Ledong Max S31
      - Apache-2.0 in package metadata and LICENSE; source headers also contain usage restrictions
+   * - `rc522 <https://components.espressif.com/components/abobija/rc522/versions/4.0.1/readme>`__ v4.0.1
+     - Component Registry
+     - MFRC522 RFID reader driver for Ledong Max S31
+     - Apache-2.0
+   * - `esp_codec_dev <https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.6.2/readme>`__ v1.6.2
+     - Component Registry
+     - ES8390 audio codec driver for Ledong Max S31
+     - Apache-2.0
+   * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
+     - Component Registry
+     - QMI8658 motion sensor driver for Ledong Max S31
+     - Apache-2.0 in package license file
+   * - `spl06 <https://components.espressif.com/components/ningzixi/spl06/versions/0.1.0/readme>`__ v0.1.0
+     - Component Registry
+     - SPL06 pressure and temperature sensor driver for Ledong Max S31
+     - MIT
    * - `KSDIY S31 4.3 BSP <https://components.espressif.com/components/kevincoooool/ksdiy_s31_43_bsp/versions/0.1.0/readme>`__ v0.1.0
      - Board source
      - 480×800 ST7102 panel initialization profile adapted from OSPTEK

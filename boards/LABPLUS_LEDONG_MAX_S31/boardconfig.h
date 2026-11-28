@@ -34,6 +34,10 @@
 #define ESP_VISION_CAMERA_PPA_OUTPUT_VGA_WIDTH      (640)
 #define ESP_VISION_CAMERA_PPA_OUTPUT_VGA_HEIGHT     (480)
 #define ESP_VISION_CAMERA_BUFFER_COUNT              (2)
+#define ESP_VISION_ENABLE_BOARD_AUDIO               (1)
+#define ESP_VISION_ENABLE_BOARD_RFID                (1)
+#define ESP_VISION_ENABLE_BOARD_ENVIRONMENT         (1)
+#define ESP_VISION_ENABLE_BOARD_SHIELD              (1)
 /* Camera wiring is configured in bmgr/board_devices.yaml. */
 
 /* Display configuration. */

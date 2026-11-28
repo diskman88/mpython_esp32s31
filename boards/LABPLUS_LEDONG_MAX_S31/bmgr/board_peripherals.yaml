@@ -12,6 +12,33 @@ peripherals:
         sda: 25
         scl: 24
 
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &audio_i2s
+      port: 0
+      sample_rate_hz: 16000
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_bit_width: I2S_SLOT_BIT_WIDTH_AUTO
+      slot_mode: I2S_SLOT_MODE_STEREO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      total_slot: 2
+      pins:
+        mclk: 40
+        bclk: 35
+        ws: 37
+        dout: 39
+        din: 38
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *audio_i2s
+
   - name: ledc_backlight
     type: ledc
     version: default
