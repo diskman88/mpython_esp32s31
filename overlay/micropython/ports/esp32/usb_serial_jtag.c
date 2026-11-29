@@ -75,7 +75,7 @@ static void usb_serial_jtag_handle_rx(void) {
     }
     size_t len = usb_serial_jtag_ll_read_rxfifo(rx_buf, req_len);
     for (size_t i = 0; i < len; ++i) {
-        if ((rx_buf[i] == mp_interrupt_char) && !ev_stdio_mux_enabled_flag) {
+        if ((rx_buf[i] == mp_interrupt_char) && (!ev_stdio_mux_enabled_flag || ESP_VISION_USJ_RAW_REPL)) {
             mp_sched_keyboard_interrupt();
         } else {
             ringbuf_put(&stdin_ringbuf, rx_buf[i]);

@@ -34,6 +34,18 @@ Because these conditions are not determined solely by the chip, the chip selecto
 
 The chip documentation describes the defaults shared by the current board profiles. A custom board or modified build option can therefore differ from the published chip page. When that happens, the firmware configuration is authoritative.
 
+Ledong Max S31 shared I²C
+-------------------------
+
+``machine.I2C(0, freq=100000)`` uses the board-managed hardware I²C0 bus on SCL GPIO24 and SDA GPIO25. It shares the bus with board drivers and does not directly reinitialize or delete the controller. The first constructor selects the Python device frequency for that VM; repeated constructors reuse it and reject a different frequency or pin mapping. A soft reset releases Python's device and board-manager reference; Board Manager controls the physical bus lifetime. I²C0 target mode and assigning its pins to another hardware I²C controller are rejected. ``stop=False`` is unsupported by this board's hardware I²C implementation. Do not drive these pins with ``SoftI2C`` or independently configure them while the board bus is in use.
+
+.. code-block:: python
+
+   from machine import I2C
+
+   i2c = I2C(0, freq=100000)
+   print([hex(address) for address in i2c.scan()])
+
 Ledong Max S31 RFID
 -------------------
 

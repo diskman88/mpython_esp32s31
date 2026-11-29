@@ -50,6 +50,9 @@
 #include "ev_control_transport.h"
 #include "ev_cdc_rx.h"
 #include "ev_stdio.h"
+#if ESP_VISION_USJ_RAW_REPL
+#include "ev_session.h"
+#endif
 
 #if MICROPY_PY_STRING_TX_GIL_THRESHOLD < 0
 #error "MICROPY_PY_STRING_TX_GIL_THRESHOLD must be positive"
@@ -119,8 +122,14 @@ void check_esp_err_(esp_err_t code, const char *func, const int line, const char
 uintptr_t mp_hal_stdio_poll(uintptr_t poll_flags) {
     uintptr_t ret = 0;
     if (ev_stdio_mux_enabled()) {
-        // The transport task owns the physical ingresses; only framed
-        // repl.stdin bytes count as readable here.
+        // Framed REPL input is owned by the transport task. A board may
+        // additionally opt in to direct USB Serial/JTAG input.
+        #if ESP_VISION_USJ_RAW_REPL
+        usb_serial_jtag_poll_rx();
+        if ((poll_flags & MP_STREAM_POLL_RD) && ringbuf_peek(&stdin_ringbuf) != -1) {
+            ret |= MP_STREAM_POLL_RD;
+        }
+        #endif
         #if MICROPY_PY_OS_DUPTERM
         ret |= mp_os_dupterm_poll(poll_flags);
         #endif
@@ -155,11 +164,17 @@ uintptr_t mp_hal_stdio_poll(uintptr_t poll_flags) {
 int mp_hal_stdin_rx_chr(void) {
     for (;;) {
         if (ev_stdio_mux_enabled()) {
-            // EV-MUX owns every physical ingress: the transport task drains
-            // the ring buffers and feeds the frame parser. The REPL consumes
-            // framed repl.stdin bytes only. VM-class RPCs queued by the
-            // transport task are dispatched at main-VM safe points.
+            // EV-MUX owns its configured physical ingresses. Boards opting
+            // into the direct USJ REPL read that ring separately. VM-class
+            // RPCs are dispatched at main-VM safe points.
             int framed_c = -1;
+            #if ESP_VISION_USJ_RAW_REPL
+            usb_serial_jtag_poll_rx();
+            int raw_c = ringbuf_get(&stdin_ringbuf);
+            if (raw_c != -1) {
+                return raw_c;
+            }
+            #endif
             if (ev_control_transport_read_pending(&framed_c)) {
                 return framed_c;
             }
@@ -194,7 +209,18 @@ int mp_hal_stdin_rx_chr(void) {
 
 mp_uint_t mp_hal_stdout_tx_strn(const char *str, size_t len) {
     if (ev_stdio_mux_enabled()) {
+        #if ESP_VISION_USJ_RAW_REPL
+        // An idle EV-MUX fallback can block on an absent OTG host. The raw
+        // terminal must not wait for that queue when no session owns it.
+        ev_session_snapshot_t session;
+        if (ev_session_snapshot(&session) && session.has_owner) {
+            (void)ev_stdio_write_repl_stdout(str, len);
+        }
+        usb_serial_jtag_tx_strn(str, len);
+        return len;
+        #else
         return ev_stdio_write_repl_stdout(str, len) ? len : 0;
+        #endif
     }
 
     // Only release the GIL if many characters are being sent

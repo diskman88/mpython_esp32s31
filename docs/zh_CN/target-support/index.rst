@@ -34,6 +34,18 @@ API 导航和芯片相关的符号条件会根据这些构建文件生成。因�
 
 芯片文档描述当前开发板配置共同采用的默认能力。自定义开发板或修改编译选项后的固件可能与已发布芯片页面不同；发生差异时应以固件配置为准。
 
+Ledong Max S31 共享 I²C
+------------------------
+
+``machine.I2C(0, freq=100000)`` 复用 Board Manager 管理的硬件 I²C0（SCL GPIO24、SDA GPIO25），与板载驱动共享，不会直接重新初始化或删除控制器。首次构造为当前 VM 的 Python 设备选择频率；后续构造复用句柄，拒绝不同频率或引脚配置。软复位释放 Python 自己的设备和 Board Manager 引用，物理总线生命周期由 Board Manager 控制。禁止将 I²C0 用作从设备或把其引脚分配给其他硬件 I²C 控制器；本板的硬件 I²C 实现不支持 ``stop=False``。板级总线使用期间不要通过 ``SoftI2C`` 或其他方式独立配置这些引脚。
+
+.. code-block:: python
+
+   from machine import I2C
+
+   i2c = I2C(0, freq=100000)
+   print([hex(address) for address in i2c.scan()])
+
 Ledong Max S31 RFID
 -------------------
 

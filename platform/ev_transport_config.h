@@ -9,6 +9,10 @@
 #include "uart.h"
 #include "boardconfig.h"
 
+#ifndef ESP_VISION_USJ_RAW_REPL
+#define ESP_VISION_USJ_RAW_REPL (0)
+#endif
+
 #ifndef ESP_VISION_TRANSPORT_DEFAULT_SINK
 #error "Board must explicitly define ESP_VISION_TRANSPORT_DEFAULT_SINK"
 #endif
@@ -19,7 +23,7 @@
 // The GCC builtin evaluates literal board IDs during compilation. A default
 // must name an enabled physical serial backend; TCP requires provisioning.
 #if defined(MICROPY_HW_ESP_USB_SERIAL_JTAG)
-#define EV_TRANSPORT_CONFIG_USJ_ENABLED (MICROPY_HW_ESP_USB_SERIAL_JTAG)
+#define EV_TRANSPORT_CONFIG_USJ_ENABLED (MICROPY_HW_ESP_USB_SERIAL_JTAG && !ESP_VISION_USJ_RAW_REPL)
 #else
 #define EV_TRANSPORT_CONFIG_USJ_ENABLED (0)
 #endif

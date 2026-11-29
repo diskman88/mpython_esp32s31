@@ -65,7 +65,11 @@ Board backend enablement
 
 See :doc:`usb` for USB class composition, configuration, volume labels and fixed MSC LUNs.
 
-Backends depend on ``boards/<BOARD>/boardconfig.h``, ``boards/<BOARD>/port/mpconfigboard.h`` and SoC capabilities. Disabling a MicroPython interface macro disables that interface, rather than only excluding it from EV-MUX; there is no mux-specific serial allowlist. The table describes current source defaults; runtime ``capabilities.sinks`` is authoritative.
+On ``LABPLUS_LEDONG_MAX_S31``, USB Serial/JTAG provides a plain serial REPL and USB OTG uses EV-MUX. Both share one interpreter; the plain serial port bypasses EV-MUX session ownership. Use only one interface for input at a time, including IDE background operations. USB Serial/JTAG is not offered as an EV-MUX ``usj`` backend on this board.
+
+With no EV-MUX owner, Python REPL output is sent to the plain Serial/JTAG terminal without waiting for the OTG output queue. When an EV-MUX session is owned, output is also routed through that session.
+
+Backends depend on ``boards/<BOARD>/boardconfig.h``, ``boards/<BOARD>/port/mpconfigboard.h`` and SoC capabilities. Except for the Ledong Max S31 plain serial configuration above, disabling a MicroPython interface macro disables that interface, rather than only excluding it from EV-MUX. The table describes current source defaults; runtime ``capabilities.sinks`` is authoritative.
 
 .. list-table:: Build conditions and current board examples
    :header-rows: 1

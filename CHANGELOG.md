@@ -6,6 +6,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Expose the Board Manager I²C0 bus through `machine.I2C(0)` on Ledong Max S31 without reinitializing the board-owned controller.
+- Provide a direct USB Serial/JTAG MicroPython REPL on Ledong Max S31 alongside the existing OTG EV-MUX connection, for use one interface at a time.
 - Add ES8390 audio playback and recording support for Ledong Max S31 using the ES8389 codec driver and shared hardware I²C.
 - Add STM8 battery voltage and motor control on Ledong Max S31's shared I²C bus.
 - Add MMC5603 magnetic field and LTR-308ALS ambient light interfaces for Ledong Max S31.
@@ -26,6 +28,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Keep Ledong Max S31's plain Serial/JTAG REPL output responsive when no EV-MUX session is connected.
 - Treat the Ledong Max S31 LCD's disabled axis swap as a no-op while keeping axis swapping unsupported.
 - Configure the Ledong Max S31 GC0328 QVGA crop and 50 Hz exposure timing for continuous camera capture.
 - Align Ledong Max S31 LCD reset timing and RGB GPIO drive strength with the working panel bring-up example.

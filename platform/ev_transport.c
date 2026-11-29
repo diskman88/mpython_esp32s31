@@ -165,7 +165,7 @@ static bool ev_transport_serial_supported(ev_transport_id_t id)
 {
     switch (id) {
     case EV_TRANSPORT_USJ:
-#if MICROPY_HW_ESP_USB_SERIAL_JTAG
+#if MICROPY_HW_ESP_USB_SERIAL_JTAG && !ESP_VISION_USJ_RAW_REPL
         return true;
 #else
         return false;

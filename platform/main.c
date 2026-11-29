@@ -360,6 +360,10 @@ soft_reset_exit:
     #if MICROPY_PY_MACHINE_PWM
     machine_pwm_deinit_all();
     #endif
+    #if defined(ESP_VISION_SHARED_BOARD_I2C0) && ESP_VISION_SHARED_BOARD_I2C0
+    extern void esp_vision_machine_i2c0_deinit(void);
+    esp_vision_machine_i2c0_deinit();
+    #endif
     machine_pins_deinit();
     #if MICROPY_PY_MACHINE_I2C_TARGET
     mp_machine_i2c_target_deinit_all();

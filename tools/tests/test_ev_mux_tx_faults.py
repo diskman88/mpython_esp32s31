@@ -46,18 +46,20 @@ class EvMuxTxFaultInjectionTest(unittest.TestCase):
                     )
                     subprocess.run([str(binary)], check=True, cwd=ROOT)
 
-    def test_mphalport_does_not_fall_back_to_raw_io_when_mux_is_enabled(self):
+    def test_mphalport_raw_output_is_explicitly_board_opt_in(self):
         source = (ROOT / "overlay/micropython/ports/esp32/mphalport.c").read_text()
         start = source.index("mp_uint_t mp_hal_stdout_tx_strn")
         end = source.index("mp_uint_t mp_hal_ticks_ms", start)
         function = source[start:end]
         mux_guard = re.search(
-            r"if\s*\(ev_stdio_mux_enabled\(\)\)\s*\{\s*"
-            r"return\s+ev_stdio_write_repl_stdout\(str,\s*len\)\s*\?\s*len\s*:\s*0;\s*\}",
-            function,
+            r"if\s*\(ev_stdio_mux_enabled\(\)\)\s*\{(.*?)\n\s*\}",
+            function, re.DOTALL,
         )
         self.assertIsNotNone(mux_guard)
-        self.assertLess(mux_guard.end(), function.index("usb_serial_jtag_tx_strn"))
+        self.assertIn("ev_stdio_write_repl_stdout(str, len)", mux_guard.group(1))
+        self.assertIn("#if ESP_VISION_USJ_RAW_REPL", mux_guard.group(1))
+        self.assertIn("session.has_owner", mux_guard.group(1))
+        self.assertIn("return ev_stdio_write_repl_stdout(str, len) ? len : 0;", function)
         self.assertLess(mux_guard.end(), function.index("uart_stdout_tx_strn"))
         self.assertLess(mux_guard.end(), function.index("mp_usbd_cdc_tx_strn"))
 
