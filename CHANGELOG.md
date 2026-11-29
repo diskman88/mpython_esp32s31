@@ -28,6 +28,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Wait for the Ledong Max S31 ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.
+- Document that Ledong Max S31 touch scanning requires the LCD to be initialized and running.
 - Keep Ledong Max S31's plain Serial/JTAG REPL output responsive when no EV-MUX session is connected.
 - Treat the Ledong Max S31 LCD's disabled axis swap as a no-op while keeping axis swapping unsupported.
 - Configure the Ledong Max S31 GC0328 QVGA crop and 50 Hz exposure timing for continuous camera capture.

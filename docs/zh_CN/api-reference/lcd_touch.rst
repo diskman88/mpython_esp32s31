@@ -3,7 +3,7 @@ lcd_touch -- 触摸输入
 
 :link_to_translation:`en:[English]`
 
-``lcd_touch`` 模块读取开发板的触摸屏，无需先初始化显示设备。``Touch()`` 要求开发板已配置触摸硬件，不支持的开发板会抛出 ``OSError``。
+``lcd_touch`` 模块读取开发板的触摸屏。``Touch()`` 要求开发板已配置触摸硬件，不支持的开发板会抛出 ``OSError``。LABPLUS Ledong Max S31 的内嵌触摸控制器需要 LCD 输出才能扫描：创建 ``Touch()`` 前先初始化 ``display.Display()``，并保持显示运行，直到触摸设备释放后再释放显示。
 
 读取触摸坐标
 ------------

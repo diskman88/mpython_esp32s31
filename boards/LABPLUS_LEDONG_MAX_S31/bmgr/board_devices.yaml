@@ -121,6 +121,7 @@ devices:
     config:
       io_i2c_config:
         scl_speed_hz: 100000
+        transaction_timeout_ms: 100
         lcd_cmd_bits: 16
         flags:
           disable_control_phase: true

@@ -3,7 +3,7 @@ lcd_touch -- Touch Input
 
 :link_to_translation:`zh_CN:[中文]`
 
-The ``lcd_touch`` module reads the board's touchscreen independently of display initialization. ``Touch()`` requires configured touch hardware and raises ``OSError`` on unsupported boards.
+The ``lcd_touch`` module reads the board's touchscreen. ``Touch()`` requires configured touch hardware and raises ``OSError`` on unsupported boards. On the LABPLUS Ledong Max S31, initialize ``display.Display()`` before creating ``Touch()`` and keep the display running until after touch is released; its in-cell touch controller requires the LCD output to scan.
 
 Read Touch Coordinates
 ----------------------

@@ -6,4 +6,4 @@ The 480×800 LCD uses an RGB565 framebuffer, hardware RGB888 output at 37.8 MHz 
 
 The GC0328 camera uses an external oscillator and the Board Manager I2C0 bus for SCCB. Its sensor format is 320×240 YUYV over 8-bit DVP. GPIO49 controls the LCD backlight through LEDC PWM.
 
-The ST7123 touchscreen shares I2C0 with the camera at address `0x55` (SCL GPIO24, SDA GPIO25). Its active-low reset is on GPIO48. Use MicroPython `lcd_touch.Touch().read()` to poll pixel coordinates.
+The ST7123 touchscreen shares I2C0 with the camera at address `0x55` (SCL GPIO24, SDA GPIO25). Its active-low reset is on GPIO48. The in-cell touchscreen requires the LCD to be initialized and running: create `display.Display()` before `lcd_touch.Touch()`, keep the display alive while polling `read()`, and release the touch before the display.
