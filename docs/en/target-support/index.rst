@@ -49,7 +49,7 @@ Ledong Max S31 shared I²C
 Ledong Max S31 RFID
 -------------------
 
-``LABPLUS_LEDONG_MAX_S31`` provides the board-specific ``rfid`` module for an MFRC522 at 7-bit I²C address ``0x2f``. It shares the Board Manager hardware I²C bus (SCL GPIO24, SDA GPIO25) with other board devices. The driver uses software reset, so the reader must be held out of hardware reset. ``rfid.uid()`` returns the current card UID as bytes, or ``None`` when no card is detected. The module does not expose card-memory access.
+``LABPLUS_LEDONG_MAX_S31`` provides the board-specific ``rfid`` module for an MFRC522 at 7-bit I²C address ``0x2f``. It shares the Board Manager hardware I²C bus (SCL GPIO24, SDA GPIO25) with other board devices. The driver uses software reset, so the reader must be held out of hardware reset. ``rfid.uid()`` returns the current card UID as bytes, or ``None`` when no card is detected. The wallet API accesses a dedicated card data block.
 
 .. code-block:: python
 
@@ -65,6 +65,22 @@ Ledong Max S31 RFID
            time.sleep_ms(200)
    finally:
        rfid.deinit()
+
+Offline RFID wallet
+~~~~~~~~~~~~~~~~~~~
+
+Use a dedicated, initially all-zero data block on a MIFARE Classic 1K or 4K card. The wallet supports blocks 4–62 outside sector trailers. Supply the currently selected card UID, the same block number on each reader and the six-byte key for that sector. The optional final argument selects Key B when true. Key A is the default.
+
+``rfid.wallet_open(uid, block, key, initial_balance)`` initializes an unused block. Once opened, call ``rfid.wallet_balance(uid, block, key)``, ``rfid.wallet_recharge(uid, block, key, amount)`` or ``rfid.wallet_debit(uid, block, key, amount)``. These methods return the balance in integer units. Balances range from 0 to 2147483647. Recharge and debit require a positive amount. A debit above the balance raises ``ValueError``.
+
+The firmware includes an interactive example. Run it from the MicroPython REPL with the sector key of a dedicated test card. The key below is for a factory-default test card. Choose balance, open, recharge or debit and present the card when prompted. Use ``q`` or Ctrl+C to exit.
+
+.. code-block:: python
+
+   import rfid_wallet_demo
+   rfid_wallet_demo.run(bytes.fromhex("FFFFFFFFFFFF"), block=4)
+
+Direct authenticated block writes are verified by reading the complete value block back. If the card moves away or the write cannot be verified, read the balance before retrying a recharge or debit. The card holds the balance only. This API provides no transaction history, replay protection or recovery from a damaged value block. Use separate test cards and application-managed keys for non-monetary offline credits.
 
 Ledong Max S31 audio
 --------------------

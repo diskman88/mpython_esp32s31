@@ -4,4 +4,5 @@
 freeze("$(PORT_DIR)/modules")
 freeze("$(ESP_VISION_ROOT)/modules", "py_inisetup.py")
 freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "board_inisetup.py")
+freeze("$(ESP_VISION_ROOT)/example/06-Peripherals/04-RFID", "rfid_wallet_demo.py")
 include("$(MPY_DIR)/extmod/asyncio")

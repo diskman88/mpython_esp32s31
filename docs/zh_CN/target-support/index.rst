@@ -49,7 +49,7 @@ Ledong Max S31 共享 I²C
 Ledong Max S31 RFID
 -------------------
 
-``LABPLUS_LEDONG_MAX_S31`` 提供板级 ``rfid`` 模块，适用于 7 位 I²C 地址为 ``0x2f`` 的 MFRC522。它与其他板载设备共享 Board Manager 硬件 I²C 总线（SCL GPIO24、SDA GPIO25）。驱动使用软件复位，读卡器的硬件复位引脚须保持非复位状态。``rfid.uid()`` 返回当前卡片 UID 的 bytes，未检测到卡片时返回 ``None``。该模块不提供卡片存储区读写。
+``LABPLUS_LEDONG_MAX_S31`` 提供板级 ``rfid`` 模块，适用于 7 位 I²C 地址为 ``0x2f`` 的 MFRC522。它与其他板载设备共享 Board Manager 硬件 I²C 总线（SCL GPIO24、SDA GPIO25）。驱动使用软件复位，读卡器的硬件复位引脚须保持非复位状态。``rfid.uid()`` 返回当前卡片 UID 的 bytes，未检测到卡片时返回 ``None``。钱包接口只访问指定的卡片数据块。
 
 .. code-block:: python
 
@@ -65,6 +65,22 @@ Ledong Max S31 RFID
            time.sleep_ms(200)
    finally:
        rfid.deinit()
+
+离线 RFID 钱包
+~~~~~~~~~~~~~~~
+
+使用 MIFARE Classic 1K 或 4K 卡上专用的全零数据块。钱包支持第 4–62 块中的数据块，不占用扇区尾块。调用时传入当前卡片 UID、数据块号和扇区的 6 字节密钥。多台读卡器须使用同一块号和对应密钥。末尾可选参数为真时使用 Key B，默认使用 Key A。
+
+使用 ``rfid.wallet_open(uid, block, key, initial_balance)`` 初始化专用块，再用 ``rfid.wallet_balance(uid, block, key)`` 查询余额、``rfid.wallet_recharge(uid, block, key, amount)`` 充值、``rfid.wallet_debit(uid, block, key, amount)`` 扣款。接口均返回整数余额，范围为 0 至 2147483647。充值与扣款金额必须为正整数。余额不足时扣款抛出 ``ValueError``。
+
+固件自带交互示例。在 MicroPython REPL 中传入专用测试卡的扇区密钥。下例使用测试卡的出厂默认密钥。选择查余额、开户、充值或扣款后，按提示贴卡。输入 ``q`` 或按 Ctrl+C 退出。
+
+.. code-block:: python
+
+   import rfid_wallet_demo
+   rfid_wallet_demo.run(bytes.fromhex("FFFFFFFFFFFF"), block=4)
+
+写入通过扇区认证，然后读取整个值块校验。移卡或通信中断导致写入结果无法验证时，应先重新读取余额，再决定是否重试。卡内只保存余额。本接口没有交易流水、防重放或损坏值块恢复能力。离线积分原型应使用独立测试卡和由应用管理的密钥。
 
 Ledong Max S31 音频
 -------------------

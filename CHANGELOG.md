@@ -13,6 +13,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Add MMC5603 magnetic field and LTR-308ALS ambient light interfaces for Ledong Max S31.
 - Add QMI8658 motion and SPL06 pressure and temperature sensor interfaces for Ledong Max S31.
 - Add MFRC522 UID reading over the shared hardware I²C bus on Ledong Max S31.
+- Add an offline MIFARE Classic wallet for Ledong Max S31 with authenticated balance reads, recharge and debit, plus a built-in interactive example.
 - Add the LABPLUS Ledong Max S31 board with ST7102 RGB display, ST7123 touch, and GC0328 camera support.
 - Release Knowledge MCP 0.3.0 with the archived firmware 2026.11.14 snapshot and advance the explicit latest firmware pointer. Preserve all three historical snapshots and exact-version queries for the already published Plugin 0.2.0.
 - Add opt-in board-specific UVC mode tables and an optional VM callback for negotiated host modes.
