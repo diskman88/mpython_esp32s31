@@ -204,6 +204,10 @@ endif()
 
 add_library(usermod_esp_vision_platform INTERFACE)
 
+if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
+    include("${ESP_VISION_ROOT}/cmake/lvgl_bindings.cmake")
+endif()
+
 target_sources(usermod_esp_vision_platform INTERFACE
     ${ESP_VISION_MODULE_SOURCES}
     ${ESP_VISION_CAMERA_SOURCE}

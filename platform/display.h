@@ -10,6 +10,8 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +44,12 @@ esp_err_t esp_vision_display_write(const image_t *img, const esp_vision_display_
 // Borrow the last RGB565 frame submitted to the panel. Call on the VM task;
 // the view expires on the next display write, clear or deinit. No panel readback.
 esp_err_t esp_vision_display_get_frame(image_t *frame);
+
+// Exclusive panel lease for a renderer that manages its own draw buffers.
+esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
+                                           esp_lcd_panel_io_handle_t *io_handle,
+                                           esp_lcd_panel_handle_t *panel_handle);
+esp_err_t esp_vision_display_release_panel(void);
 
 #ifdef __cplusplus
 }

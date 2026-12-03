@@ -2,6 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 dependencies:
+  # Generate the MicroPython bindings against this same LVGL release.
+  lvgl/lvgl:
+    version: "9.5.0"
+    require: public
+  espressif/esp_lvgl_port:
+    version: "2.9.2"
+    require: public
   waveshare/qmi8658:
     version: "2.0.2"
     require: public

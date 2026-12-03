@@ -12,6 +12,7 @@ exclude: |
     overlay/micropython/|
     tools/tests/tinyusb_video_stubs/upstream_transfer\.c$|
     tools/tests/fixtures/ov2710/upstream\.c$|
+    tools/tests/fixtures/lvgl_port/.*\.c$|
     boards/[^/]+/port/|
     modules/py_assert\.h$|
     modules/py_helper\.[ch]$|

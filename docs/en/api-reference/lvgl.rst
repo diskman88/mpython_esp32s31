@@ -1,0 +1,37 @@
+LVGL (experimental)
+===================
+
+:link_to_translation:`zh_CN:[中文]`
+
+The optional LVGL integration provides the generated ``lvgl`` Python module from LVGL 9.5.0 and the ``lvgl_port`` board integration, using ``esp_lvgl_port`` 2.9.2. It currently supports only LABPLUS Ledong Max S31. It is disabled by default and requires an explicit firmware build option; it is not included in ordinary firmware builds.
+
+Initialize the binding and its parser submodule, then build with ESP-IDF 6.1 using an external build directory:
+
+.. code-block:: bash
+
+   git submodule update --init lib/lv_binding_micropython
+   git -C lib/lv_binding_micropython submodule update --init pycparser
+   export ESP_VISION_WORK_DIR="${ESP_VISION_WORK_DIR:-${TMPDIR:-/tmp}/esp-vision}"
+   mkdir -p "$ESP_VISION_WORK_DIR/tmp"
+   export TMPDIR="$ESP_VISION_WORK_DIR/tmp" TMP="$ESP_VISION_WORK_DIR/tmp" TEMP="$ESP_VISION_WORK_DIR/tmp"
+   idf.py --board LABPLUS_LEDONG_MAX_S31 -B "$ESP_VISION_WORK_DIR/build/LABPLUS_LEDONG_MAX_S31_LVGL" -D ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=ON build
+
+Call ``lvgl_port.init()`` before creating widgets. It initializes the 480×800 display and pointer input and schedules LVGL processing on the MicroPython VM. ``lvgl_port.deinit()`` releases the port, display and touch resources; it cannot be called from an LVGL callback. Stop using widgets and other objects belonging to the display after deinitialization. A soft reset also releases the resources. The display and touch are exclusively owned while the port is active, so release them before using the separate ``display`` or ``lcd_touch`` APIs.
+
+.. code-block:: python
+
+   import time
+   import lvgl as lv
+   import lvgl_port
+
+   lvgl_port.init()
+   try:
+       label = lv.label(lv.screen_active())
+       label.set_text("Hello LVGL")
+       label.center()
+       while True:
+           time.sleep_ms(100)
+   finally:
+       lvgl_port.deinit()
+
+See ``example/06-Peripherals/lvgl_button.py`` for a touch callback and the `upstream binding <https://github.com/lvgl/lv_binding_micropython>`__ for generated API conventions. Callback exceptions are reported by the VM; display or touch I/O errors stop scheduled LVGL processing and are reported as an ``OSError``. After an error, release the port before retrying. The integration is experimental and the entire generated LVGL API has not been validated on hardware.

@@ -83,6 +83,53 @@ idf_build_set_property(DEPENDENCIES_LOCK ${LOCKFILE_PATH})
 # Define the project and the public name embedded in the ESP-IDF app descriptor.
 project(esp-vision)
 
+if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    get_filename_component(esp_vision_lvgl_root "${USER_C_MODULES}" DIRECTORY)
+    idf_component_get_property(esp_vision_lvgl_port_dir espressif__esp_lvgl_port COMPONENT_DIR)
+    set(esp_vision_lvgl_port_original "${esp_vision_lvgl_port_dir}/src/lvgl9/esp_lvgl_port.c")
+    set(esp_vision_lvgl_port_copy "${CMAKE_BINARY_DIR}/esp_vision_lvgl_port.c")
+    set(esp_vision_lvgl_port_prepare "${esp_vision_lvgl_root}/tools/prepare_lvgl_port.py")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${esp_vision_lvgl_port_original}" "${esp_vision_lvgl_port_prepare}")
+    execute_process(COMMAND "${Python3_EXECUTABLE}" "${esp_vision_lvgl_port_prepare}"
+        "${esp_vision_lvgl_port_original}" "${esp_vision_lvgl_port_copy}"
+        RESULT_VARIABLE esp_vision_lvgl_port_result ERROR_VARIABLE esp_vision_lvgl_port_error)
+    if(NOT esp_vision_lvgl_port_result EQUAL 0)
+        message(FATAL_ERROR "LVGL port preparation failed: ${esp_vision_lvgl_port_error}")
+    endif()
+    get_target_property(esp_vision_lvgl_port_sources lvgl_port_lib SOURCES)
+    list(FIND esp_vision_lvgl_port_sources "src/lvgl9/esp_lvgl_port.c" esp_vision_lvgl_port_index)
+    if(esp_vision_lvgl_port_index EQUAL -1)
+        message(FATAL_ERROR "LVGL port source was not found in lvgl_port_lib")
+    endif()
+    list(REMOVE_AT esp_vision_lvgl_port_sources ${esp_vision_lvgl_port_index})
+    list(APPEND esp_vision_lvgl_port_sources "${esp_vision_lvgl_port_copy}")
+    set_property(TARGET lvgl_port_lib PROPERTY SOURCES "${esp_vision_lvgl_port_sources}")
+    set(esp_vision_lvgl_display_original "${esp_vision_lvgl_port_dir}/src/lvgl9/esp_lvgl_port_disp.c")
+    set(esp_vision_lvgl_display_copy "${CMAKE_BINARY_DIR}/esp_vision_lvgl_port_disp.c")
+    set(esp_vision_lvgl_display_prepare "${esp_vision_lvgl_root}/tools/prepare_lvgl_display.py")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_prepare}")
+    execute_process(COMMAND "${Python3_EXECUTABLE}" "${esp_vision_lvgl_display_prepare}"
+        "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_copy}"
+        RESULT_VARIABLE esp_vision_lvgl_display_result ERROR_VARIABLE esp_vision_lvgl_display_error)
+    if(NOT esp_vision_lvgl_display_result EQUAL 0)
+        message(FATAL_ERROR "LVGL display preparation failed: ${esp_vision_lvgl_display_error}")
+    endif()
+    list(FIND esp_vision_lvgl_port_sources "src/lvgl9/esp_lvgl_port_disp.c" esp_vision_lvgl_display_index)
+    if(esp_vision_lvgl_display_index EQUAL -1)
+        message(FATAL_ERROR "LVGL display source was not found in lvgl_port_lib")
+    endif()
+    list(REMOVE_AT esp_vision_lvgl_port_sources ${esp_vision_lvgl_display_index})
+    list(APPEND esp_vision_lvgl_port_sources "${esp_vision_lvgl_display_copy}")
+    set_property(TARGET lvgl_port_lib PROPERTY SOURCES "${esp_vision_lvgl_port_sources}")
+    get_filename_component(esp_vision_micropython_dir "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+    target_include_directories(lvgl_port_lib PRIVATE
+        "${esp_vision_lvgl_port_dir}/src/lvgl9" "${esp_vision_micropython_dir}" "${CMAKE_CURRENT_LIST_DIR}"
+        "${MICROPY_BOARD_DIR}" "${CMAKE_BINARY_DIR}")
+endif()
+
 if(ESP_VISION_ENABLE_IRISFW)
     if(NOT CONFIG_PARTITION_TABLE_CUSTOM_FILENAME STREQUAL "boards/ESP32_S31_MOSAICO/partitions-16MiB-irisfw.csv"
             OR NOT CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE OR NOT CONFIG_ESPTOOLPY_FLASHMODE_QIO)

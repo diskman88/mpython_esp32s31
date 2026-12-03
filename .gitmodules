@@ -7,3 +7,6 @@
 [submodule "lib/zxing-cpp"]
 	path = lib/zxing-cpp
 	url = https://github.com/zxing-cpp/zxing-cpp.git
+[submodule "lib/lv_binding_micropython"]
+	path = lib/lv_binding_micropython
+	url = https://github.com/lvgl/lv_binding_micropython.git

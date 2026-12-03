@@ -305,6 +305,10 @@ soft_reset_exit:
     // Stop admission before camera/VFS/GC state is destroyed. Background
     // transport and network tasks keep their own buffers and lifetimes.
     ev_stdio_vm_reset_begin();
+#if defined(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL) && ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
+    extern void esp_vision_lvgl_soft_reset(void);
+    esp_vision_lvgl_soft_reset();
+#endif
 #if defined(ESP_VISION_ENABLE_BOARD_SHIELD) && ESP_VISION_ENABLE_BOARD_SHIELD
     esp_vision_shield_deinit();
 #endif

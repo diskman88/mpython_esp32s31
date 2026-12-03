@@ -11,5 +11,6 @@ ESP-VISION 模块页面与 ``stubs/`` 下的类型存根保持同步，存根同
    :maxdepth: 1
 
    micropython
+   lvgl
 
 .. include:: _generated/module-toctrees.rst

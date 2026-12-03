@@ -120,6 +120,9 @@ esp_err_t esp_vision_board_display_init_panel(uint32_t width,
     if ((width != ESP_VISION_LCD_WIDTH) || (height != ESP_VISION_LCD_HEIGHT)) {
         return ESP_ERR_INVALID_ARG;
     }
+    if (s_board_display_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
 
     esp_err_t ret = esp_board_manager_init_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD);
     if (ret != ESP_OK) {
@@ -150,40 +153,61 @@ esp_err_t esp_vision_board_display_init_panel(uint32_t width,
 
 fail:
     if (s_board_display_initialized) {
-        (void)esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD);
-        s_board_display_initialized = false;
+        if (esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD) == ESP_OK) {
+            s_board_display_initialized = false;
+        }
     }
 #ifdef CONFIG_ESP_BOARD_DEV_LEDC_CTRL_SUPPORT
     if (s_board_backlight_initialized) {
-        (void)esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_BRIGHTNESS);
-        s_board_backlight_initialized = false;
+        if (esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_BRIGHTNESS) == ESP_OK) {
+            s_board_backlight_initialized = false;
+        }
     }
 #endif
     return ret;
 #endif
 }
 
-void esp_vision_board_display_deinit_panel(esp_lcd_panel_io_handle_t io_handle,
-                                           esp_lcd_panel_handle_t panel_handle)
+static esp_err_t esp_vision_board_display_release_panel(esp_lcd_panel_io_handle_t io_handle,
+                                                        esp_lcd_panel_handle_t panel_handle)
 {
     (void)io_handle;
-
-    if (panel_handle != NULL) {
+    esp_err_t result = ESP_OK;
+#ifdef CONFIG_ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT
+    if (s_board_display_initialized && panel_handle != NULL) {
         (void)esp_lcd_panel_disp_on_off(panel_handle, false);
     }
+#else
+    (void)panel_handle;
+#endif
 #ifdef CONFIG_ESP_BOARD_DEV_LEDC_CTRL_SUPPORT
     if (s_board_backlight_initialized) {
         esp_vision_board_display_set_backlight(0);
-        (void)esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_BRIGHTNESS);
-        s_board_backlight_initialized = false;
+        esp_err_t ret = esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_LCD_BRIGHTNESS);
+        if (ret == ESP_OK) {
+            s_board_backlight_initialized = false;
+        } else {
+            result = ret;
+        }
     }
 #endif
 #ifdef CONFIG_ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT
     if (s_board_display_initialized) {
-        (void)esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD);
-        s_board_display_initialized = false;
+        esp_err_t ret = esp_board_manager_deinit_device_by_name(ESP_BOARD_DEVICE_NAME_DISPLAY_LCD);
+        if (ret == ESP_OK) {
+            s_board_display_initialized = false;
+        } else {
+            result = ret;
+        }
     }
 #endif
+    return result;
+}
+
+void esp_vision_board_display_deinit_panel(esp_lcd_panel_io_handle_t io_handle,
+                                           esp_lcd_panel_handle_t panel_handle)
+{
+    (void)esp_vision_board_display_release_panel(io_handle, panel_handle);
 }
 
 #else
@@ -197,11 +221,19 @@ void esp_vision_board_display_deinit_panel(esp_lcd_panel_io_handle_t io_handle,
 esp_err_t esp_vision_board_display_backlight_init(void);
 void esp_vision_board_display_set_backlight(uint32_t backlight);
 
+static esp_err_t esp_vision_board_display_release_panel(esp_lcd_panel_io_handle_t io_handle,
+                                                        esp_lcd_panel_handle_t panel_handle)
+{
+    esp_vision_board_display_deinit_panel(io_handle, panel_handle);
+    return ESP_OK;
+}
+
 #endif
 
 typedef struct {
     bool ready;
     bool frame_valid;
+    bool panel_leased;
     uint32_t width;
     uint32_t height;
     uint32_t backlight;
@@ -296,6 +328,9 @@ uint32_t esp_vision_display_get_default_height(void)
 
 esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t backlight)
 {
+    if (s_display.panel_leased) {
+        return ESP_ERR_INVALID_STATE;
+    }
     if (width == 0) {
         width = ESP_VISION_LCD_WIDTH;
     }
@@ -344,6 +379,9 @@ esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t back
 
 void esp_vision_display_deinit(void)
 {
+    if (s_display.panel_leased) {
+        return;
+    }
     if ((s_display.panel_handle != NULL) || (s_display.io_handle != NULL)) {
         esp_vision_board_display_deinit_panel(s_display.io_handle, s_display.panel_handle);
         s_display.panel_handle = NULL;
@@ -354,6 +392,64 @@ void esp_vision_display_deinit(void)
     s_display.width = 0;
     s_display.height = 0;
     s_display.backlight = 0;
+}
+
+esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
+                                           esp_lcd_panel_io_handle_t *io_handle,
+                                           esp_lcd_panel_handle_t *panel_handle)
+{
+    if (io_handle == NULL || panel_handle == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    *io_handle = NULL;
+    *panel_handle = NULL;
+    if (s_display.panel_leased || s_display.ready) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (ESP_VISION_LCD_WIDTH == 0 || ESP_VISION_LCD_HEIGHT == 0) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    esp_err_t ret = esp_vision_board_display_backlight_init();
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    ret = esp_vision_board_display_init_panel(ESP_VISION_LCD_WIDTH, ESP_VISION_LCD_HEIGHT,
+                                              &s_display.io_handle, &s_display.panel_handle);
+    if (ret != ESP_OK) {
+        s_display.panel_leased = true;
+        esp_err_t release_ret = esp_vision_display_release_panel();
+        return release_ret == ESP_OK ? ret : release_ret;
+    }
+    s_display.panel_leased = true;
+    ret = esp_vision_display_panel_disp_on_off(true);
+    if (ret != ESP_OK) {
+        esp_err_t release_ret = esp_vision_display_release_panel();
+        return release_ret == ESP_OK ? ret : release_ret;
+    }
+    s_display.width = ESP_VISION_LCD_WIDTH;
+    s_display.height = ESP_VISION_LCD_HEIGHT;
+    s_display.backlight = esp_vision_display_clamp_backlight(backlight);
+    esp_vision_board_display_set_backlight(s_display.backlight);
+    *io_handle = s_display.io_handle;
+    *panel_handle = s_display.panel_handle;
+    return ESP_OK;
+}
+
+esp_err_t esp_vision_display_release_panel(void)
+{
+    if (s_display.panel_leased) {
+        esp_err_t ret = esp_vision_board_display_release_panel(s_display.io_handle, s_display.panel_handle);
+        if (ret != ESP_OK) {
+            return ret;
+        }
+        s_display.panel_leased = false;
+        s_display.io_handle = NULL;
+        s_display.panel_handle = NULL;
+        s_display.width = 0;
+        s_display.height = 0;
+        s_display.backlight = 0;
+    }
+    return ESP_OK;
 }
 
 bool esp_vision_display_is_ready(void)
