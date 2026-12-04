@@ -20,3 +20,5 @@ typedef struct {
 esp_err_t esp_vision_lcd_touch_init(void);
 void esp_vision_lcd_touch_deinit(void);
 esp_err_t esp_vision_lcd_touch_read(esp_vision_lcd_touch_point_t points[ESP_VISION_LCD_TOUCH_MAX_POINTS], uint8_t *count);
+esp_err_t esp_vision_lcd_touch_acquire(void);
+esp_err_t esp_vision_lcd_touch_release(void);

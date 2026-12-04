@@ -64,6 +64,14 @@ The following table lists the direct dependencies most relevant to redistributio
      - ``lib/ulab``
      - Array and numerical computing
      - MIT
+   * - `LVGL <https://github.com/lvgl/lvgl>`__ 9.5.0 and `LVGL MicroPython binding <https://github.com/lvgl/lv_binding_micropython>`__
+     - Component Registry and ``lib/lv_binding_micropython``
+     - Graphics library and Python binding generator
+     - MIT; upstream license notices apply
+   * - `esp_lvgl_port <https://components.espressif.com/components/espressif/esp_lvgl_port/versions/2.9.2>`__ 2.9.2
+     - Component Registry; ``tools/prepare_lvgl_port.py``, ``tools/prepare_lvgl_display.py`` and verbatim sources in ``tools/tests/fixtures/lvgl_port/``
+     - ESP-IDF display and input integration; a checked build copy dispatches LVGL work to the VM
+     - Apache-2.0; upstream source header retained
    * - `OpenMV v5.0.0 <https://github.com/openmv/openmv/tree/v5.0.0>`__ ``imlib`` subset
      - ``components/imlib``
      - Image processing and drawing algorithms

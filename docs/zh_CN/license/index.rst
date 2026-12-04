@@ -64,6 +64,14 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - ``lib/ulab``
      - 数组与数值计算
      - MIT
+   * - `LVGL <https://github.com/lvgl/lvgl>`__ 9.5.0 和 `LVGL MicroPython 绑定 <https://github.com/lvgl/lv_binding_micropython>`__
+     - 组件仓库和 ``lib/lv_binding_micropython``
+     - 图形库和 Python 绑定生成器
+     - MIT；适用上游许可证声明
+   * - `esp_lvgl_port <https://components.espressif.com/components/espressif/esp_lvgl_port/versions/2.9.2>`__ 2.9.2
+     - 组件仓库；``tools/prepare_lvgl_port.py``、``tools/prepare_lvgl_display.py`` 与 ``tools/tests/fixtures/lvgl_port/`` 中的原样测试源
+     - ESP-IDF 显示与输入集成；构建时生成经校验的副本，将 LVGL 工作投递到 VM
+     - Apache-2.0；保留上游源码头
    * - `OpenMV v5.0.0 <https://github.com/openmv/openmv/tree/v5.0.0>`__ ``imlib`` 子集
      - ``components/imlib``
      - 图像处理与绘制算法

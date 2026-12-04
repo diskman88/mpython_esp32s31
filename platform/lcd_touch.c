@@ -18,9 +18,13 @@
 static const char *TAG = "esp_vision_lcd_touch";
 static esp_lcd_touch_handle_t s_lcd_touch;
 static bool s_initialized;
+static bool s_leased;
 
 esp_err_t esp_vision_lcd_touch_init(void)
 {
+    if (s_leased) {
+        return ESP_ERR_INVALID_STATE;
+    }
     if (s_lcd_touch != NULL) {
         return ESP_OK;
     }
@@ -52,6 +56,9 @@ esp_err_t esp_vision_lcd_touch_init(void)
 
 void esp_vision_lcd_touch_deinit(void)
 {
+    if (s_leased) {
+        return;
+    }
     s_lcd_touch = NULL;
     if (s_initialized) {
         esp_err_t ret = esp_board_manager_deinit_device_by_name("lcd_touch");
@@ -61,6 +68,31 @@ void esp_vision_lcd_touch_deinit(void)
         }
         s_initialized = false;
     }
+}
+
+esp_err_t esp_vision_lcd_touch_acquire(void)
+{
+    if (s_lcd_touch != NULL || s_leased || s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t ret = esp_vision_lcd_touch_init();
+    if (ret == ESP_OK) {
+        s_leased = true;
+    }
+    return ret;
+}
+
+esp_err_t esp_vision_lcd_touch_release(void)
+{
+    if (s_leased) {
+        s_leased = false;
+        esp_vision_lcd_touch_deinit();
+        if (s_initialized) {
+            s_leased = true;
+            return ESP_FAIL;
+        }
+    }
+    return ESP_OK;
 }
 
 esp_err_t esp_vision_lcd_touch_read(esp_vision_lcd_touch_point_t points[ESP_VISION_LCD_TOUCH_MAX_POINTS], uint8_t *count)
@@ -91,6 +123,16 @@ esp_err_t esp_vision_lcd_touch_read(esp_vision_lcd_touch_point_t points[ESP_VISI
 }
 
 #else
+
+esp_err_t esp_vision_lcd_touch_acquire(void)
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t esp_vision_lcd_touch_release(void)
+{
+    return ESP_OK;
+}
 
 esp_err_t esp_vision_lcd_touch_init(void)
 {

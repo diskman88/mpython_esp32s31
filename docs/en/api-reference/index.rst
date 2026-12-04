@@ -11,5 +11,6 @@ The ESP-VISION module pages are kept in sync with the type stubs under ``stubs/`
    :maxdepth: 1
 
    micropython
+   lvgl
 
 .. include:: _generated/module-toctrees.rst

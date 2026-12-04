@@ -12,6 +12,127 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class DisplayCaptureTests(unittest.TestCase):
+    def test_board_panel_release_retains_failed_resources_for_retry(self):
+        compiler = shutil.which('cc')
+        if not compiler:
+            self.skipTest('native C compiler unavailable')
+        source = (ROOT / 'platform/display.c').read_text()
+        body = source[source.index('static esp_err_t esp_vision_board_display_release_panel('):
+                      source.index('\nvoid esp_vision_board_display_deinit_panel(')]
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+typedef int esp_err_t;
+typedef void *esp_lcd_panel_io_handle_t;
+typedef void *esp_lcd_panel_handle_t;
+#define ESP_OK 0
+#define CONFIG_ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT 1
+#define CONFIG_ESP_BOARD_DEV_LEDC_CTRL_SUPPORT 1
+#define ESP_BOARD_DEVICE_NAME_LCD_BRIGHTNESS "backlight"
+#define ESP_BOARD_DEVICE_NAME_DISPLAY_LCD "display"
+static bool s_board_display_initialized=true, s_board_backlight_initialized=true;
+static bool fail_light=true, fail_display=false;
+static int panel_off, light_attempts, display_attempts;
+static int esp_lcd_panel_disp_on_off(void *p,bool on) { assert(p==(void *)1 && !on); panel_off++; return 0; }
+static void esp_vision_board_display_set_backlight(unsigned n) { assert(n==0); }
+static int esp_board_manager_deinit_device_by_name(const char *name) {
+    if(strcmp(name,"backlight")==0) { light_attempts++; return fail_light ? 9 : 0; }
+    assert(strcmp(name,"display")==0); display_attempts++; return fail_display ? 8 : 0;
+}
+'''
+        main = r'''
+int main(void) {
+    assert(esp_vision_board_display_release_panel(NULL,(void *)1)==9);
+    assert(s_board_backlight_initialized && !s_board_display_initialized && panel_off==1);
+    fail_light=false;
+    assert(esp_vision_board_display_release_panel(NULL,(void *)1)==0);
+    assert(!s_board_backlight_initialized && panel_off==1 && light_attempts==2 && display_attempts==1);
+    s_board_display_initialized=true; fail_display=true;
+    assert(esp_vision_board_display_release_panel(NULL,(void *)1)==8 && s_board_display_initialized);
+    fail_display=false;
+    assert(esp_vision_board_display_release_panel(NULL,(void *)1)==0 && !s_board_display_initialized);
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'board-release.c').write_text(harness + body + main)
+            subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', str(path / 'board-release.c'),
+                            '-o', str(path / 'board-release')], check=True, capture_output=True, text=True)
+            subprocess.run([str(path / 'board-release')], check=True, capture_output=True)
+
+    def test_panel_lease_excludes_display_and_releases_on_failure(self):
+        compiler = shutil.which('cc')
+        if not compiler:
+            self.skipTest('native C compiler unavailable')
+        production = (ROOT / 'platform/display.c').read_text()
+        lease = production[production.index('esp_err_t esp_vision_display_acquire_panel('):
+                           production.index('\nbool esp_vision_display_is_ready(')]
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+typedef int esp_err_t;
+typedef void *esp_lcd_panel_io_handle_t;
+typedef void *esp_lcd_panel_handle_t;
+#define ESP_OK 0
+#define ESP_ERR_INVALID_ARG 1
+#define ESP_ERR_INVALID_STATE 2
+#define ESP_ERR_NOT_SUPPORTED 3
+#define ESP_VISION_LCD_WIDTH 480
+#define ESP_VISION_LCD_HEIGHT 800
+static struct { bool ready,panel_leased; unsigned width,height,backlight; void *io_handle,*panel_handle; } s_display;
+static int init_error, on_error, release_error, initialized, released, lit;
+static int esp_vision_board_display_backlight_init(void) { return 0; }
+static int esp_vision_board_display_init_panel(unsigned w,unsigned h,void **io,void **panel) {
+    assert(w==480 && h==800); initialized++; if(init_error) return init_error;
+    *io=(void *)1; *panel=(void *)2; return 0;
+}
+static int esp_vision_display_panel_disp_on_off(bool on) { assert(on); return on_error; }
+static int esp_vision_board_display_release_panel(void *io,void *panel) {
+    if(!io && !panel) return 0;
+    assert(io==(void *)1 && panel==(void *)2); if(release_error) return release_error; released++; return 0;
+}
+static unsigned esp_vision_display_clamp_backlight(unsigned n) { return n>100?100:n; }
+static void esp_vision_board_display_set_backlight(unsigned n) { lit=n; }
+static int esp_vision_display_release_panel(void);
+'''
+        main = r'''
+int main(void) {
+    void *io=(void *)3,*panel=(void *)4;
+    assert(esp_vision_display_acquire_panel(100,NULL,&panel)==ESP_ERR_INVALID_ARG);
+    s_display.ready=true;
+    assert(esp_vision_display_acquire_panel(100,&io,&panel)==ESP_ERR_INVALID_STATE);
+    assert(!io && !panel && !initialized);
+    s_display.ready=false; init_error=9;
+    assert(esp_vision_display_acquire_panel(100,&io,&panel)==9 && !s_display.panel_leased);
+    init_error=0; on_error=8;
+    assert(esp_vision_display_acquire_panel(100,&io,&panel)==8 && released==1);
+    assert(!s_display.io_handle && !s_display.panel_handle && !s_display.panel_leased);
+    on_error=0;
+    assert(esp_vision_display_acquire_panel(120,&io,&panel)==0 && lit==100);
+    assert(io==(void *)1 && panel==(void *)2 && s_display.panel_leased);
+    assert(esp_vision_display_acquire_panel(100,&io,&panel)==ESP_ERR_INVALID_STATE);
+    release_error=7;
+    assert(esp_vision_display_release_panel()==7 && s_display.panel_leased && released==1);
+    release_error=0;
+    assert(esp_vision_display_release_panel()==0);
+    assert(!s_display.panel_leased && released==2);
+    esp_vision_display_release_panel(); assert(released==2);
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'panel-lease.c'
+            binary = Path(directory) / 'panel-lease'
+            source.write_text(harness + lease + main)
+            subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', str(source), '-o', str(binary)],
+                           check=True, capture_output=True, text=True)
+            subprocess.run([str(binary)], check=True, capture_output=True)
+
     def test_last_display_frame_errors_and_binary_response(self):
         compiler = shutil.which('cc')
         if not compiler:
@@ -118,9 +239,10 @@ int main(void) {
 typedef int esp_err_t;
 #define ESP_OK 0
 #define ESP_ERR_NOT_SUPPORTED 1
+#define ESP_ERR_INVALID_STATE 2
 #define ESP_VISION_LCD_WIDTH 240
 #define ESP_VISION_LCD_HEIGHT 240
-static struct { bool ready; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
+static struct { bool ready, panel_leased; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
 static int allocations, releases, clear_result;
 static int esp_vision_display_alloc_framebuffer(uint32_t w,uint32_t h) { assert(w==240 && h==240); allocations++; return 0; }
 static void esp_vision_display_release_framebuffer(void) { releases++; }
@@ -134,6 +256,10 @@ static void esp_vision_display_deinit(void) { s_display.ready=false;s_display.io
 '''
         main = r'''
 int main(void) {
+    s_display.panel_leased=true;
+    assert(esp_vision_display_init(0,0,100)==ESP_ERR_INVALID_STATE);
+    assert(allocations==0);
+    s_display.panel_leased=false;
     clear_result=7;
     assert(esp_vision_display_init(0,0,100)==7);
     assert(!s_display.ready && s_display.io_handle==0 && s_display.panel_handle==0);
