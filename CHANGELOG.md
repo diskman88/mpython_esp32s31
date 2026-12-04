@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Include an interactive LCD touch-trail test in the Ledong Max S31 firmware.
 - Expose the Board Manager I²C0 bus through `machine.I2C(0)` on Ledong Max S31 without reinitializing the board-owned controller.
 - Provide a direct USB Serial/JTAG MicroPython REPL on Ledong Max S31 alongside the existing OTG EV-MUX connection, for use one interface at a time.
 - Add ES8390 audio playback and recording support for Ledong Max S31 using the ES8389 codec driver and shared hardware I²C.
