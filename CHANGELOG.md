@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add user-supplied generated LVGL bitmap font assets alongside the existing default font.
 - Add unified audio recording and GMF-backed local and HTTP(S) playback for Ledong Max S31, with WAV and Ogg/Opus recording and WAV, Ogg/Opus and MP3 playback.
 - Add offline Chinese speech synthesis on Ledong Max S31 using ESP-SR and a separately installed voice data file.
 - Add offline wake-word and Chinese command recognition for Ledong Max S31 using ESP-SR models installed in the filesystem.

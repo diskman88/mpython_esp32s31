@@ -25,8 +25,8 @@ The following table lists the direct dependencies most relevant to redistributio
      - Original PNG icon artwork and reference icon IDs from the reference project
      - The copyright holder authorized ESP-VISION to use and distribute the icons; see the accompanying permission notice
    * - `Source Han Sans <https://github.com/adobe-fonts/source-han-sans>`__
-     - ``assets/heiti_22.c``, ``assets/OFL-Source-Han-Sans.txt``
-     - User-supplied generated 22-pixel LVGL bitmap font; source filename identifies Source Han Sans SC Medium
+     - ``assets/heiti_20.c``, ``assets/heiti_21.c``, ``assets/heiti_22.c``, ``assets/heiti_24.c``, ``assets/OFL-Source-Han-Sans.txt``
+     - User-supplied generated LVGL bitmap fonts; source filename identifies Source Han Sans SC Medium
      - SIL Open Font License 1.1; copyright and license text in the accompanying file
    * - `esptool-js 0.7.1 <https://github.com/espressif/esptool-js/tree/v0.7.1>`__
      - ``host/device-core/package.json`` dependency; loaded lazily by ``src/rom_loader.js``

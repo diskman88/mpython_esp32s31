@@ -26,7 +26,10 @@ ignore:
     - 'tools/tests/tinyusb_video_stubs/upstream_transfer.c'
     - 'tools/tests/fixtures/ov2710/upstream.c'
     # Generated third-party font data retains its source provenance and license.
+    - 'assets/heiti_20.c'
+    - 'assets/heiti_21.c'
     - 'assets/heiti_22.c'
+    - 'assets/heiti_24.c'
     - 'vscode-extension/node_modules/**/*'
     - 'vscode-extension/out/**/*'
     - 'vscode-extension/package-lock.json'

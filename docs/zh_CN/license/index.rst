@@ -25,8 +25,8 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - 参考项目的原始 PNG 图标及图标编号
      - 著作权人授权 ESP-VISION 使用和分发；详见随附授权说明
    * - `思源黑体 <https://github.com/adobe-fonts/source-han-sans>`__
-     - ``assets/heiti_22.c``、``assets/OFL-Source-Han-Sans.txt``
-     - 用户提供的 22 像素 LVGL 位图字体，生成信息中的源文件名标明思源黑体 SC Medium
+     - ``assets/heiti_20.c``、``assets/heiti_21.c``、``assets/heiti_22.c``、``assets/heiti_24.c``、``assets/OFL-Source-Han-Sans.txt``
+     - 用户提供的 LVGL 位图字体，生成信息中的源文件名标明思源黑体 SC Medium
      - SIL Open Font License 1.1；版权声明和许可全文见附带文件
    * - `esptool-js 0.7.1 <https://github.com/espressif/esptool-js/tree/v0.7.1>`__
      - ``host/device-core/package.json`` 依赖，由 ``src/rom_loader.js`` 延迟加载

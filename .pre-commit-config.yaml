@@ -69,4 +69,4 @@ repos:
     hooks:
       - id: astyle_py
         args: ['--astyle-version=3.4.7', '--rules=tools/ci/astyle-rules.yml']
-        exclude: ^(platform/main\.c|assets/heiti_22\.c)$
+        exclude: ^(platform/main\.c|assets/heiti_(20|21|22|24)\.c)$
