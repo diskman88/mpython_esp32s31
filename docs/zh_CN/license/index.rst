@@ -144,6 +144,26 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Component Registry
      - Ledong Max S31 的 ES8390 音频编解码驱动
      - Apache-2.0
+   * - `esp_audio_codec <https://components.espressif.com/components/espressif/esp_audio_codec/versions/2.5.0/readme>`__ v2.5.0
+     - Component Registry
+     - Ledong Max S31 的 Opus 编解码器
+     - Espressif Modified MIT，仅限乐鑫产品；详见组件 LICENSE
+   * - `esp_audio_simple_player <https://components.espressif.com/components/espressif/esp_audio_simple_player/versions/1.0.0~2/readme>`__ v1.0.0~2 与 GMF audio、core、I/O 和 FFT 组件
+     - Component Registry
+     - Ledong Max S31 音频播放管线及格式转换，包括 esp_asrc、esp_audio_effects 和 esp_muxer
+     - Espressif Modified MIT，仅限乐鑫产品；详见各组件 LICENSE
+   * - `esp-sr <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0/readme>`__ v2.6.0
+     - Component Registry
+     - Ledong Max S31 语音处理组件
+     - Espressif MIT，仅限乐鑫产品；详见组件 LICENSE
+   * - `esp_xiaozhi <https://components.espressif.com/components/espressif/esp_xiaozhi/versions/0.2.0/readme>`__ v0.2.0 及其 MCP、WebSocket 和 MQTT 依赖
+     - Component Registry
+     - Ledong Max S31 的小智协议与传输
+     - Apache-2.0；详见各组件许可证文件
+   * - `cjson <https://components.espressif.com/components/espressif/cjson/versions/1.7.19~2/readme>`__ v1.7.19~2
+     - Component Registry
+     - ESP-SR 和小智使用的 JSON 支持
+     - MIT
    * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
      - Component Registry
      - Ledong Max S31 的 QMI8658 运动传感器驱动

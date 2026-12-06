@@ -136,6 +136,26 @@ The following table lists the direct dependencies most relevant to redistributio
      - Component Registry
      - ES8390 audio codec driver for Ledong Max S31
      - Apache-2.0
+   * - `esp_audio_codec <https://components.espressif.com/components/espressif/esp_audio_codec/versions/2.5.0/readme>`__ v2.5.0
+     - Component Registry
+     - Opus codec for Ledong Max S31
+     - Espressif Modified MIT, restricted to Espressif products; see the component LICENSE
+   * - `esp_audio_simple_player <https://components.espressif.com/components/espressif/esp_audio_simple_player/versions/1.0.0~2/readme>`__ v1.0.0~2 and GMF audio, core, I/O and FFT components
+     - Component Registry
+     - Audio playback pipeline and conversion for Ledong Max S31; includes esp_asrc, esp_audio_effects and esp_muxer
+     - Espressif Modified MIT, restricted to Espressif products; see the component LICENSE files
+   * - `esp-sr <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0/readme>`__ v2.6.0
+     - Component Registry
+     - Speech processing component for Ledong Max S31
+     - Espressif MIT, restricted to Espressif products; see the component LICENSE
+   * - `esp_xiaozhi <https://components.espressif.com/components/espressif/esp_xiaozhi/versions/0.2.0/readme>`__ v0.2.0 and its MCP, WebSocket and MQTT dependencies
+     - Component Registry
+     - Xiaozhi protocol and transport for Ledong Max S31
+     - Apache-2.0; see the components' license files
+   * - `cjson <https://components.espressif.com/components/espressif/cjson/versions/1.7.19~2/readme>`__ v1.7.19~2
+     - Component Registry
+     - JSON support used by ESP-SR and Xiaozhi
+     - MIT
    * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
      - Component Registry
      - QMI8658 motion sensor driver for Ledong Max S31

@@ -6,6 +6,10 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add unified audio recording and GMF-backed local and HTTP(S) playback for Ledong Max S31, with WAV and Ogg/Opus recording and WAV, Ogg/Opus and MP3 playback.
+- Add offline Chinese speech synthesis on Ledong Max S31 using ESP-SR and a separately installed voice data file.
+- Add offline wake-word and Chinese command recognition for Ledong Max S31 using ESP-SR models installed in the filesystem.
+- Add experimental Xiaozhi protocol and push-to-talk integration for Ledong Max S31.
 - Add an internal Flash storage example for boards without an SD card, including Ledong Max S31.
 - Add an explicit factory FAT image builder that overlays shared and board-specific filesystem files without changing normal firmware flashing.
 - Add a board-specific mpython facade for Ledong Max S31 peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; Wi-Fi connection and AP management; the `screen` drawing interface with reference icons and examples; and connector pin modes and examples.
@@ -40,6 +44,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Correct the mbedTLS certificate-validation clock on IDF 6 when MicroPython SSL is disabled.
 - Correct positional color, thickness and fill arguments for image ellipse drawing.
 - Correct the Ledong Max S31 board name reported by MicroPython and USB descriptors.
 - Wait for the Ledong Max S31 ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.

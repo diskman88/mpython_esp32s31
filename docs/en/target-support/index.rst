@@ -87,6 +87,14 @@ Ledong Max S31 audio
 
 The board-specific ``audio`` module controls the ES8390 through the ES8389 codec driver. Call ``audio.init('play')`` or ``audio.init('record')``, then use ``audio.write(buffer)`` for playback or ``audio.readinto(buffer)`` for recording. Samples are interleaved stereo signed 16-bit little-endian PCM at 16 kHz; buffers must contain a whole number of four-byte frames. Playback volume is set with ``audio.volume(0..100)``. Call ``audio.deinit()`` before switching modes; soft reset also releases audio resources. The configured microphone PGA gain is 36.5 dB.
 
+``audio.record(file_name, record_time=5, bits_per_sample=16, channels=1, sampleRate=16000)`` records WAV or Ogg/Opus according to the filename extension, replacing an existing file. Capture supports 16-bit samples at 16 kHz with one or two channels. The final Opus packet is padded with silence if necessary. A failed recording can leave a partial file. ``audio.recorder_init()`` and ``audio.recorder_deinit()`` keep the recording device open across calls.
+
+Call ``audio.player_init()`` before ``audio.play(source)``. GMF plays local paths, file URIs and HTTP(S) URLs in the background. PCM WAV, MP3 decoding and Ogg/Opus are supported. Use ``pause()``, ``resume()``, ``stop()`` and ``player_status()`` to control playback. HTTPS requires a valid server certificate and a correctly set device clock. Playback owns the audio device until it finishes. Local playback holds the storage I/O barrier, so finish playback before handing storage to a host writer. Examples are in ``example/06-Peripherals/09-Audio/``.
+
+For offline Chinese speech synthesis, copy ``esp_tts_voice_data_xiaole.dat`` from the ESP-SR 2.6.0 component's ``esp-tts/esp_tts_chinese`` directory to ``/flash/voice_data_xiaole.dat``. Then call ``audio.tts.model_init()`` once and ``audio.tts.generate(text)`` to start speech in the background. The firmware checks the voice data's size and SHA-256 before loading it. Synthesis holds the audio device until it completes.
+
+For offline wake-word and Chinese command recognition, run ``python tools/audio/pack_sr_models.py <esp-sr-component-dir> <output-file>`` with ESP-SR 2.6.0, then copy the resulting file to ``/flash/srmodels.bin``. ``audio.sr.init(wakeup_word=None, timeout=6000)`` starts recognition using the "Hi ESP" wake word. An optional Chinese ``wakeup_word`` is spoken as the wake-up response and requires the voice data above. Add pinyin commands with ``sr.add(id, text)`` and activate them with ``sr.update()``; ``sr.get_latest_id()`` returns and clears the latest ID, and ``sr.set_callback(id, callback)`` registers a callback. ``sr.trigger_wakeup()`` starts listening without a wake word, and ``sr.deinit()`` releases the microphone. Recognition holds the audio device; the wake-up response temporarily switches it to playback.
+
 Ledong Max S31 motion and pressure
 ----------------------------------
 

@@ -37,6 +37,11 @@ static const char *s_i2s_name;
 static bool s_open;
 static bool s_record;
 
+bool esp_vision_audio_is_open(void)
+{
+    return s_device || s_i2c_name || s_i2s_name;
+}
+
 static bool audio_ctrl_is_open(const audio_codec_ctrl_if_t *ctrl)
 {
     const audio_retry_ctrl_t *wrapper = (const audio_retry_ctrl_t *)ctrl;

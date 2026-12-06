@@ -87,6 +87,14 @@ Ledong Max S31 音频
 
 板级 ``audio`` 模块通过 ES8389 编解码驱动控制 ES8390。调用 ``audio.init('play')`` 或 ``audio.init('record')``，然后使用 ``audio.write(buffer)`` 播放或 ``audio.readinto(buffer)`` 录音。数据格式为 16 kHz、双声道交错、有符号 16 位小端 PCM；缓冲区长度必须是四字节帧的整数倍。播放音量使用 ``audio.volume(0..100)`` 设置。切换模式前调用 ``audio.deinit()``；软复位时也会释放音频资源。麦克风 PGA 配置为 36.5 dB。
 
+``audio.record(file_name, record_time=5, bits_per_sample=16, channels=1, sampleRate=16000)`` 按文件扩展名录制 WAV 或 Ogg/Opus，并覆盖同名文件。录音支持 16 kHz、16 位、单声道或双声道采样。Opus 最后不足一包时会补静音；录音失败可能留下不完整文件。``audio.recorder_init()`` 和 ``audio.recorder_deinit()`` 可在多次录音之间保持设备打开。
+
+调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。示例位于 ``example/06-Peripherals/09-Audio/``。
+
+离线中文语音合成需要将 ESP-SR 2.6.0 组件 ``esp-tts/esp_tts_chinese`` 目录中的 ``esp_tts_voice_data_xiaole.dat`` 复制到 ``/flash/voice_data_xiaole.dat``。调用一次 ``audio.tts.model_init()``，之后使用 ``audio.tts.generate(text)`` 在后台合成语音。固件加载前会校验语音数据的大小和 SHA-256；合成期间独占音频设备。
+
+离线唤醒和中文命令词识别需要使用 ESP-SR 2.6.0 运行 ``python tools/audio/pack_sr_models.py <esp-sr-component-dir> <output-file>``，再将生成文件复制到 ``/flash/srmodels.bin``。``audio.sr.init(wakeup_word=None, timeout=6000)`` 启动识别，唤醒词为“Hi ESP”；可选的中文 ``wakeup_word`` 是唤醒后的应答语句，需要安装上述语音数据。使用 ``sr.add(id, text)`` 添加拼音命令词，并通过 ``sr.update()`` 生效；``sr.get_latest_id()`` 返回并清除最近的命令编号，``sr.set_callback(id, callback)`` 注册回调。``sr.trigger_wakeup()`` 可跳过唤醒词直接进入监听，``sr.deinit()`` 释放麦克风。识别期间占用音频设备，播放唤醒应答时会暂时切换为播放模式。
+
 Ledong Max S31 六轴和气压计
 ---------------------------
 

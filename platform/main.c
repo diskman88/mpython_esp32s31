@@ -75,6 +75,7 @@
 #include "boardconfig.h"
 #if defined(ESP_VISION_ENABLE_BOARD_AUDIO) && ESP_VISION_ENABLE_BOARD_AUDIO
 void esp_vision_audio_deinit(void);
+bool esp_vision_audio_python_reset(void);
 #endif
 #if defined(ESP_VISION_ENABLE_BOARD_RFID) && ESP_VISION_ENABLE_BOARD_RFID
 void esp_vision_rfid_deinit(void);
@@ -130,13 +131,16 @@ int vprintf_null(const char *format, va_list ap)
     return 0;
 }
 
-#if MICROPY_SSL_MBEDTLS
+#if MICROPY_SSL_MBEDTLS || (defined(CONFIG_MBEDTLS_PLATFORM_TIME_ALT) && CONFIG_MBEDTLS_PLATFORM_TIME_ALT)
 static time_t platform_mbedtls_time(time_t *timer)
 {
     struct timeval tv;
     gettimeofday(&tv, NULL);
-
-    return tv.tv_sec + TIMEUTILS_SECONDS_1970_TO_2000;
+    time_t seconds = tv.tv_sec + TIMEUTILS_SECONDS_1970_TO_2000;
+    if (timer != NULL) {
+        *timer = seconds;
+    }
+    return seconds;
 }
 #endif
 
@@ -165,7 +169,7 @@ void mp_task(void *pvParameter)
     #endif
     machine_init();
 
-    #if MICROPY_SSL_MBEDTLS
+    #if MICROPY_SSL_MBEDTLS || (defined(CONFIG_MBEDTLS_PLATFORM_TIME_ALT) && CONFIG_MBEDTLS_PLATFORM_TIME_ALT)
     mbedtls_platform_set_time(platform_mbedtls_time);
     #endif
 
@@ -325,7 +329,9 @@ soft_reset_exit:
     esp_vision_rfid_deinit();
 #endif
 #if defined(ESP_VISION_ENABLE_BOARD_AUDIO) && ESP_VISION_ENABLE_BOARD_AUDIO
-    esp_vision_audio_deinit();
+    if (esp_vision_audio_python_reset()) {
+        esp_vision_audio_deinit();
+    }
 #endif
     esp_vision_lcd_touch_deinit();
     esp_vision_display_deinit();

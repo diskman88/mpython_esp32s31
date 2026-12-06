@@ -15,10 +15,14 @@ if(NOT ESP_VISION_IDF_OVERLAY STREQUAL "release6.1")
 endif()
 
 set(ESP_VISION_USE_BOARD_MANAGER ON)
-list(APPEND ESP_VISION_BOARD_MANAGER_EXTRA_COMPONENTS espressif__esp_codec_dev abobija__rc522 waveshare__qmi8658 ningzixi__spl06)
+list(APPEND ESP_VISION_BOARD_MANAGER_EXTRA_COMPONENTS espressif__esp_codec_dev espressif__esp_audio_codec espressif__esp_audio_simple_player espressif__esp-sr espressif__esp_xiaozhi abobija__rc522 waveshare__qmi8658 ningzixi__spl06)
 set(ESP_VISION_BOARD_AUDIO_SOURCES
     "${ESP_VISION_BOARD_DIR}/audio.c"
     "${ESP_VISION_ROOT}/modules/py_audio.c"
+    "${ESP_VISION_ROOT}/modules/py_audio_codec.c"
+    "${ESP_VISION_ROOT}/modules/py_audio_tts.c"
+    "${ESP_VISION_ROOT}/modules/py_audio_sr.c"
+    "${ESP_VISION_ROOT}/modules/py_xiaozhi.c"
 )
 set(ESP_VISION_BOARD_RFID_SOURCES
     "${ESP_VISION_BOARD_DIR}/rfid.c"
@@ -42,6 +46,12 @@ target_link_libraries(${ledong_board_manager} PRIVATE
     idf::espressif__esp_lcd_panel_io_additions
     idf::espressif__esp_lcd_touch
     idf::espressif__esp_codec_dev
+)
+
+# Preserve the HTTP status from the Xiaozhi bootstrap for actionable errors.
+idf_component_get_property(ledong_xiaozhi espressif__esp_xiaozhi COMPONENT_LIB)
+target_compile_definitions(${ledong_xiaozhi} PRIVATE
+    esp_http_client_get_status_code=esp_vision_xiaozhi_http_status
 )
 
 set(ESP_VISION_BOARD_MANAGER_SETUP_SOURCES
