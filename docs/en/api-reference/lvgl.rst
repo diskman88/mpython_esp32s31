@@ -18,6 +18,10 @@ Initialize the binding and its parser submodule, then build with ESP-IDF 6.1 usi
 
 Call ``lvgl_port.init()`` before creating widgets. It initializes the 480×800 display and pointer input and schedules LVGL processing on the MicroPython VM. ``lvgl_port.deinit()`` releases the port, display and touch resources; it cannot be called from an LVGL callback. Stop using widgets and other objects belonging to the display after deinitialization. A soft reset also releases the resources. The display and touch are exclusively owned while the port is active, so release them before using the separate ``display`` or ``lcd_touch`` APIs.
 
+The default LVGL font is the built-in 22-pixel ``heiti_22`` font. It includes the glyphs in the supplied font, not every Unicode character; ``example/06-Peripherals/05-LVGL/lvgl_chinese.py`` demonstrates Chinese text and touch input.
+
+The Ledong Max S31 partition layout reserves 8 MiB for the application and places the Flash filesystem at ``0x810000``. Earlier builds used a 7 MiB application partition and placed the filesystem at ``0x710000``. The larger application overlaps the old filesystem, and updating the partition table does not migrate data. Back up and migrate any needed files before installing the new layout. App-only flashing is not sufficient to install this layout. The board's Flash auto-format policy may initialize a filesystem when none is detected; see :doc:`../storage/index` and do not format storage to resolve a failed mount.
+
 .. code-block:: python
 
    import time

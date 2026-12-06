@@ -26,6 +26,8 @@ set(ESP_VISION_BOARD_RFID_SOURCES
 )
 set(ESP_VISION_BOARD_ENV_SOURCES
     "${ESP_VISION_BOARD_DIR}/environment.c"
+    "${ESP_VISION_BOARD_DIR}/mpython_adc.c"
+    "${ESP_VISION_BOARD_DIR}/mpython_icons.c"
     "${ESP_VISION_ROOT}/modules/py_environment.c"
 )
 set(ESP_VISION_BOARD_SHIELD_SOURCES

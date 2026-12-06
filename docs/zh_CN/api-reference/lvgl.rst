@@ -18,6 +18,10 @@ LVGL（实验性）
 
 创建控件前调用 ``lvgl_port.init()``。该函数初始化 480×800 显示屏和指针输入，并在 MicroPython VM 中调度 LVGL 处理。``lvgl_port.deinit()`` 释放移植层、显示和触摸资源；不能从 LVGL 回调中调用。反初始化后不要继续使用属于该显示屏的控件或其他对象。软复位也会释放资源。移植层运行期间独占显示和触摸设备，使用独立的 ``display`` 或 ``lcd_touch`` API 前应先释放它们。
 
+LVGL 默认字体为内置的 22 像素 ``heiti_22`` 字体。它包含该字体提供的字形，并不覆盖全部 Unicode 字符；``example/06-Peripherals/05-LVGL/lvgl_chinese.py`` 展示中文文本和触摸交互。
+
+Ledong Max S31 的分区布局为应用保留 8 MiB，Flash 文件系统从 ``0x810000`` 开始。此前的布局为应用保留 7 MiB，文件系统从 ``0x710000`` 开始。扩大的应用分区与旧文件系统重叠，更新分区表不会迁移数据；安装新布局前请备份并迁移需要保留的文件。仅烧录应用无法安装此布局。未检测到文件系统时，开发板的 Flash 自动格式化策略可能会初始化文件系统；参见 :doc:`../storage/index`，不要通过格式化存储来掩盖挂载失败。
+
 .. code-block:: python
 
    import time

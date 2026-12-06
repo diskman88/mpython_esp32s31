@@ -92,15 +92,87 @@ Ledong Max S31 motion and pressure
 
 The board-specific ``imu`` and ``barometer`` modules use the shared hardware I²C bus. ``imu.init()`` defaults to address ``0x6b`` and ``barometer.init()`` to ``0x76``; pass the other sensor-supported 7-bit address as an optional positional argument if required. ``imu.read()`` returns ``(ax, ay, az, gx, gy, gz, temperature)`` in m/s², degrees/s, and °C. The sensor coordinate axes are not remapped. ``barometer.read()`` returns ``(temperature, pressure)`` in °C and Pa. Each module has ``deinit()``; soft reset also releases its bus reference.
 
+Ledong Max S31 mpython facade
+-----------------------------
+
+Ledong Max S31 has no onboard SD card. Its firmware disables SD card initialization; use the internal Flash filesystem at ``/`` or ``/flash``. See ``example/06-Peripherals/00-Storage/flash.py`` for a file example. The shared SD card example requires a board with supported SD hardware.
+
+The board manifest freezes the board-specific ``mpython`` module into firmware. Its ``imu``, ``magnetometer``, ``light`` and ``barometer`` objects initialize their native drivers on the first ``read()``; ``rfid.uid()`` and wallet methods initialize the reader on first use. Initialization and I/O errors propagate to the caller. ``imu``, ``magnetometer`` and ``barometer`` use the native modules' return values and units; ``mpython.light.read()`` returns lux as a single value and ``read_raw()`` returns the ADC count. The facade owns only drivers it initialized: avoid independently initializing or deinitializing the same driver while using it.
+
+Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range/ODR changes also update the native driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The QMI8658 interrupt is not connected, so ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` accepts only board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
+
+``mpython.screen()`` opens the existing display on first use; call ``mpython.screen_deinit()`` when finished. The display cannot be used while ``lvgl_port`` owns it. ``mpython.i2c()`` returns the shared board I²C0 interface. ``mpython.deinit()`` releases the facade's board controller, sensors, RFID reader and display, but does not disconnect Wi-Fi or release GPIO/I²C objects or the onboard button.
+
+``mpython.uuid()`` returns the chip's factory MAC from ``machine.unique_id()`` as a 12-character uppercase hexadecimal string without separators, for example ``"A1B2C3D4E5F6"``. It is a hardware identifier, not a randomly generated UUID.
+
+Python drivers that need register access obtain I²C0 through ``i2c()`` themselves. The native sensor, RFID and controller drivers independently reference the same Board Manager bus, without creating or reconfiguring another hardware bus. The optional ``i2c_bus`` argument of ``LTR_308ALS`` is retained for reference-project compatibility and checked against board I²C0; its native driver communicates through the Board Manager handle.
+
+``wifi()`` creates a manager with the shared ``sta`` and ``ap`` WLAN interfaces. ``connectWiFi(ssid, password, timeout=10000)`` activates STA and waits up to ``timeout`` milliseconds for an IP connection; on timeout it attempts to cancel the connection and raises ``OSError``. Like the reference implementation, a successful connection then attempts to synchronize the RTC in UTC via ``time.windows.com``; NTP retries may extend the call beyond the connection timeout, and NTP failure does not disconnect Wi-Fi. ``disconnectWiFi()`` disconnects and disables STA. ``enable_APWiFi(essid, password=b'', channel=10)`` starts an open AP without a password or a WPA/WPA2 AP with an 8–63 byte password; ``disable_APWiFi()`` stops it. STA and AP share the radio and the background network service, so these actions affect existing network connections. ``try_connect_wifi(manager, ssid, password, times)`` retries connection failures, and ``sync_ntp(utc=8, host='ntp1.aliyun.com', max_retries=5, retry_delay=1)`` sets the RTC with the specified UTC offset in hours and returns a success boolean. Examples are in ``example/06-Peripherals/08-WiFi/``.
+
+``mpython.screen`` also provides the mPython-style ``TFT_displayer`` interface, initialized on first use. It shares one RGB565 buffer between ``framebuf.FrameBuffer`` drawing and ``image.Image``; draw into the buffer and call ``show()`` to update the LCD. The buffer uses the display's actual dimensions and is released when the display object is collected. ``DispChar``/``dispChar`` use the built-in 22-pixel Chinese font without starting LVGL; ``DispChar_font`` accepts horizontal, MSB-first font-to-py glyphs. ``draw_image`` accepts an ``image.Image`` or supported image path, and ``bitmap`` accepts packed RGB565 pixels. ``decode_png`` returns ``(width, height, rgb565_buffer)`` for non-interlaced, 8-bit grayscale, RGB, indexed, grayscale-alpha or RGBA PNGs no larger than the display; fully transparent pixels use the background color and other alpha values are treated as opaque. ``decode_png_internal(id)`` decodes reference icons 0–73 and returns the same tuple, or ``None`` for an unknown ID. The UTF-8 font's wrap and glyph metrics follow ``image.draw_string_utf8``, which differs from the reference board's 24-pixel font.
+
+Only one ``TFT_displayer`` may own the display at a time. ``screen_deinit()`` or ``screen.deinit()`` releases the LCD; existing buffer references may still occupy memory until collected. The callable ``screen(backlight=...)`` remains available for applications using the native display interface.
+
+The standalone examples under ``example/06-Peripherals/01-Display/`` cover the display interfaces:
+
+* ``tft_drawing.py``: a short introduction to drawing and Chinese text.
+* ``tft_shapes.py``: pixels, lines, rectangles, circles, triangles, ellipses, polygons and colors.
+* ``tft_text.py``: ASCII, Chinese, wrapping and a small custom font.
+* ``tft_images.py`` and ``tft_icons.py``: framebuffers, blitting, bitmaps, images, PNG and built-in icons.
+* ``tft_scroll.py``: scrolling the framebuffer.
+* ``tft_backlight.py``: native display dimensions, clearing, image output and backlight control.
+* ``tft_manual.py``: explicitly creating and releasing a ``TFT_displayer``.
+
+On import, ``button_a`` configures the BOOT button on GPIO61 as a pull-up input, with a low level indicating a press. ``Button(pin_num, reverse=False)`` supports other GPIOs; ``reverse=True`` makes a high level indicate a press. ``is_pressed()`` reads the current pressed state, ``value()`` reads the raw level, and ``status()`` returns 1 when the raw level is low. ``was_pressed()`` returns and clears the press flag; ``get_presses()`` returns and clears the press count, which is capped at 100. After 10 ms debouncing, presses and releases schedule the respective ``event_pressed`` and ``event_released`` callbacks with the underlying ``machine.Pin`` as their argument; events are subject to the MicroPython scheduler queue capacity. ``irq()`` forwards to the underlying pin; setting a new handler replaces the internal handler and stops button events and counts from updating.
+
+.. code-block:: python
+
+   from mpython import button_a
+
+   button_a.event_pressed = lambda pin: print("pressed", pin.value())
+   button_a.event_released = lambda pin: print("released", pin.value())
+   print("pressed now:", button_a.is_pressed())
+   print("press count:", button_a.get_presses())
+
+``MPythonPin`` accepts P numbers: P0–P4 and P6 map to GPIO42–47 respectively, and support ``PinMode.IN``, ``OUT``, ``OUT_DRAIN``, ``PWM`` and ``ANALOG``. P7–P18 map to -1 and have no GPIO; P5 is ``button_a`` and P19/P20 are the shared onboard I²C bus, so ``MPythonPin`` does not reconfigure them. Digital input uses ``read_digital()`` and ``irq()``, digital output uses ``write_digital(value)``, and PWM uses ``write_analog(duty, freq=1000)`` (duty 0–1023). Call ``deinit()`` after using PWM to release its channel. Only one object or peripheral should manage a P pin at a time.
+
+The S31 ADC supports 0 dB attenuation only, with an approximately -2 V to 2 V single-ended range; observe the chip and circuit electrical limits when connecting peripherals. ``read_analog_mv()`` returns the chip-calibrated value in millivolts; ``read_analog()`` maps 0–2000 mV linearly to 0–4095 and clips values outside that range, so it is not identical to the reference board's raw ADC reading. Calibration and hardware read failures raise exceptions.
+
+.. code-block:: python
+
+   from mpython import MPythonPin, PinMode
+
+   sensor = MPythonPin(0, PinMode.ANALOG)  # P0 / GPIO42
+   print(sensor.read_analog_mv(), sensor.read_analog())
+   sensor.deinit()
+
+.. code-block:: python
+
+   import mpython
+
+   try:
+       print("Motion:", mpython.imu.read())
+       print("Magnetic field (uT):", mpython.magnetometer.read())
+       print("Light (lux):", mpython.light.read())
+       print("Temperature and pressure:", mpython.barometer.read())
+       print("RFID UID:", mpython.rfid.uid())
+       print("Wi-Fi connected:", mpython.wifi().sta.isconnected())
+   finally:
+       mpython.deinit()
+
+Each board selects frozen Python modules in ``boards/<BOARD>/manifest.py``: ``freeze()`` compiles local modules into firmware, ``include()`` includes another manifest, and ``require()`` resolves a MicroPython library package. C modules are registered separately through board configuration and ``micropython.cmake``. A module frozen for one board is not automatically available on other boards.
+
 Ledong Max S31 magnetic and light sensors
 -----------------------------------------
 
-The board-specific ``magnetometer`` module reads the MMC5603 at I²C address ``0x30``. After ``magnetometer.init()``, ``magnetometer.read()`` returns sensor-axis ``(x, y, z)`` magnetic field in µT. No calibration or axis remapping is applied. The ``light`` module reads the LTR-308ALS at ``0x53``; after ``light.init()``, ``light.read()`` returns ``(estimated_lux, raw_adc)`` using 3× gain and 100 ms integration. The lux estimate assumes a clear optical path; a cover may require correction. Both modules provide ``deinit()`` and release their shared bus reference on soft reset.
+The board-specific ``magnetometer`` module reads the MMC5603 at I²C address ``0x30``. After ``magnetometer.init()``, ``magnetometer.read()`` returns sensor-axis ``(x, y, z)`` magnetic field in µT. No calibration or axis remapping is applied. The ``light`` module reads the LTR-308ALS at ``0x53``; after ``light.init(1)``, ``light.read()`` returns ``(estimated_lux, raw_adc)`` using the selected gain index and 100 ms integration. The default index 1 selects 3× gain. The lux estimate assumes a clear optical path; a cover may require correction. Both modules provide ``deinit()`` and release their shared bus reference on soft reset.
 
 Ledong Max S31 battery and motors
 ---------------------------------
 
 The board-specific ``shield`` module uses the shared I²C bus to communicate with the STM8 controller at address ``0x11``. Call ``shield.init()`` before use. ``shield.battery_mv()`` returns the controller's unmodified battery voltage in millivolts. ``shield.set_motor(motor, speed)`` accepts motor 1 or 2 and an integer speed from -100 to 100; negative speeds use signed 8-bit encoding and zero stops the motor. ``shield.power_off()`` requests system power-off. ``shield.deinit()`` stops motors commanded by this module and releases the bus reference; soft reset also requests a stop. I²C errors are reported by the API and do not guarantee that a stop command reached the controller.
+
+The ``mpython`` facade provides ``battery.voltage()`` in millivolts, ``motor.set_speed(number, speed)``, and ``power_off()`` using one lazily initialized controller. ``mpython.deinit()`` stops motors commanded through this controller and releases its bus reference; failures propagate and can be retried. Do not initialize or deinitialize the native ``shield`` module independently while the facade owns it. See ``example/06-Peripherals/Sensors/battery.py`` and ``example/06-Peripherals/02-Servo/dc_motor.py``.
 
 WebREPL and EV-MUX Network Control
 ----------------------------------

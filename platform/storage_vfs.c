@@ -26,6 +26,7 @@
 #include "py/objstr.h"
 #include "py/runtime.h"
 #include "py/stream.h"
+#include "soc/soc_caps.h"
 #include "storage_writer.h"
 
 #define ESP_VISION_STORAGE_FULL_PATH_MAX (MICROPY_ALLOC_PATH_MAX + sizeof(ESP_VISION_STORAGE_SDCARD_PATH))
@@ -53,7 +54,9 @@ typedef struct {
 } esp_vision_storage_file_obj_t;
 
 static const char *TAG = "esp_vision_storage_vfs";
+#if MICROPY_HW_ENABLE_SDCARD && SOC_SDMMC_HOST_SUPPORTED
 static bool s_initial_vm_mount_done;
+#endif
 static portMUX_TYPE s_vfs_handle_mux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t s_vfs_open_handles[ESP_VISION_STORAGE_VOLUME_COUNT];
 extern const mp_obj_type_t esp_vision_storage_vfs_type;
@@ -928,6 +931,7 @@ void esp_vision_storage_mount_micropython(void)
         esp_vision_storage_mount_volume(ESP_VISION_STORAGE_FLASH_PATH, ESP_VISION_STORAGE_FLASH_ALIAS);
     }
 
+#if MICROPY_HW_ENABLE_SDCARD && SOC_SDMMC_HOST_SUPPORTED
     /* Storage initialization already attempted the cold-boot SD mount. Retry
      * only on later VM starts so an absent card does not incur two probes at
      * cold boot, while a card inserted later is picked up on soft reset. */
@@ -940,4 +944,5 @@ void esp_vision_storage_mount_micropython(void)
         esp_vision_storage_mount_volume(ESP_VISION_STORAGE_SDCARD_PATH,
                                         ESP_VISION_STORAGE_SDCARD_PATH);
     }
+#endif
 }

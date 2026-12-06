@@ -244,6 +244,7 @@ firmware:
           - ESP32_S31_CHATBOT
           - ESP32_S31_KORVO
           - ESP32_S31_MOSAICO
+          - LABPLUS_LEDONG_MAX_S31
 
 # A separate artifact directory keeps retained-layout images out of BIN releases.
 firmware_irisfw_mosaico:

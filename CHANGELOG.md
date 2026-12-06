@@ -6,6 +6,12 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add an internal Flash storage example for boards without an SD card, including Ledong Max S31.
+- Add an explicit factory FAT image builder that overlays shared and board-specific filesystem files without changing normal firmware flashing.
+- Add a board-specific mpython facade for Ledong Max S31 peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; Wi-Fi connection and AP management; the `screen` drawing interface with reference icons and examples; and connector pin modes and examples.
+- Add direct UTF-8 text drawing to Ledong Max S31 images using the shared 22-pixel font without requiring LVGL.
+- Add polygon, triangle, rounded-rectangle, circle-quadrant drawing and in-place scrolling to image.Image.
+- Add a built-in 22-pixel Chinese LVGL default font and a touchscreen example for Ledong Max S31.
 - Add LVGL welcome-screen, clock, touchscreen counter, and slider examples for Ledong Max S31.
 - Include an interactive LCD touch-trail test in the Ledong Max S31 firmware.
 - Add an opt-in LVGL 9.5.0 MicroPython binding and esp_lvgl_port display and touch integration for Ledong Max S31.
@@ -24,6 +30,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Include Ledong Max S31 in the ESP-IDF 6.1 firmware build matrix.
+- Expand Ledong Max S31's application partition to 8 MiB and move its Flash filesystem; existing filesystem data requires migration before updating the partition table.
 - Remove unused Ledong Max S31 board macros that duplicate Board Manager camera and LCD wiring.
 - Remove the inherited Ledong Max S31 SD card configuration and board hooks; this board has no SD card.
 - Configure the Ledong Max S31 LCD with a 480×800 RGB565 framebuffer, hardware RGB888 output mapped to the board wiring, the board-specific ST7102 initialization profile, and 40-line DMA bounce buffers.
@@ -32,6 +40,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Correct positional color, thickness and fill arguments for image ellipse drawing.
 - Correct the Ledong Max S31 board name reported by MicroPython and USB descriptors.
 - Wait for the Ledong Max S31 ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.
 - Document that Ledong Max S31 touch scanning requires the LCD to be initialized and running.

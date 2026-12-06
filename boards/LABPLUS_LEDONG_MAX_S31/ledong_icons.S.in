@@ -1,0 +1,10 @@
+/* SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ * SPDX-License-Identifier: Apache-2.0
+ */
+.section .rodata.ledong_icons,"a"
+.balign 4
+.global ledong_icons_start
+ledong_icons_start:
+.incbin "@ESP_VISION_LEDONG_ICONS_PATH@"
+.global ledong_icons_end
+ledong_icons_end:

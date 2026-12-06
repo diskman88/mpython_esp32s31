@@ -44,6 +44,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
+#include "soc/soc_caps.h"
 
 #include "extmod/modmachine.h"
 #include "mbedtls/platform_time.h"
@@ -239,9 +240,14 @@ soft_reset:
     esp_vision_lcd_touch_deinit();
     esp_vision_display_init0();
     esp_vision_preview_init0();
+#if MICROPY_HW_ENABLE_SDCARD && SOC_SDMMC_HOST_SUPPORTED
     esp_vision_debug_printf("[esp-vision] storage status: flash=/ and /flash %s; sdcard=/sdcard %s\n",
                             esp_vision_storage_flash_is_mounted() ? "mounted" : "unavailable",
                             esp_vision_storage_sdcard_is_mounted() ? "mounted" : "unavailable");
+#else
+    esp_vision_debug_printf("[esp-vision] storage status: flash=/ and /flash %s\n",
+                            esp_vision_storage_flash_is_mounted() ? "mounted" : "unavailable");
+#endif
     for (unsigned int volume = 0; volume < ESP_VISION_STORAGE_VOLUME_COUNT; ++volume) {
         esp_vision_storage_status_t status;
         esp_vision_storage_get_status((esp_vision_storage_volume_t)volume, &status);

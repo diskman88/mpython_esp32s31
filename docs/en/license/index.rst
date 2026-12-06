@@ -20,6 +20,14 @@ The following table lists the direct dependencies most relevant to redistributio
      - Local path
      - Role in ESP-VISION
      - License
+   * - Ledong mPython built-in icons
+     - ``assets/ledong_icons.dat``, ``assets/ledong_icons.LICENSE.txt``
+     - Original PNG icon artwork and reference icon IDs from the reference project
+     - The copyright holder authorized ESP-VISION to use and distribute the icons; see the accompanying permission notice
+   * - `Source Han Sans <https://github.com/adobe-fonts/source-han-sans>`__
+     - ``assets/heiti_22.c``, ``assets/OFL-Source-Han-Sans.txt``
+     - User-supplied generated 22-pixel LVGL bitmap font; source filename identifies Source Han Sans SC Medium
+     - SIL Open Font License 1.1; copyright and license text in the accompanying file
    * - `esptool-js 0.7.1 <https://github.com/espressif/esptool-js/tree/v0.7.1>`__
      - ``host/device-core/package.json`` dependency; loaded lazily by ``src/rom_loader.js``
      - Shared browser Web Serial / Node ROM backend; upstream ``src/targets/stub_flasher/README.md`` identifies esp-flasher-stub v1.2.2 (set 2)
@@ -44,6 +52,14 @@ The following table lists the direct dependencies most relevant to redistributio
      - ``lib/micropython``
      - Python runtime and ESP32 port baseline
      - MIT
+   * - `micropython-lib <https://github.com/micropython/micropython-lib>`__ ntptime
+     - ``lib/micropython/lib/micropython-lib/micropython/net/ntptime``
+     - NTP client frozen into the Ledong Max S31 firmware
+     - MIT; upstream license text in ``lib/micropython/lib/micropython-lib/LICENSE``
+   * - Labplus mPython sensor compatibility
+     - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
+     - Motion and magnetic interfaces adapted from the reference mPython board module; light interface adapted from the existing ESP-VISION driver
+     - MIT; upstream attribution and permission notice retained in the source
    * - MicroPython execution and thread adaptations
      - ``overlay/micropython/shared/runtime/pyexec.c``, ``overlay/micropython/ports/esp32/mpthreadport.c``
      - Session origin capture and inheritance based on the pinned upstream files; original copyright and license headers retained

@@ -75,6 +75,29 @@ ESP-VISION 将面向应用的模块、图像算法、标准 MicroPython 功能�
 
 冻结代码可提升部署一致性并确保启动阶段可用，但会占用固件 Flash。开发期间或产品部署后仍需替换的文件，应保留在根文件系统中（例如 ``/lib`` 下的软件包）或 ``/sdcard`` 中。
 
+构建出厂文件系统镜像
+--------------------
+
+公共文件放在 ``filesystem/common/``，板级文件放在 ``boards/<BOARD>/filesystem/``；相对路径即设备 Flash 文件系统中的路径。板级目录覆盖公共目录，同路径文件以板级文件为准。例如 ``filesystem/common/examples/hello.py`` 对应设备上的 ``/examples/hello.py``。``/lib`` 下的 Python 模块可以导入。这些是可编辑的普通文件，不是冻结模块。
+
+先构建目标开发板，再使用 Linux 的 ``mkfs.fat``（dosfstools）和 ``mcopy``（mtools），根据该构建的分区表和配置生成独立镜像：
+
+.. code-block:: sh
+
+   python tools/build_filesystem_image.py --board LABPLUS_LEDONG_MAX_S31 \
+     --build-dir "$ESP_VISION_WORK_DIR/build/LABPLUS_LEDONG_MAX_S31" \
+     --output "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+
+命令会输出分区偏移和镜像大小，不会烧录镜像，也不会将它加入普通的 ``flash`` 或 ``app-flash`` 流程。**写入镜像会替换整个 ffat 分区**，包括已有脚本和用户文件；仅在明确选择出厂安装且分区布局匹配时使用。只烧录应用不会安装或更新这些文件。初始化标记不存在时，启动流程仍会创建缺少的默认文件；镜像中已有的默认文件会保留。工具不接受符号链接。
+
+例如，安装了匹配的 Ledong Max S31 分区表并明确选择替换文件系统后，当前布局报告的偏移为 ``0x810000``。激活 ESP-IDF 环境，将 ``PORT`` 替换为 ROM 烧录接口：
+
+.. code-block:: sh
+
+   python -m esptool --chip esp32s31 -p PORT write-flash 0x810000 "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+
+其他布局应先核对设备上已安装的分区表，并使用对应构建实际报告的偏移。
+
 客制化板级服务与可选组件
 ------------------------
 

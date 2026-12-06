@@ -251,7 +251,7 @@ class FirmwarePublicationGateTests(unittest.TestCase):
         self.assertEqual({board for board, _ in pairs}, boards)
         self.assertEqual(len(pairs), len(boards), "Each board must have one qualified IDF")
         for board, image in pairs:
-            self.assertEqual(image, "release-v6.1" if board.startswith("ESP32_S31_") else "v5.5.6")
+            self.assertEqual(image, "release-v6.1" if board.startswith("ESP32_S31_") or board == "LABPLUS_LEDONG_MAX_S31" else "v5.5.6")
         firmware_jobs = {f"firmware: [{image}, {board}]" for board, image in pairs}
         hil = yaml.safe_load((ROOT / ".gitlab/ci/target_test.yml").read_text())
         deploy = yaml.safe_load((ROOT / ".gitlab/ci/deploy.yml").read_text())

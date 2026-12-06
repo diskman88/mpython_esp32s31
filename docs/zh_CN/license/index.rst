@@ -20,6 +20,14 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - 本地路径
      - 在 ESP-VISION 中的作用
      - 许可证
+   * - Ledong mPython 内置图标
+     - ``assets/ledong_icons.dat``、``assets/ledong_icons.LICENSE.txt``
+     - 参考项目的原始 PNG 图标及图标编号
+     - 著作权人授权 ESP-VISION 使用和分发；详见随附授权说明
+   * - `思源黑体 <https://github.com/adobe-fonts/source-han-sans>`__
+     - ``assets/heiti_22.c``、``assets/OFL-Source-Han-Sans.txt``
+     - 用户提供的 22 像素 LVGL 位图字体，生成信息中的源文件名标明思源黑体 SC Medium
+     - SIL Open Font License 1.1；版权声明和许可全文见附带文件
    * - `esptool-js 0.7.1 <https://github.com/espressif/esptool-js/tree/v0.7.1>`__
      - ``host/device-core/package.json`` 依赖，由 ``src/rom_loader.js`` 延迟加载
      - 浏览器 Web Serial 与 Node 共用的官方 ROM 后端；上游 ``src/targets/stub_flasher/README.md`` 标明 stub 来源为 esp-flasher-stub v1.2.2（set 2）
@@ -44,6 +52,14 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - ``lib/micropython``
      - Python 运行时与 ESP32 port 基线
      - MIT
+   * - `micropython-lib <https://github.com/micropython/micropython-lib>`__ ntptime
+     - ``lib/micropython/lib/micropython-lib/micropython/net/ntptime``
+     - 冻结进 Ledong Max S31 固件的 NTP 客户端
+     - MIT；上游许可文本位于 ``lib/micropython/lib/micropython-lib/LICENSE``
+   * - Labplus mPython 传感器兼容接口
+     - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
+     - 运动和磁力接口适配自参考项目的 mPython 板级模块；光照接口适配现有 ESP-VISION 驱动
+     - MIT；源码中保留上游署名和许可声明
    * - MicroPython 执行与线程适配
      - ``overlay/micropython/shared/runtime/pyexec.c``、``overlay/micropython/ports/esp32/mpthreadport.c``
      - 基于固定上游文件捕获和继承会话来源，保留原版权和许可证头

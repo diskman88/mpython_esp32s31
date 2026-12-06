@@ -22,6 +22,7 @@ typedef struct {
 } board_sensor_t;
 static board_sensor_t s_magnetometer;
 static board_sensor_t s_light;
+static uint8_t s_light_gain;
 
 static esp_err_t sensor_read(board_sensor_t *sensor, uint8_t reg, uint8_t *data, size_t length)
 {
@@ -137,8 +138,11 @@ esp_err_t esp_vision_magnetometer_deinit(void)
     return sensor_close(&s_magnetometer);
 }
 
-esp_err_t esp_vision_light_init(void)
+esp_err_t esp_vision_light_init(uint8_t gain)
 {
+    if (gain > 4) {
+        return ESP_ERR_INVALID_ARG;
+    }
     esp_err_t ret = sensor_open(&s_light, 0x53, 0x06, 0xb1);
     if (ret != ESP_OK) {
         return ret;
@@ -146,7 +150,7 @@ esp_err_t esp_vision_light_init(void)
     /* 18-bit, 100 ms integration and rate; 3x gain. */
     ret = sensor_write(&s_light, 0x04, 0x22);
     if (ret == ESP_OK) {
-        ret = sensor_write(&s_light, 0x05, 0x01);
+        ret = sensor_write(&s_light, 0x05, gain);
     }
     if (ret == ESP_OK) {
         ret = sensor_write(&s_light, 0x00, 0x02);
@@ -157,6 +161,7 @@ esp_err_t esp_vision_light_init(void)
     }
     vTaskDelay(pdMS_TO_TICKS(120));
     s_light.open = true;
+    s_light_gain = gain;
     return ESP_OK;
 }
 
@@ -171,7 +176,8 @@ esp_err_t esp_vision_light_read(float *lux, uint32_t *raw)
         return ret;
     }
     *raw = ((uint32_t)(data[2] & 0x0f) << 16) | ((uint32_t)data[1] << 8) | data[0];
-    *lux = *raw * 0.2f;
+    static const float gains[] = {1, 3, 6, 9, 18};
+    *lux = *raw * 0.6f / gains[s_light_gain];
     return ESP_OK;
 }
 
@@ -244,6 +250,33 @@ esp_err_t esp_vision_imu_read(float values[7])
         return ret;
     }
     return qmi8658_read_temp(&s_imu, &values[6]);
+}
+
+esp_err_t esp_vision_imu_configure(bool gyro, bool range, uint8_t value)
+{
+    if (!s_imu_open) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if ((range && value > (gyro ? 7 : 3)) ||
+            (!range && (value > 15 || (gyro && value > 8) || (!gyro && value > 8 && value < 12)))) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    uint8_t reg = gyro ? QMI8658_CTRL3 : QMI8658_CTRL2;
+    uint8_t current;
+    esp_err_t ret = qmi8658_read_register(&s_imu, reg, &current, 1);
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    uint8_t next = range ? ((current & 0x8f) | (value << 4)) : ((current & 0xf0) | value);
+    ret = qmi8658_write_register(&s_imu, reg, next);
+    if (ret == ESP_OK && range) {
+        if (gyro) {
+            s_imu.gyro_lsb_div = 2048 >> value;
+        } else {
+            s_imu.accel_lsb_div = 16384 >> value;
+        }
+    }
+    return ret;
 }
 
 esp_err_t esp_vision_barometer_deinit(void)

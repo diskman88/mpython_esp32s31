@@ -25,6 +25,8 @@ ignore:
     - 'overlay/micropython/**/*'
     - 'tools/tests/tinyusb_video_stubs/upstream_transfer.c'
     - 'tools/tests/fixtures/ov2710/upstream.c'
+    # Generated third-party font data retains its source provenance and license.
+    - 'assets/heiti_22.c'
     - 'vscode-extension/node_modules/**/*'
     - 'vscode-extension/out/**/*'
     - 'vscode-extension/package-lock.json'
@@ -37,6 +39,14 @@ ignore:
     - 'patches/**/*'
     - '**/*.patch'
     - 'tools/ci/check_copyright_ignore.txt'
+
+# Adapted reference sensors retain their upstream MIT license.
+ledong_reference_sensors:
+  include:
+    - 'boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py'
+  allowed_licenses:
+    - MIT
+  license_for_new_files: MIT
 
 # Device Core follows the project Apache-2.0 license; historical notices ship in NOTICE.
 host_device_core:

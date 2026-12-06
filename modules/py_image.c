@@ -60,6 +60,10 @@
 #endif
 #include "ulab/code/ndarray.h"
 #include "simd.h"
+#include "esp_vision_shapes.h"
+#if ESP_VISION_HAS_HEITI_FONT
+#include "esp_vision_font.h"
+#endif
 
 const mp_obj_type_t py_image_type;
 
@@ -1477,16 +1481,118 @@ static mp_obj_t py_image_draw_ellipse(size_t n_args, const mp_obj_t *args, mp_ma
     int arg_r = mp_obj_get_int(arg_vec[4]);
 
     int arg_c =
-        py_helper_keyword_color(arg_img, n_args, args, offset + 1, kw_args, -1); // White.
+        py_helper_keyword_color(arg_img, n_args, args, offset + 0, kw_args, -1); // White.
     int arg_thickness =
-        py_helper_keyword_int(n_args, args, offset + 2, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_thickness), 1);
+        py_helper_keyword_int(n_args, args, offset + 1, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_thickness), 1);
     bool arg_fill =
-        py_helper_keyword_int(n_args, args, offset + 3, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_fill), false);
+        py_helper_keyword_int(n_args, args, offset + 2, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_fill), false);
 
     imlib_draw_ellipse(arg_img, arg_cx, arg_cy, arg_rx, arg_ry, arg_r, arg_c, arg_thickness, arg_fill);
     return args[0];
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_ellipse_obj, 2, py_image_draw_ellipse);
+
+static int py_image_shape_coordinate(mp_obj_t value) {
+    mp_int_t v = mp_obj_get_int(value);
+    if (v < -32768 || v > 32767) mp_raise_ValueError(MP_ERROR_TEXT("coordinate out of range"));
+    return (int)v;
+}
+
+static void py_image_require_drawable(image_t *img) {
+    if (img->pixfmt != PIXFORMAT_BINARY && img->pixfmt != PIXFORMAT_GRAYSCALE && img->pixfmt != PIXFORMAT_RGB565) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected binary, grayscale or RGB565 image"));
+    }
+}
+
+static mp_obj_t py_image_draw_polygon(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    py_image_require_drawable(img);
+    size_t count;
+    mp_obj_t *vertices;
+    mp_obj_get_array(args[1], &count, &vertices);
+    if (count < 3 || count > 64) mp_raise_ValueError(MP_ERROR_TEXT("polygon requires 3 to 64 points"));
+    esp_vision_point_t points[64];
+    for (size_t i = 0; i < count; i++) {
+        mp_obj_t *pair;
+        mp_obj_get_array_fixed_n(vertices[i], 2, &pair);
+        points[i].x = py_image_shape_coordinate(pair[0]);
+        points[i].y = py_image_shape_coordinate(pair[1]);
+    }
+    int color = py_helper_keyword_color(img, n_args, args, 2, kw_args, -1);
+    bool fill = py_helper_keyword_int(n_args, args, 3, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_fill), false);
+    esp_vision_draw_polygon(img, points, count, color, fill);
+    return args[0];
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_polygon_obj, 2, py_image_draw_polygon);
+
+static mp_obj_t py_image_draw_triangle(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    py_image_require_drawable(img);
+    const mp_obj_t *vec;
+    uint offset = py_helper_consume_array(n_args, args, 1, 6, &vec);
+    esp_vision_point_t points[3];
+    for (size_t i = 0; i < 3; i++) {
+        points[i].x = py_image_shape_coordinate(vec[i * 2]);
+        points[i].y = py_image_shape_coordinate(vec[i * 2 + 1]);
+    }
+    int color = py_helper_keyword_color(img, n_args, args, offset, kw_args, -1);
+    bool fill = py_helper_keyword_int(n_args, args, offset + 1, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_fill), false);
+    esp_vision_draw_polygon(img, points, 3, color, fill);
+    return args[0];
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_triangle_obj, 2, py_image_draw_triangle);
+
+static mp_obj_t py_image_draw_rounded_rectangle(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    py_image_require_drawable(img);
+    const mp_obj_t *vec;
+    uint offset = py_helper_consume_array(n_args, args, 1, 5, &vec);
+    int x = py_image_shape_coordinate(vec[0]), y = py_image_shape_coordinate(vec[1]);
+    int w = py_image_shape_coordinate(vec[2]), h = py_image_shape_coordinate(vec[3]);
+    int radius = py_image_shape_coordinate(vec[4]);
+    if (w <= 0 || h <= 0 || radius < 0 || radius > w / 2 || radius > h / 2) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid rounded rectangle dimensions"));
+    }
+    int color = py_helper_keyword_color(img, n_args, args, offset, kw_args, -1);
+    bool fill = py_helper_keyword_int(n_args, args, offset + 1, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_fill), false);
+    esp_vision_draw_round_rect(img, x, y, w, h, radius, color, fill);
+    return args[0];
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_rounded_rectangle_obj, 2, py_image_draw_rounded_rectangle);
+
+static mp_obj_t py_image_draw_circle_quadrants(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    py_image_require_drawable(img);
+    const mp_obj_t *vec;
+    uint offset = py_helper_consume_array(n_args, args, 1, 4, &vec);
+    int x = py_image_shape_coordinate(vec[0]), y = py_image_shape_coordinate(vec[1]);
+    int radius = py_image_shape_coordinate(vec[2]), mask = mp_obj_get_int(vec[3]);
+    if (radius < 0 || mask < 1 || mask > 15) mp_raise_ValueError(MP_ERROR_TEXT("invalid radius or quadrant mask"));
+    int color = py_helper_keyword_color(img, n_args, args, offset, kw_args, -1);
+    esp_vision_draw_circle_quadrants(img, x, y, radius, mask, color);
+    return args[0];
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_circle_quadrants_obj, 2, py_image_draw_circle_quadrants);
+
+static mp_obj_t py_image_scroll(mp_obj_t self, mp_obj_t xstep_in, mp_obj_t ystep_in) {
+    image_t *img = py_helper_arg_to_image(self, ARG_IMAGE_MUTABLE);
+    py_image_require_drawable(img);
+    mp_int_t dx = mp_obj_get_int(xstep_in), dy = mp_obj_get_int(ystep_in);
+    if (dx <= -(mp_int_t)img->w || dx >= img->w || dy <= -(mp_int_t)img->h || dy >= img->h) return self;
+    int start_y = dy > 0 ? img->h - 1 : 0, end_y = dy > 0 ? dy - 1 : img->h + dy, step_y = dy > 0 ? -1 : 1;
+    int start_x = dx > 0 ? img->w - 1 : 0, end_x = dx > 0 ? dx - 1 : img->w + dx, step_x = dx > 0 ? -1 : 1;
+    for (int y = start_y; y != end_y; y += step_y) {
+        for (int x = start_x; x != end_x; x += step_x) {
+            int sx = x - dx, sy = y - dy, color;
+            if (img->pixfmt == PIXFORMAT_BINARY) color = IMAGE_GET_BINARY_PIXEL(img, sx, sy);
+            else if (img->pixfmt == PIXFORMAT_GRAYSCALE) color = IMAGE_GET_GRAYSCALE_PIXEL(img, sx, sy);
+            else color = IMAGE_GET_RGB565_PIXEL(img, sx, sy);
+            imlib_set_pixel(img, x, y, color);
+        }
+    }
+    return self;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(py_image_scroll_obj, py_image_scroll);
 
 static mp_obj_t py_image_draw_string(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
     image_t *arg_img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
@@ -1528,6 +1634,61 @@ static mp_obj_t py_image_draw_string(size_t n_args, const mp_obj_t *args, mp_map
     return args[0];
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_string_obj, 2, py_image_draw_string);
+
+static mp_obj_t py_image_draw_string_utf8(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+#if ESP_VISION_HAS_HEITI_FONT
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    if (img->pixfmt != PIXFORMAT_BINARY && img->pixfmt != PIXFORMAT_GRAYSCALE && img->pixfmt != PIXFORMAT_RGB565) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected binary, grayscale or RGB565 image"));
+    }
+    const mp_obj_t *vec;
+    uint offset = py_helper_consume_array(n_args, args, 1, 3, &vec);
+    int64_t x = mp_obj_get_int(vec[0]), y = mp_obj_get_int(vec[1]);
+    int64_t initial_x = x;
+    size_t len;
+    const byte *s = (const byte *)mp_obj_str_get_data(vec[2], &len);
+    int color = py_helper_keyword_color(img, n_args, args, offset, kw_args, -1);
+    bool wrap = py_helper_keyword_int(n_args, args, offset + 1, kw_args, MP_OBJ_NEW_QSTR(MP_QSTR_auto_wrap), false);
+    for (size_t i = 0; i < len;) {
+        uint32_t cp = s[i++];
+        unsigned count = 0;
+        uint32_t min = 0;
+        if (cp >= 0xc2 && cp <= 0xdf) { cp &= 0x1f; count = 1; min = 0x80; }
+        else if (cp >= 0xe0 && cp <= 0xef) { cp &= 0x0f; count = 2; min = 0x800; }
+        else if (cp >= 0xf0 && cp <= 0xf4) { cp &= 0x07; count = 3; min = 0x10000; }
+        else if (cp >= 0x80) { cp = '?'; }
+        if (count) {
+            size_t pos = i;
+            unsigned j = 0;
+            for (; j < count && pos < len && (s[pos] & 0xc0) == 0x80; j++) cp = (cp << 6) | (s[pos++] & 0x3f);
+            if (j == count && cp >= min && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)) i = pos;
+            else cp = '?';
+        }
+        if (cp == '\n') { x = initial_x; y += ESP_VISION_FONT_LINE_HEIGHT; continue; }
+        if (cp == '\r') continue;
+        esp_vision_glyph_t glyph;
+        if (!esp_vision_font_lookup(cp, &glyph) && !esp_vision_font_lookup('?', &glyph)) continue;
+        if (wrap && x > initial_x && x + glyph.advance > img->w) { x = initial_x; y += ESP_VISION_FONT_LINE_HEIGHT; }
+        int64_t left = x + glyph.x_offset;
+        int64_t top = y + ESP_VISION_FONT_LINE_HEIGHT - ESP_VISION_FONT_BASELINE - glyph.y_offset - glyph.height;
+        for (int row = 0; row < glyph.height; row++) {
+            for (int col = 0; col < glyph.width; col++) {
+                unsigned bit = row * glyph.width + col;
+                int64_t px = left + col, py = top + row;
+                if ((glyph.bitmap[bit >> 3] & (0x80 >> (bit & 7))) && px >= 0 && px < img->w && py >= 0 && py < img->h) {
+                    imlib_set_pixel(img, (int)px, (int)py, color);
+                }
+            }
+        }
+        x += glyph.advance;
+    }
+    return args[0];
+#else
+    (void)n_args; (void)args; (void)kw_args;
+    mp_raise_NotImplementedError(MP_ERROR_TEXT("Chinese font is not available on this board"));
+#endif
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_string_utf8_obj, 1, py_image_draw_string_utf8);
 
 static mp_obj_t py_image_draw_cross(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
     image_t *arg_img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
@@ -6430,7 +6591,13 @@ static const mp_rom_map_elem_t locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_draw_rectangle),      MP_ROM_PTR(&py_image_draw_rectangle_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_circle),         MP_ROM_PTR(&py_image_draw_circle_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_ellipse),        MP_ROM_PTR(&py_image_draw_ellipse_obj)},
+    {MP_ROM_QSTR(MP_QSTR_draw_polygon),        MP_ROM_PTR(&py_image_draw_polygon_obj)},
+    {MP_ROM_QSTR(MP_QSTR_draw_triangle),       MP_ROM_PTR(&py_image_draw_triangle_obj)},
+    {MP_ROM_QSTR(MP_QSTR_draw_rounded_rectangle), MP_ROM_PTR(&py_image_draw_rounded_rectangle_obj)},
+    {MP_ROM_QSTR(MP_QSTR_draw_circle_quadrants), MP_ROM_PTR(&py_image_draw_circle_quadrants_obj)},
+    {MP_ROM_QSTR(MP_QSTR_scroll),              MP_ROM_PTR(&py_image_scroll_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_string),         MP_ROM_PTR(&py_image_draw_string_obj)},
+    {MP_ROM_QSTR(MP_QSTR_draw_string_utf8),    MP_ROM_PTR(&py_image_draw_string_utf8_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_cross),          MP_ROM_PTR(&py_image_draw_cross_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_arrow),          MP_ROM_PTR(&py_image_draw_arrow_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_edges),          MP_ROM_PTR(&py_image_draw_edges_obj)},

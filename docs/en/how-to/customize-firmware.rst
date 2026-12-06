@@ -75,6 +75,29 @@ The board's ``boards/<BOARD>/manifest.py`` controls Python modules frozen into f
 
 Freezing code improves deployment consistency and startup availability but consumes firmware flash. Files intended to remain replaceable during development or after deployment should stay on the root filesystem, such as packages under ``/lib``, or on ``/sdcard`` instead.
 
+Build a Factory Filesystem Image
+--------------------------------
+
+Place shared files under ``filesystem/common/`` and board-specific files under ``boards/<BOARD>/filesystem/``. Their relative paths become paths in the Flash filesystem. The board tree overlays the common tree, so a board file replaces a common file at the same path. For example, ``filesystem/common/examples/hello.py`` appears as ``/examples/hello.py``. Python modules under ``/lib`` can be imported. These are regular editable files, not frozen modules.
+
+After building the intended board, use Linux tools ``mkfs.fat`` (dosfstools) and ``mcopy`` (mtools) to create a separate image using that build's partition table and configuration:
+
+.. code-block:: sh
+
+   python tools/build_filesystem_image.py --board LABPLUS_LEDONG_MAX_S31 \
+     --build-dir "$ESP_VISION_WORK_DIR/build/LABPLUS_LEDONG_MAX_S31" \
+     --output "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+
+The command reports the partition offset and image size. It does not flash the image or add it to normal ``flash``/``app-flash`` operations. **Writing the image replaces the entire ffat partition**, including any existing scripts and user files; use it only for an explicitly selected factory installation with the matching layout. Reflashing only the application does not install or update these files. Startup still creates missing default files when the initialization marker is absent; existing default files supplied in the image are retained. Symbolic links are rejected.
+
+For example, after installing the matching Ledong Max S31 partition table and explicitly choosing to replace its filesystem, the reported offset for the current layout is ``0x810000``. With the ESP-IDF environment active, replace ``PORT`` with the ROM flashing interface:
+
+.. code-block:: sh
+
+   python -m esptool --chip esp32s31 -p PORT write-flash 0x810000 "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+
+For another layout, use the offset reported for that exact build and verify the installed layout first.
+
 Customize Board Services and Optional Components
 ------------------------------------------------
 

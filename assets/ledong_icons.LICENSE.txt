@@ -1,0 +1,11 @@
+Ledong mPython built-in icons
+
+The icon copyright holder has authorized ESP-VISION to use and distribute
+these icons as part of the project and its firmware. This permission was
+provided by the copyright holder on 2026-12-06.
+
+The PNG image data in ledong_icons.dat was extracted from
+labplus_mpython_esp32s3/port/builtins/icon/icon.c. The archive preserves the
+reference project's icon IDs and original PNG files. This permission applies
+to the icon artwork and does not change the license of other material from
+the reference project.

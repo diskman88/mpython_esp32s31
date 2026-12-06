@@ -44,11 +44,22 @@ static mp_obj_t imu_read(void)
     return mp_obj_new_tuple(7, result);
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(imu_read_obj, imu_read);
+static mp_obj_t imu_configure(mp_obj_t gyro_in, mp_obj_t range_in, mp_obj_t value_in)
+{
+    mp_int_t value = mp_obj_get_int(value_in);
+    if (value < 0 || value > 255) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid IMU configuration"));
+    }
+    check_sensor(esp_vision_imu_configure(mp_obj_is_true(gyro_in), mp_obj_is_true(range_in), value));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(imu_configure_obj, imu_configure);
 static const mp_rom_map_elem_t imu_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_imu)},
     {MP_ROM_QSTR(MP_QSTR_init), MP_ROM_PTR(&imu_init_obj)},
     {MP_ROM_QSTR(MP_QSTR_deinit), MP_ROM_PTR(&imu_deinit_obj)},
     {MP_ROM_QSTR(MP_QSTR_read), MP_ROM_PTR(&imu_read_obj)},
+    {MP_ROM_QSTR(MP_QSTR_configure), MP_ROM_PTR(&imu_configure_obj)},
 };
 static MP_DEFINE_CONST_DICT(imu_globals, imu_globals_table);
 const mp_obj_module_t mp_module_imu = {.base = {&mp_type_module}, .globals = (mp_obj_dict_t *) &imu_globals};
@@ -117,12 +128,16 @@ static MP_DEFINE_CONST_DICT(magnetometer_globals, magnetometer_globals_table);
 const mp_obj_module_t mp_module_magnetometer = {.base = {&mp_type_module}, .globals = (mp_obj_dict_t *) &magnetometer_globals};
 MP_REGISTER_MODULE(MP_QSTR_magnetometer, mp_module_magnetometer);
 
-static mp_obj_t light_init(void)
+static mp_obj_t light_init(size_t n_args, const mp_obj_t *args)
 {
-    check_sensor(esp_vision_light_init());
+    mp_int_t gain = n_args ? mp_obj_get_int(args[0]) : 1;
+    if (gain < 0 || gain > 4) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid light gain"));
+    }
+    check_sensor(esp_vision_light_init(gain));
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_0(light_init_obj, light_init);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(light_init_obj, 0, 1, light_init);
 static mp_obj_t light_deinit(void)
 {
     check_sensor(esp_vision_light_deinit());

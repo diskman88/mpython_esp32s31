@@ -1,6 +1,8 @@
 """LTR-308ALS ambient light sensor on LABPLUS_LEDONG_MAX_S31."""
 
-def init() -> None: ...
+def init(gain: int = 1, /) -> None:
+    """Select gain index 0..4 (1x, 3x, 6x, 9x, 18x)."""
+    ...
 def read() -> tuple[float, int]:
     """Return estimated illuminance in lux and the raw ADC count."""
     ...

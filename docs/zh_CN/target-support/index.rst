@@ -92,15 +92,87 @@ Ledong Max S31 六轴和气压计
 
 板级 ``imu`` 和 ``barometer`` 模块使用共享硬件 I²C 总线。``imu.init()`` 默认地址为 ``0x6b``，``barometer.init()`` 默认为 ``0x76``；如需使用芯片支持的另一个 7 位地址，可传入位置参数。``imu.read()`` 返回 ``(ax, ay, az, gx, gy, gz, temperature)``，单位分别为 m/s²、度/秒和 °C，坐标轴不做重映射。``barometer.read()`` 返回 ``(temperature, pressure)``，单位为 °C 和 Pa。两个模块均提供 ``deinit()``；软复位时也会释放各自的总线引用。
 
+Ledong Max S31 mpython 外设入口
+--------------------------------
+
+Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保存在 ``/`` 或 ``/flash`` 的内部 Flash 文件系统中。读写示例见 ``example/06-Peripherals/00-Storage/flash.py``；公共 SD 卡示例仅适用于支持 SD 卡的开发板。
+
+该开发板的 manifest 将板级 ``mpython`` 模块冻结进固件。``imu``、``magnetometer``、``light`` 和 ``barometer`` 对象在首次 ``read()`` 时初始化原生驱动；``rfid.uid()`` 和钱包接口在首次调用时初始化读卡器。初始化及读写错误会向调用者报告。``imu``、``magnetometer`` 和 ``barometer`` 的返回值与单位与原生模块相同；``mpython.light.read()`` 返回单个 lux 值，``read_raw()`` 返回 ADC 原始值。此入口只管理由它初始化的驱动；使用期间不要从原生模块独立初始化或释放同一个驱动。
+
+参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程或 ODR 时会同步原生驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。本板 QMI8658 未连接中断，``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 仅接受板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
+
+``mpython.screen()`` 首次调用时打开现有显示屏，结束后调用 ``mpython.screen_deinit()``；``lvgl_port`` 占用显示屏期间不能使用。``mpython.i2c()`` 返回共享板载 I²C0。``mpython.deinit()`` 释放此入口初始化的板载控制器、传感器、RFID 和显示屏，不会断开 Wi‑Fi 或释放 GPIO/I²C 对象及板载按键。
+
+``mpython.uuid()`` 将 ``machine.unique_id()`` 返回的芯片出厂 MAC 转为不带分隔符的 12 位大写十六进制字符串，例如 ``"A1B2C3D4E5F6"``。它是硬件标识，并非随机生成的 UUID。
+
+需要从 Python 直接访问寄存器的外设在内部调用 ``i2c()`` 获取 I²C0。原生传感器、RFID 和控制器驱动各自引用 Board Manager 中的同一条总线，不会新建或重新配置硬件总线。``LTR_308ALS`` 的可选 ``i2c_bus`` 参数为兼容参考项目而保留，并检查它是否为板载 I²C0；实际通信由原生驱动使用 Board Manager 句柄完成。
+
+``wifi()`` 创建管理对象，其 ``sta`` 和 ``ap`` 分别是共享的 WLAN 接口。``connectWiFi(ssid, password, timeout=10000)`` 启用 STA，并等待最多 ``timeout`` 毫秒以获取 IP；超时会尝试取消连接并抛出 ``OSError``。与参考实现一样，连接成功后会通过 ``time.windows.com`` 尝试将 RTC 同步为 UTC 时间；NTP 重试可能使调用超过连接超时时间，同步失败不会断开 Wi-Fi。``disconnectWiFi()`` 断开连接并关闭 STA。``enable_APWiFi(essid, password=b'', channel=10)`` 启动热点：无密码时为开放热点，设置 8–63 字节密码时使用 WPA/WPA2；``disable_APWiFi()`` 关闭热点。STA、AP 与后台网络服务共享无线硬件，这些操作会影响现有网络连接。``try_connect_wifi(manager, ssid, password, times)`` 重试连接；``sync_ntp(utc=8, host='ntp1.aliyun.com', max_retries=5, retry_delay=1)`` 按指定的 UTC 小时偏移设置 RTC 并返回是否成功。示例位于 ``example/06-Peripherals/08-WiFi/``。
+
+``mpython.screen`` 同时提供 mPython 风格的 ``TFT_displayer`` 接口，首次使用时初始化。它让 ``framebuf.FrameBuffer`` 和 ``image.Image`` 共用一块 RGB565 缓冲区；绘制后调用 ``show()`` 更新屏幕。缓冲区按屏幕实际尺寸分配，在显示对象被回收时释放。``DispChar``/``dispChar`` 使用内置 22 像素中文字体，无需启动 LVGL；``DispChar_font`` 接收横向、最高位在前的 font-to-py 字模。``draw_image`` 支持 ``image.Image`` 或受支持的图片路径，``bitmap`` 接收 RGB565 像素数据。``decode_png`` 对不超过屏幕尺寸的非交错 8 位灰度、RGB、索引色、灰度加透明度或 RGBA PNG 返回 ``(width, height, rgb565_buffer)``；完全透明像素使用背景色，其他透明度按不透明处理。``decode_png_internal(id)`` 解码参考项目的 0–73 号内置图标并返回相同元组，编号不存在时返回 ``None``。UTF-8 字体的换行和字形尺寸遵循 ``image.draw_string_utf8``，与参考板的 24 像素字体不同。
+
+同一时刻只能有一个 ``TFT_displayer`` 占用显示屏。``screen_deinit()`` 或 ``screen.deinit()`` 释放显示屏；已有的缓冲区引用在回收前仍会占用内存。调用形式 ``screen(backlight=...)`` 仍返回原生显示接口。
+
+``example/06-Peripherals/01-Display/`` 下的独立示例覆盖显示接口：
+
+* ``tft_drawing.py``：绘图和中文入门。
+* ``tft_shapes.py``：像素、线段、矩形、圆、三角形、椭圆、多边形和颜色。
+* ``tft_text.py``：ASCII、中文、换行和简易自定义字体。
+* ``tft_images.py`` 和 ``tft_icons.py``：帧缓冲、blit、位图、图像、PNG 和内置图标。
+* ``tft_scroll.py``：滚动帧缓冲内容。
+* ``tft_backlight.py``：原生显示屏尺寸、清屏、图像输出和背光控制。
+* ``tft_manual.py``：显式创建和释放 ``TFT_displayer``。
+
+导入模块时，``button_a`` 将 BOOT 键的 GPIO61 配置为上拉输入，低电平表示按下。``Button(pin_num, reverse=False)`` 可用于其他 GPIO；``reverse=True`` 时高电平表示按下。``is_pressed()`` 读取当前按下状态，``value()`` 读取原始电平，``status()`` 在原始电平为低时返回 1。``was_pressed()`` 返回并清除按下标志，``get_presses()`` 返回并清除按下次数（最多累计 100 次）。按下和释放经过 10 毫秒消抖后，分别调度 ``event_pressed`` 和 ``event_released`` 回调，参数是底层 ``machine.Pin``；事件受 MicroPython 调度队列容量限制。``irq()`` 转发到底层引脚，设置新的处理函数会替换内部处理函数，使按键事件和计数停止更新。
+
+.. code-block:: python
+
+   from mpython import button_a
+
+   button_a.event_pressed = lambda pin: print("按下", pin.value())
+   button_a.event_released = lambda pin: print("释放", pin.value())
+   print("当前按下:", button_a.is_pressed())
+   print("按下次数:", button_a.get_presses())
+
+``MPythonPin`` 使用 P 编号：P0–P4 和 P6 分别对应 GPIO42–47，支持 ``PinMode.IN``、``OUT``、``OUT_DRAIN``、``PWM`` 和 ``ANALOG``。映射值为 -1 的 P7–P18 没有 GPIO，不能使用；P5 是 ``button_a``，P19/P20 是板载共享 I²C，不由 ``MPythonPin`` 重新配置。数字输入使用 ``read_digital()`` 和 ``irq()``，数字输出使用 ``write_digital(value)``，PWM 使用 ``write_analog(duty, freq=1000)``（占空比 0–1023）。停止使用 PWM 后调用 ``deinit()`` 释放通道。同一 P 引脚同一时间只应由一个对象或外设管理。
+
+S31 ADC 仅支持 0 dB 衰减，输入的单端量程约为 -2 V 至 2 V；连接外设前还需遵守芯片和电路的电气限制。``read_analog_mv()`` 返回芯片校准后的毫伏值；``read_analog()`` 将 0–2000 mV 线性映射到 0–4095，超出范围截断，因此与参考板的原始 ADC 数值并非完全相同。校准或硬件读取失败时会抛出异常。
+
+.. code-block:: python
+
+   from mpython import MPythonPin, PinMode
+
+   sensor = MPythonPin(0, PinMode.ANALOG)  # P0 / GPIO42
+   print(sensor.read_analog_mv(), sensor.read_analog())
+   sensor.deinit()
+
+.. code-block:: python
+
+   import mpython
+
+   try:
+       print("六轴:", mpython.imu.read())
+       print("磁场 (uT):", mpython.magnetometer.read())
+       print("光照 (lux):", mpython.light.read())
+       print("温度和气压:", mpython.barometer.read())
+       print("RFID UID:", mpython.rfid.uid())
+       print("Wi-Fi 已连接:", mpython.wifi().sta.isconnected())
+   finally:
+       mpython.deinit()
+
+每块板在 ``boards/<BOARD>/manifest.py`` 中选择冻结的 Python 模块：``freeze()`` 将本地模块编译进固件，``include()`` 引用其他 manifest，``require()`` 解析 MicroPython 库包。C 模块通过板级配置和 ``micropython.cmake`` 单独注册。某块板冻结的模块不会自动出现在其他板的固件中。
+
 Ledong Max S31 磁场和光照传感器
 ---------------------------------
 
-板级 ``magnetometer`` 模块读取 I²C 地址为 ``0x30`` 的 MMC5603。调用 ``magnetometer.init()`` 后，``magnetometer.read()`` 返回传感器坐标系中的 ``(x, y, z)`` 磁场，单位为 µT；未进行校准或坐标轴转换。``light`` 模块读取地址为 ``0x53`` 的 LTR-308ALS；调用 ``light.init()`` 后，``light.read()`` 返回 ``(估算照度_lux, 原始_ADC值)``，增益为 3 倍，积分时间为 100 ms。照度估算假设光路无遮挡，外壳可能需要修正。两个模块均提供 ``deinit()``，软复位时也会释放共享总线引用。
+板级 ``magnetometer`` 模块读取 I²C 地址为 ``0x30`` 的 MMC5603。调用 ``magnetometer.init()`` 后，``magnetometer.read()`` 返回传感器坐标系中的 ``(x, y, z)`` 磁场，单位为 µT；未进行校准或坐标轴转换。``light`` 模块读取地址为 ``0x53`` 的 LTR-308ALS；调用 ``light.init(1)`` 后，``light.read()`` 返回 ``(估算照度_lux, 原始_ADC值)``，按增益索引设置增益，积分时间为 100 ms。默认索引 1 对应 3 倍增益。照度估算假设光路无遮挡，外壳可能需要修正。两个模块均提供 ``deinit()``，软复位时也会释放共享总线引用。
 
 Ledong Max S31 电池和电机
 -------------------------
 
 板级 ``shield`` 模块通过共享 I²C 总线与地址为 ``0x11`` 的 STM8 控制器通信。使用前调用 ``shield.init()``。``shield.battery_mv()`` 返回控制器提供的原始电池电压，单位为毫伏。``shield.set_motor(motor, speed)`` 接受 1 或 2 号电机，以及 -100 到 100 的整数速度；负数采用 8 位有符号补码，0 表示停止。``shield.power_off()`` 向控制器请求系统关机。``shield.deinit()`` 会停止由本模块控制的电机并释放总线引用；软复位时也会请求停止。API 会报告 I²C 错误，发生错误时无法保证停止命令已送达控制器。
+
+``mpython`` 提供 ``battery.voltage()``（返回毫伏）、``motor.set_speed(number, speed)`` 和 ``power_off()``，它们共用一个按需初始化的控制器。``mpython.deinit()`` 会停止此控制器管理的电机并释放总线引用；失败时会报告错误，可再次调用重试。使用此入口管理控制器期间，不要独立初始化或释放原生 ``shield`` 模块。示例见 ``example/06-Peripherals/Sensors/battery.py`` 和 ``example/06-Peripherals/02-Servo/dc_motor.py``。
 
 WebREPL 与 EV-MUX 网络控制
 --------------------------

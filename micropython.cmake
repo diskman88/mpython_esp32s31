@@ -204,11 +204,35 @@ endif()
 
 add_library(usermod_esp_vision_platform INTERFACE)
 
+if(ESP_VISION_BOARD STREQUAL "LABPLUS_LEDONG_MAX_S31")
+    set(ESP_VISION_LEDONG_ICONS_PATH "${ESP_VISION_ROOT}/assets/ledong_icons.dat")
+    set(ESP_VISION_LEDONG_ICONS_ASM "${CMAKE_BINARY_DIR}/ledong_icons.S")
+    configure_file("${ESP_VISION_BOARD_DIR}/ledong_icons.S.in" "${ESP_VISION_LEDONG_ICONS_ASM}" @ONLY)
+    set_source_files_properties("${ESP_VISION_LEDONG_ICONS_ASM}" PROPERTIES OBJECT_DEPENDS "${ESP_VISION_LEDONG_ICONS_PATH}")
+    target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_LEDONG_ICONS_ASM}")
+    set(ESP_VISION_HEITI_SOURCE "${CMAKE_BINARY_DIR}/esp_vision_heiti.c")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${ESP_VISION_ROOT}/assets/heiti_22.c" "${ESP_VISION_ROOT}/tools/prepare_heiti_font.py")
+    execute_process(
+        COMMAND "${PYTHON}" "${ESP_VISION_ROOT}/tools/prepare_heiti_font.py"
+            "${ESP_VISION_ROOT}/assets/heiti_22.c" "${ESP_VISION_HEITI_SOURCE}"
+        RESULT_VARIABLE ESP_VISION_HEITI_RESULT)
+    if(NOT ESP_VISION_HEITI_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to prepare the shared Chinese font")
+    endif()
+    set_source_files_properties("${ESP_VISION_HEITI_SOURCE}" PROPERTIES GENERATED TRUE)
+    target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_HEITI_SOURCE}")
+    target_include_directories(usermod_esp_vision_platform INTERFACE "${ESP_VISION_ROOT}/platform")
+    target_compile_definitions(usermod_esp_vision_platform INTERFACE ESP_VISION_HAS_HEITI_FONT=1)
+    list(APPEND MICROPY_CPP_DEF_EXTRA ESP_VISION_HAS_HEITI_FONT=1)
+endif()
+
 if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
     include("${ESP_VISION_ROOT}/cmake/lvgl_bindings.cmake")
 endif()
 
 target_sources(usermod_esp_vision_platform INTERFACE
+    ${ESP_VISION_ROOT}/platform/esp_vision_shapes.c
     ${ESP_VISION_MODULE_SOURCES}
     ${ESP_VISION_CAMERA_SOURCE}
     ${ESP_VISION_ROOT}/platform/camera_framebuffer.c
