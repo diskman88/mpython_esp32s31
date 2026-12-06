@@ -1,4 +1,4 @@
-# ESP-VISION ESP32-S31-Korvo-1 shared defaults.
+# ESP-VISION LABPLUS Ledong Max S31 shared defaults.
 
 # Memory
 CONFIG_SPIRAM=y

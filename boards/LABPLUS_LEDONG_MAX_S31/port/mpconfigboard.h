@@ -1,5 +1,5 @@
 #ifndef MICROPY_HW_BOARD_NAME
-#define MICROPY_HW_BOARD_NAME "ESP32-S31-Korvo-1"
+#define MICROPY_HW_BOARD_NAME "LABPLUS Ledong Max S31"
 #endif
 
 #ifndef MICROPY_HW_MCU_NAME
@@ -17,7 +17,7 @@
 #define MICROPY_HW_ENABLE_UART_REPL (0)
 
 #define MICROPY_HW_USB_MSC (1)
-#define MICROPY_HW_USB_MSC_INTERFACE_STRING "ESP32-S31-Korvo-1 Flash"
+#define MICROPY_HW_USB_MSC_INTERFACE_STRING "Ledong Max S31 Flash"
 #define MICROPY_HW_USB_MSC_INQUIRY_VENDOR_STRING "ESPVIS"
 #define MICROPY_HW_USB_MSC_INQUIRY_REVISION_STRING "1.00"
 
@@ -42,5 +42,5 @@
 #define MICROPY_HW_USB_UVC_ENABLE_TARGET_MODES (0)
 #endif
 #if MICROPY_HW_USB_UVC_ENABLE_TARGET_MODES
-#error "ESP32_S31_KORVO has no verified UVC target mode profile"
+#error "LABPLUS_LEDONG_MAX_S31 has no verified UVC target mode profile"
 #endif

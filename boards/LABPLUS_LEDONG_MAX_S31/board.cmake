@@ -8,7 +8,7 @@ endif()
 
 if(NOT ESP_VISION_IDF_OVERLAY STREQUAL "release6.1")
     message(FATAL_ERROR
-        "ESP32_S31_KORVO is supported only with ESP-IDF release/v6.1. "
+        "LABPLUS_LEDONG_MAX_S31 is supported only with ESP-IDF release/v6.1. "
         "Current overlay: ${ESP_VISION_IDF_OVERLAY}. "
         "Source an ESP-IDF release/v6.1 environment before building this board."
     )

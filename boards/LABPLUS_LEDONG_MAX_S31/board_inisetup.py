@@ -7,7 +7,7 @@ import display
 import sensor
 import time
 
-print("ESP-VISION ESP32_S31_KORVO ready")
+print("ESP-VISION LABPLUS_LEDONG_MAX_S31 ready")
 
 lcd = display.Display()
 
@@ -27,7 +27,7 @@ finally:
 """
 
 README_TXT = """\
-ESP-VISION ESP32_S31_KORVO
+ESP-VISION LABPLUS_LEDONG_MAX_S31
 
 Edit main.py to run your Python vision script.
 Use the ESP-VISION VSCode extension to run scripts and preview frames.

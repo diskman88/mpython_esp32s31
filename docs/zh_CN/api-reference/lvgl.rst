@@ -34,4 +34,4 @@ LVGL（实验性）
    finally:
        lvgl_port.deinit()
 
-触摸回调示例见 ``example/06-Peripherals/lvgl_button.py``，生成的 API 命名约定见 `上游绑定 <https://github.com/lvgl/lv_binding_micropython>`__。VM 会报告回调异常；显示或触摸 I/O 错误会停止调度 LVGL 处理并报告 ``OSError``。出现错误后，应先释放移植层再重试。此集成仍为实验性功能，生成的全部 LVGL API 尚未经过真机验证。
+``example/06-Peripherals/05-LVGL/`` 包含最小欢迎页和时钟示例，以及带触摸回调的计数器和滑条示例。``example/06-Peripherals/lvgl_button.py`` 是精简的单按钮触摸回调示例。生成的 API 命名约定见 `上游绑定 <https://github.com/lvgl/lv_binding_micropython>`__。VM 会报告回调异常；显示或触摸 I/O 错误会停止调度 LVGL 处理并报告 ``OSError``。出现错误后，应先释放移植层再重试。此集成仍为实验性功能，生成的全部 LVGL API 尚未经过真机验证。

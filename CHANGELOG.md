@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add LVGL welcome-screen, clock, touchscreen counter, and slider examples for Ledong Max S31.
 - Include an interactive LCD touch-trail test in the Ledong Max S31 firmware.
 - Add an opt-in LVGL 9.5.0 MicroPython binding and esp_lvgl_port display and touch integration for Ledong Max S31.
 - Expose the Board Manager I²C0 bus through `machine.I2C(0)` on Ledong Max S31 without reinitializing the board-owned controller.
@@ -31,6 +32,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Correct the Ledong Max S31 board name reported by MicroPython and USB descriptors.
 - Wait for the Ledong Max S31 ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.
 - Document that Ledong Max S31 touch scanning requires the LCD to be initialized and running.
 - Keep Ledong Max S31's plain Serial/JTAG REPL output responsive when no EV-MUX session is connected.
