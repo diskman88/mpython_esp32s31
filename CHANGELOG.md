@@ -45,6 +45,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Fix Ledong Max S31 LCD initialization failures by reducing internal DMA bounce buffer usage from 75 KiB to 30 KiB.
 - Correct the mbedTLS certificate-validation clock on IDF 6 when MicroPython SSL is disabled.
 - Correct positional color, thickness and fill arguments for image ellipse drawing.
 - Correct the Ledong Max S31 board name reported by MicroPython and USB descriptors.

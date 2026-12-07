@@ -76,8 +76,8 @@ devices:
         in_color_format: LCD_COLOR_FMT_RGB565
         out_color_format: LCD_COLOR_FMT_RGB888
         num_fbs: 1
-        # Use 40 scanlines per DMA bounce buffer.
-        bounce_buffer_size_px: 19200
+        # Two 16-line RGB565 bounce buffers use 30 KiB of internal DMA RAM.
+        bounce_buffer_size_px: 7680
         dma_burst_size: 128
         hsync_gpio_num: 18
         vsync_gpio_num: 19
