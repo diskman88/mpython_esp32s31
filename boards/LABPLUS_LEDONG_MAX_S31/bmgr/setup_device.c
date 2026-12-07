@@ -13,6 +13,7 @@
 #include "esp_lcd_st7102.h"
 #include "esp_lcd_panel_interface.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_rgb.h"
 #include "esp_lcd_touch_st7123.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -114,6 +115,10 @@ esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
     }
 
     const dev_display_lcd_config_t *lcd_config = device_config;
+#ifndef ESP_VISION_LEDONG_PARLIO_VSYNC
+    ESP_LOGE("ledong_lcd", "The 480x854 panel requires the ESP-IDF PARLIO VSYNC patch");
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
     const gpio_num_t reset = panel_config->reset_gpio_num;
     if (reset < 0 || reset >= GPIO_NUM_MAX) {
         return ESP_ERR_INVALID_ARG;
@@ -128,7 +133,7 @@ esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
     }
     ret = gpio_set_level(reset, 1);
     if (ret == ESP_OK) {
-        vTaskDelay(pdMS_TO_TICKS(500));
+        vTaskDelay(pdMS_TO_TICKS(100));
         ret = gpio_set_level(reset, 0);
     }
     if (ret == ESP_OK) {
@@ -143,10 +148,24 @@ esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
         return ret != ESP_OK ? ret : release_ret;
     }
 
+    esp_lcd_rgb_panel_config_t rgb_config = lcd_config->sub_cfg.rgb_3wire_spi.rgb_panel_config;
+    const gpio_num_t timing_gpios[] = {
+        rgb_config.pclk_gpio_num, rgb_config.de_gpio_num,
+        rgb_config.hsync_gpio_num, rgb_config.vsync_gpio_num,
+    };
+#ifdef ESP_VISION_LEDONG_PARLIO_VSYNC
+    const esp_lcd_rgb_parlio_vsync_config_t parlio_vsync = {
+        .gpio_num = rgb_config.vsync_gpio_num,
+        .delay_lines = 0,
+    };
+    rgb_config.vsync_gpio_num = -1;
+    rgb_config.parlio_vsync = &parlio_vsync;
+#endif
+
     st7102_vendor_config_t vendor_config = {
         .init_cmds = ledong_st7102_init_cmds,
         .init_cmds_size = sizeof(ledong_st7102_init_cmds) / sizeof(ledong_st7102_init_cmds[0]),
-        .rgb_config = &lcd_config->sub_cfg.rgb_3wire_spi.rgb_panel_config,
+        .rgb_config = &rgb_config,
         .flags.use_rgb_interface = 1,
     };
     esp_lcd_panel_dev_config_t config = *panel_config;
@@ -160,11 +179,14 @@ esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
     }
     // Board Manager requests swap_xy even when it is disabled.
     (*panel_handle)->swap_xy = lcd_panel_swap_xy;
-    const int rgb_gpios[] = {16, 17, 18, 19, 0, 1, 2, 3, 4, 5,
-                             6, 7, 8, 9, 10, 11, 12, 13, 14, 15
-                            };
-    for (size_t i = 0; i < sizeof(rgb_gpios) / sizeof(rgb_gpios[0]); i++) {
-        ret = gpio_set_drive_capability(rgb_gpios[i], GPIO_DRIVE_CAP_3);
+    const size_t timing_gpio_count = sizeof(timing_gpios) / sizeof(timing_gpios[0]);
+    for (size_t i = 0; i < timing_gpio_count + rgb_config.data_width; i++) {
+        const gpio_num_t gpio = i < timing_gpio_count
+                                ? timing_gpios[i] : rgb_config.data_gpio_nums[i - timing_gpio_count];
+        if (gpio < 0) {
+            continue;
+        }
+        ret = gpio_set_drive_capability(gpio, GPIO_DRIVE_CAP_1);
         if (ret != ESP_OK) {
             esp_lcd_panel_del(*panel_handle);
             *panel_handle = NULL;

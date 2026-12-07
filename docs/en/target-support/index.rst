@@ -34,6 +34,11 @@ Because these conditions are not determined solely by the chip, the chip selecto
 
 The chip documentation describes the defaults shared by the current board profiles. A custom board or modified build option can therefore differ from the published chip page. When that happens, the firmware configuration is authoritative.
 
+Ledong Max S31 LCD
+------------------
+
+The 2.95-inch ST7102 panel uses 480 × 854 pixels and a 30 MHz, 16-bit RGB565 output from the ESP32-S31. The panel itself uses RGB666 input mode. The 1071-line vertical period requires the ESP-IDF PARLIO VSYNC patch. The RGB data GPIO mapping must match the board wiring.
+
 Ledong Max S31 shared I²C
 -------------------------
 

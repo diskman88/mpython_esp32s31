@@ -52,7 +52,8 @@ devices:
       invert_color: false
       # The factory performs the panel-specific reset before creating the driver.
       need_reset: false
-      bits_per_pixel: 24
+      # The panel interprets its 18 RGB pins as RGB666 (COLMOD 0x66).
+      bits_per_pixel: 18
       rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
       data_endian: LCD_RGB_DATA_ENDIAN_BIG
       io_3wire_spi_config:
@@ -72,32 +73,29 @@ devices:
           del_keep_cs_inactive: true
       rgb_panel_config:
         clk_src: LCD_CLK_SRC_DEFAULT
-        data_width: 24
+        data_width: 16
         in_color_format: LCD_COLOR_FMT_RGB565
-        out_color_format: LCD_COLOR_FMT_RGB888
+        out_color_format: LCD_COLOR_FMT_RGB565
         num_fbs: 1
-        # Two 16-line RGB565 bounce buffers use 30 KiB of internal DMA RAM.
-        bounce_buffer_size_px: 7680
-        dma_burst_size: 128
+        # 854 lines are divisible by 14; two RGB565 bounce buffers use 26.25 KiB.
+        bounce_buffer_size_px: 6720
+        dma_burst_size: 64
         hsync_gpio_num: 18
         vsync_gpio_num: 19
         de_gpio_num: 17
         pclk_gpio_num: 16
         disp_gpio_num: -1
-        # RGB888 slots in B, G, R order, low bit first. The FPC exposes
-        # bits 2–7 of each channel, with its B0 and R0 left unwired.
-        # FPC R4 connects to GPIO15 and R5 connects to GPIO14.
-        data_gpio_nums: [-1, -1, -1, 0, 1, 2, 3, 4, -1, -1, 5, 6, 7, 8, 9, 10, -1, -1, -1, 11, 12, 13, 15, 14]
+        data_gpio_nums: [14, 11, 12, 13, 15, 9, 10, 5, 6, 7, 8, 4, 0, 1, 2, 3]
         timings:
-          pclk_hz: 37800000
+          pclk_hz: 30000000
           h_res: 480
-          v_res: 800
+          v_res: 854
           hsync_pulse_width: 2
           hsync_back_porch: 40
           hsync_front_porch: 40
           vsync_pulse_width: 2
-          vsync_back_porch: 10
-          vsync_front_porch: 210
+          vsync_back_porch: 14
+          vsync_front_porch: 201
           flags:
             pclk_active_neg: true
         flags:
@@ -107,7 +105,7 @@ devices:
         reset_gpio_num: 23
         rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
         data_endian: LCD_RGB_DATA_ENDIAN_BIG
-        bits_per_pixel: 24
+        bits_per_pixel: 18
         flags:
           reset_active_high: false
         auto_del_panel_io: false
@@ -127,7 +125,7 @@ devices:
           disable_control_phase: true
       touch_config:
         x_max: 480
-        y_max: 800
+        y_max: 854
         rst_gpio_num: 48
         int_gpio_num: -1
         levels:

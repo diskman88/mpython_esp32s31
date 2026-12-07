@@ -42,7 +42,7 @@
 
 /* Display configuration. */
 #define ESP_VISION_LCD_WIDTH                        (480)
-#define ESP_VISION_LCD_HEIGHT                       (800)
+#define ESP_VISION_LCD_HEIGHT                       (854)
 /* LCD wiring and timing are configured in bmgr/board_devices.yaml. */
 
 /* EV-MUX v4 physical defaults and background Wi-Fi/TCP policy.

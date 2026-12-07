@@ -51,6 +51,14 @@ ledong_reference_sensors:
     - MIT
   license_for_new_files: MIT
 
+# The Ledong ST7102 panel profile retains its existing dual-license notice.
+ledong_panel_profile:
+  include:
+    - 'boards/LABPLUS_LEDONG_MAX_S31/bmgr/st7102_init_cmds.h'
+  allowed_licenses:
+    - 'Apache-2.0 AND CC-BY-4.0'
+  license_for_new_files: 'Apache-2.0 AND CC-BY-4.0'
+
 # Device Core follows the project Apache-2.0 license; historical notices ship in NOTICE.
 host_device_core:
   include:

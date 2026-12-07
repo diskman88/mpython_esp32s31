@@ -58,3 +58,15 @@ set(ESP_VISION_BOARD_MANAGER_SETUP_SOURCES
     "${ESP_VISION_BOARD_DIR}/bmgr/setup_device.c"
     "${ESP_VISION_BOARD_DIR}/sensors/gc0328/gc0328.c"
 )
+
+# Enable PARLIO VSYNC when the ESP-IDF RGB driver provides the patched API.
+set(ledong_rgb_header "$ENV{IDF_PATH}/components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ledong_rgb_header}")
+file(STRINGS "${ledong_rgb_header}" ledong_parlio_vsync_api
+    REGEX "esp_lcd_rgb_parlio_vsync_config_t [*]parlio_vsync")
+if(ledong_parlio_vsync_api)
+    # IDF 6 compiles the board source in both the project and main component.
+    set_property(SOURCE "${ESP_VISION_BOARD_DIR}/bmgr/setup_device.c"
+        DIRECTORY "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}"
+        APPEND PROPERTY COMPILE_DEFINITIONS ESP_VISION_LEDONG_PARLIO_VSYNC=1)
+endif()
