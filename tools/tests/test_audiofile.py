@@ -89,6 +89,39 @@ class WavAudioTests(unittest.TestCase):
             self.assertEqual(stream.getnframes(), 1600)
             self.assertEqual(stream.readframes(1), b'\x01\x02')
 
+    def test_reference_record_accepts_ogg_extension(self):
+        captured = []
+
+        class Encoder:
+            def __init__(self, channels):
+                self.channels = channels
+
+            def process(self, pcm):
+                captured.append(bytes(pcm))
+                return b'packet'
+
+            def close(self):
+                pass
+
+        class Muxer:
+            def __init__(self, channels):
+                self.channels = channels
+
+            def write(self, packet):
+                return b'page'
+
+            def finish(self):
+                return b'end'
+
+            def close(self):
+                pass
+
+        ogg_path = self.path[:-4] + '.ogg'
+        with patch.dict(sys.modules, {'_audio_codec': types.SimpleNamespace(OpusEncoder=Encoder, OggOpusWriter=Muxer)}):
+            self.assertIsNone(audiofile._record(ogg_path, .015, 16, 1, 16000))
+        self.assertEqual(Path(ogg_path).read_bytes(), b'pageend')
+        self.assertEqual(captured, [b'\x01\x02' * 240 + b'\0' * 1440])
+
     def test_record_rejects_unsupported_format_before_opening_file(self):
         with self.assertRaises(ValueError):
             audiofile._record(self.path, 1, 16, 1, 8000)

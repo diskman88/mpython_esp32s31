@@ -189,7 +189,7 @@ typedef struct {
     EventGroupHandle_t events;
     esp_vision_storage_volume_t volume;
     bool local;
-    bool opus;
+    bool ogg_opus;
     bool started;
     volatile esp_asp_state_t state;
     char uri[512];
@@ -306,6 +306,20 @@ static int audio_player_prepare(esp_asp_handle_t player, void *ctx)
     return esp_gmf_audio_dec_reconfig_by_sound_info(decoder, &info);
 }
 
+/* The simple player needs the Ogg stream properties before its decoder sees
+ * the first packet.  Recordings may use either conventional extension. */
+static bool audio_is_ogg_opus_uri(const char *uri)
+{
+    const char *end = uri + strlen(uri);
+    const char *query = strpbrk(uri, "?#");
+    if (query) {
+        end = query;
+    }
+    size_t length = end - uri;
+    return (length >= 4 && strncasecmp(end - 4, ".ogg", 4) == 0) ||
+           (length >= 5 && strncasecmp(end - 5, ".opus", 5) == 0);
+}
+
 /* The session retains the storage lease until the GMF task has stopped. */
 static mp_obj_t audio_play(mp_obj_t source_in)
 {
@@ -402,12 +416,10 @@ static mp_obj_t audio_play(mp_obj_t source_in)
     session->local = local;
     session->volume = volume;
     strcpy(session->uri, uri);
-    const char *ext = strrchr(source, '.');
-    session->opus = ext && strncasecmp(ext, ".opus", 5) == 0 &&
-                    (ext[5] == '\0' || ext[5] == '?' || ext[5] == '#');
+    session->ogg_opus = audio_is_ogg_opus_uri(source);
     esp_asp_cfg_t cfg = {.out = {.cb = audio_player_output, .user_ctx = session},
                          .task_prio = 5, .task_stack = 24576, .task_core = 1,
-                         .prev = audio_player_prepare, .prev_ctx = &session->opus
+                         .prev = audio_player_prepare, .prev_ctx = &session->ogg_opus
                         };
     s_player = session;
     s_player_active = true;

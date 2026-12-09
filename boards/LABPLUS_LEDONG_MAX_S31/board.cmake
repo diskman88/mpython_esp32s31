@@ -18,6 +18,7 @@ set(ESP_VISION_USE_BOARD_MANAGER ON)
 list(APPEND ESP_VISION_BOARD_MANAGER_EXTRA_COMPONENTS espressif__esp_codec_dev espressif__esp_audio_codec espressif__esp_audio_simple_player espressif__esp-sr espressif__esp_xiaozhi abobija__rc522 waveshare__qmi8658 ningzixi__spl06)
 set(ESP_VISION_BOARD_AUDIO_SOURCES
     "${ESP_VISION_BOARD_DIR}/audio.c"
+    "${ESP_VISION_BOARD_DIR}/speech_model.c"
     "${ESP_VISION_ROOT}/modules/py_audio.c"
     "${ESP_VISION_ROOT}/modules/py_audio_codec.c"
     "${ESP_VISION_ROOT}/modules/py_audio_tts.c"

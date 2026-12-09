@@ -94,11 +94,29 @@ Ledong Max S31 音频
 
 ``audio.record(file_name, record_time=5, bits_per_sample=16, channels=1, sampleRate=16000)`` 按文件扩展名录制 WAV 或 Ogg/Opus，并覆盖同名文件。录音支持 16 kHz、16 位、单声道或双声道采样。Opus 最后不足一包时会补静音；录音失败可能留下不完整文件。``audio.recorder_init()`` 和 ``audio.recorder_deinit()`` 可在多次录音之间保持设备打开。
 
-调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。示例位于 ``example/06-Peripherals/09-Audio/``。
+统一录音示例位于 ``example/06-Peripherals/09-Audio/record.py``，修改文件名后缀即可选择 ``.wav``、``.ogg`` 或 ``.opus``。内部 ``_audio_codec`` 模块提供 Opus 编码器和 Ogg 封装器，应用代码无需导入。
 
-离线中文语音合成需要将 ESP-SR 2.6.0 组件 ``esp-tts/esp_tts_chinese`` 目录中的 ``esp_tts_voice_data_xiaole.dat`` 复制到 ``/flash/voice_data_xiaole.dat``。调用一次 ``audio.tts.model_init()``，之后使用 ``audio.tts.generate(text)`` 在后台合成语音。固件加载前会校验语音数据的大小和 SHA-256；合成期间独占音频设备。
+调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。Ogg/Opus 源可使用 ``.ogg`` 或 ``.opus`` 扩展名，也支持带查询参数或片段的 URL。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。本地播放示例位于 ``example/06-Peripherals/09-Audio/play.py``，同目录的 ``network_play.py`` 展示 Wi-Fi 连接和网络播放。
 
-离线唤醒和中文命令词识别需要使用 ESP-SR 2.6.0 运行 ``python tools/audio/pack_sr_models.py <esp-sr-component-dir> <output-file>``，再将生成文件复制到 ``/flash/srmodels.bin``。``audio.sr.init(wakeup_word=None, timeout=6000)`` 启动识别，唤醒词为“Hi ESP”；可选的中文 ``wakeup_word`` 是唤醒后的应答语句，需要安装上述语音数据。使用 ``sr.add(id, text)`` 添加拼音命令词，并通过 ``sr.update()`` 生效；``sr.get_latest_id()`` 返回并清除最近的命令编号，``sr.set_callback(id, callback)`` 注册回调。``sr.trigger_wakeup()`` 可跳过唤醒词直接进入监听，``sr.deinit()`` 释放麦克风。识别期间占用音频设备，播放唤醒应答时会暂时切换为播放模式。
+离线语音模型存放在独立的 Flash 原始分区，而不是 ``/flash`` 文件中。Ledong Max S31 的 16 MiB 布局为：``0x10000`` 开始的 8 MiB 应用区、``0x810000`` 开始的 ``0x24c000`` 字节 FAT 区、``0xa5c000`` 开始的 ``0x2d6000`` 字节识别模型区、``0xd32000`` 开始的 ``0x2ce000`` 字节合成模型区。模型分区大小向上对齐到 4 KiB 擦除边界，加载前均校验固定 SHA-256。仅刷写应用不会安装该布局或模型。
+
+.. warning::
+
+   新布局缩小了原 FAT 分区，模型分区覆盖原文件系统的一部分。迁移前请备份需要保留的文件；替换分区表或写入模型可能破坏旧文件系统，仅刷应用不能完成迁移。请安装匹配的引导程序、分区表和应用，仅在明确授权后初始化新 FAT，并在测试语音前写入两个模型。存储恢复和写入所有权参见 :doc:`../storage/index`。
+
+使用 ESP-SR 2.6.0 在仓库外准备模型镜像。将 ``ESP_SR_DIR`` 设为该组件目录、``ESP_VISION_WORK_DIR`` 设为可写工作目录，执行 ``python tools/audio/pack_sr_models.py "$ESP_SR_DIR" "$ESP_VISION_WORK_DIR/srmodels.bin"``。合成镜像使用 ``$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat``，大小必须为 2,938,039 字节，SHA-256 必须为 ``e4aaadc1566b984e3ffc47f654ff52ed3fb8f5af420ffb187bd8a8741706d382``；识别模型由打包工具校验。确认已安装正确布局后，使用 ESP-IDF ``esptool write-flash`` 命令将两个镜像写入各自偏移并校验；不要写入旧布局。
+
+确认设备分区表与上述布局一致后，在已加载 ESP-IDF 环境中，将 ``PORT`` 设为开发板的 ROM 下载串口并执行：
+
+.. code-block:: sh
+
+   python -m esptool --chip esp32s31 -p "$PORT" -b 460800 --no-stub write-flash 0xa5c000 "$ESP_VISION_WORK_DIR/srmodels.bin" 0xd32000 "$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat"
+
+该命令会校验写入结果，但不会安装或检查分区表。固件构建和 ``flash`` 不会自动写入这两个模型。
+
+离线中文语音合成时调用一次 ``audio.tts.model_init()``，之后使用 ``audio.tts.generate(text)`` 在后台合成语音。合成期间独占音频设备。语音数据从 Flash 映射并保持到软复位；识别模型及其工作区使用 PSRAM。
+
+离线唤醒和中文命令词识别通过 ``audio.sr.init(wakeup_word=None, timeout=6000)`` 启动，唤醒词为“Hi ESP”；可选的中文 ``wakeup_word`` 是唤醒后的应答语句，需要安装上述语音数据。使用 ``sr.add(id, text)`` 添加拼音命令词，并通过 ``sr.update()`` 生效；``sr.get_latest_id()`` 返回并清除最近的命令编号，``sr.set_callback(id, callback)`` 注册回调。``sr.trigger_wakeup()`` 可跳过唤醒词直接进入监听，``sr.deinit()`` 释放麦克风。识别期间占用音频设备；启用语音应答时保持麦克风和扬声器通道打开，应答结束后开始检测命令词。
 
 Ledong Max S31 六轴和气压计
 ---------------------------

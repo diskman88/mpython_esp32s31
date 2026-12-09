@@ -36,6 +36,8 @@ static const char *s_i2c_name;
 static const char *s_i2s_name;
 static bool s_open;
 static bool s_record;
+static bool s_duplex;
+static i2s_chan_handle_t s_rx_channel;
 
 bool esp_vision_audio_is_open(void)
 {
@@ -105,6 +107,8 @@ void esp_vision_audio_deinit(void)
         (void)esp_codec_dev_close(s_device);
     }
     s_open = false;
+    s_duplex = false;
+    s_rx_channel = NULL;
     if (s_device) {
         esp_codec_dev_delete(s_device);
         s_device = NULL;
@@ -135,7 +139,7 @@ void esp_vision_audio_deinit(void)
     }
 }
 
-esp_err_t esp_vision_audio_init(bool record)
+static esp_err_t audio_init(bool record, bool duplex)
 {
     if (s_device || s_i2c_name || s_i2s_name) {
         return ESP_ERR_INVALID_STATE;
@@ -156,6 +160,7 @@ esp_err_t esp_vision_audio_init(bool record)
     s_i2s_name = cfg->i2s_cfg.name;
     if (record) {
         i2s.rx_handle = channel;
+        s_rx_channel = channel;
         i2s_chan_info_t info = {0};
         ret = i2s_channel_get_info(channel, &info);
         if (ret != ESP_OK) {
@@ -198,7 +203,8 @@ esp_err_t esp_vision_audio_init(bool record)
     es8389_codec_cfg_t codec = {
         .ctrl_if = &s_ctrl.base,
         .gpio_if = s_gpio,
-        .codec_mode = record ? ESP_CODEC_DEV_WORK_MODE_ADC : ESP_CODEC_DEV_WORK_MODE_DAC,
+        .codec_mode = duplex ? ESP_CODEC_DEV_WORK_MODE_BOTH :
+        record ? ESP_CODEC_DEV_WORK_MODE_ADC : ESP_CODEC_DEV_WORK_MODE_DAC,
         .pa_pin = cfg->pa_cfg.port,
         .use_mclk = cfg->mclk_enabled,
     };
@@ -208,7 +214,8 @@ esp_err_t esp_vision_audio_init(bool record)
         goto fail;
     }
     esp_codec_dev_cfg_t dev = {
-        .dev_type = record ? ESP_CODEC_DEV_TYPE_IN : ESP_CODEC_DEV_TYPE_OUT,
+        .dev_type = duplex ? ESP_CODEC_DEV_TYPE_IN_OUT :
+        record ? ESP_CODEC_DEV_TYPE_IN : ESP_CODEC_DEV_TYPE_OUT,
         .codec_if = s_codec,
         .data_if = s_data,
     };
@@ -233,12 +240,13 @@ esp_err_t esp_vision_audio_init(bool record)
     }
     s_open = true;
     s_record = record;
+    s_duplex = duplex;
     if (record && (!s_codec->set_mic_gain ||
                    s_codec->set_mic_gain(s_codec, cfg->adc_init_gain) != ESP_CODEC_DEV_OK)) {
         ret = ESP_FAIL;
         goto fail;
     }
-    if (!record && esp_codec_dev_set_out_vol(s_device, 50) != ESP_CODEC_DEV_OK) {
+    if ((!record || duplex) && esp_codec_dev_set_out_vol(s_device, 50) != ESP_CODEC_DEV_OK) {
         ret = ESP_FAIL;
         goto fail;
     }
@@ -248,9 +256,28 @@ fail:
     return ret;
 }
 
+esp_err_t esp_vision_audio_init(bool record)
+{
+    return audio_init(record, false);
+}
+
+esp_err_t esp_vision_audio_init_duplex(void)
+{
+    return audio_init(true, true);
+}
+
+esp_err_t esp_vision_audio_restart_capture(void)
+{
+    if (!s_open || !s_duplex || !s_rx_channel) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t result = i2s_channel_disable(s_rx_channel);
+    return result == ESP_OK ? i2s_channel_enable(s_rx_channel) : result;
+}
+
 esp_err_t esp_vision_audio_transfer(void *data, size_t size, bool record)
 {
-    if (!s_open || s_record != record) {
+    if (!s_open || (!s_duplex && s_record != record)) {
         return ESP_ERR_INVALID_STATE;
     }
     if (!data || !size || size > INT_MAX || size % 4) {
@@ -263,7 +290,7 @@ esp_err_t esp_vision_audio_transfer(void *data, size_t size, bool record)
 
 esp_err_t esp_vision_audio_volume(int value)
 {
-    if (!s_open || s_record) {
+    if (!s_open || (s_record && !s_duplex)) {
         return ESP_ERR_INVALID_STATE;
     }
     if (value < 0 || value > 100) {

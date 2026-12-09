@@ -10,6 +10,9 @@
 #include "esp_err.h"
 
 esp_err_t esp_vision_audio_init(bool record);
+/* Recognition with a spoken prompt keeps the paired RX/TX channels open. */
+esp_err_t esp_vision_audio_init_duplex(void);
+esp_err_t esp_vision_audio_restart_capture(void);
 bool esp_vision_audio_is_open(void);
 void esp_vision_audio_deinit(void);
 esp_err_t esp_vision_audio_transfer(void *data, size_t size, bool record);

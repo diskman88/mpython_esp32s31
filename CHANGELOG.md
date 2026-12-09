@@ -36,6 +36,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Move Ledong Max S31 speech recognition and synthesis models into dedicated Flash partitions and place the recognition task stack in PSRAM; migrating the previous filesystem layout requires preserving any wanted files and initializing the smaller FAT partition.
+- Consolidate the Ledong Max S31 format-specific audio examples into a unified recording example and local and network playback examples.
 - Extend the 480×854 LCD diagnostic with gradient and solid color-block patterns, and make repeated display initialization optional.
 - Adjust the Ledong Max S31 2.95-inch LCD RGB data GPIO order based on inferred panel bit weights.
 - Configure Ledong Max S31 for the 2.95-inch 480×854 ST7102 panel with RGB565 output and PARLIO VSYNC.
@@ -49,6 +51,9 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Keep Ledong Max S31 recognition audio open across spoken wake-up prompts and clear stale microphone samples before command detection.
+- Map the Ledong Max S31 synthesis voice data from Flash so recognition with a spoken wake-up response does not require a second model-sized PSRAM allocation.
+- Recognize both `.ogg` and `.opus` Ogg/Opus playback sources on Ledong Max S31, including HTTP(S) URLs with a query or fragment.
 - Fix Ledong Max S31 LCD initialization failures by reducing internal DMA bounce buffer usage from 75 KiB to 30 KiB.
 - Correct the mbedTLS certificate-validation clock on IDF 6 when MicroPython SSL is disabled.
 - Correct positional color, thickness and fill arguments for image ellipse drawing.

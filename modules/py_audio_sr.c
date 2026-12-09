@@ -20,9 +20,8 @@
 #include "py/runtime.h"
 #include "py/mperrno.h"
 #include "audio.h"
-#include "storage.h"
+#include "speech_model.h"
 
-#define SR_MODEL_PATH "/flash/srmodels.bin"
 #define SR_MODEL_SIZE 2972489
 static const uint8_t sr_model_sha256[32] = {
     0xce, 0xc3, 0x84, 0xf8, 0x5b, 0xe3, 0xca, 0x16, 0xaf, 0x10, 0x8b, 0x4a, 0x69, 0x59, 0x6b, 0x04,
@@ -49,7 +48,7 @@ static char *s_prompt;
 bool esp_vision_audio_tts_busy(void);
 bool esp_vision_xiaozhi_audio_busy(void);
 void esp_vision_audio_tts_ensure(void);
-esp_err_t esp_vision_audio_tts_start(const char *text);
+esp_err_t esp_vision_audio_tts_start_duplex(const char *text);
 void esp_vision_audio_tts_stop(void);
 void esp_vision_audio_reap_completed(void);
 void esp_vision_audio_sr_reset(void);
@@ -176,6 +175,9 @@ static void sr_worker(void *arg)
                     }
                     xSemaphoreGive(s_lock);
                     wn_used = 0;
+                    if (prompt_pending) {
+                        break;
+                    }
                 }
             } else {
                 mn_buffer[mn_used++] = sample;
@@ -203,8 +205,7 @@ static void sr_worker(void *arg)
             }
         }
         if (prompt_pending && !s_stop) {
-            esp_vision_audio_deinit();
-            if (esp_vision_audio_tts_start(s_prompt) != ESP_OK) {
+            if (esp_vision_audio_tts_start_duplex(s_prompt) != ESP_OK) {
                 ESP_LOGE("audio_sr", "wake-up response failed");
                 break;
             }
@@ -215,10 +216,14 @@ static void sr_worker(void *arg)
                 esp_vision_audio_tts_stop();
                 break;
             }
-            if (esp_vision_audio_init(true) != ESP_OK) {
-                ESP_LOGE("audio_sr", "microphone restart failed");
+            if (esp_vision_audio_restart_capture() != ESP_OK) {
+                ESP_LOGE("audio_sr", "microphone buffer reset failed");
                 break;
             }
+            xSemaphoreTake(s_lock, portMAX_DELAY);
+            s_mn->clean(s_mn_data);
+            xSemaphoreGive(s_lock);
+            mn_used = 0;
         }
     }
     free(wn_buffer);
@@ -229,7 +234,7 @@ static void sr_worker(void *arg)
     s_running = false;
     xSemaphoreGive(s_lock);
     s_task_done = true;
-    vTaskDelete(NULL);
+    vTaskDeleteWithCaps(NULL);
     return;
 
 init_failed:
@@ -240,7 +245,7 @@ init_failed:
     s_running = false;
     s_task_done = true;
     xSemaphoreGive(job->ready);
-    vTaskDelete(NULL);
+    vTaskDeleteWithCaps(NULL);
 }
 
 static void sr_check_running(void)
@@ -284,31 +289,13 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
         mp_raise_OSError(MP_EBUSY);
     }
     esp_vision_audio_reap_completed();
-    if (!esp_vision_msc_writer_vfs_begin(ESP_VISION_STORAGE_VOLUME_FLASH, false)) {
-        mp_raise_OSError(MP_EBUSY);
-    }
-    FILE *file = fopen(SR_MODEL_PATH, "rb");
-    if (!file) {
-        (void)esp_vision_msc_writer_vfs_finish(ESP_VISION_STORAGE_VOLUME_FLASH);
-        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("speech recognition models are not installed"));
-    }
-    uint8_t *data = heap_caps_malloc(SR_MODEL_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    size_t size = data ? fread(data, 1, SR_MODEL_SIZE, file) : 0;
-    int extra = fgetc(file);
-    int io_error = ferror(file);
-    fclose(file);
-    bool released = esp_vision_msc_writer_vfs_finish(ESP_VISION_STORAGE_VOLUME_FLASH);
-    if (!data) {
+    uint8_t *data = NULL;
+    esp_err_t load_result = esp_vision_speech_model_load("srmodel", SR_MODEL_SIZE, sr_model_sha256, &data);
+    if (load_result == ESP_ERR_NO_MEM) {
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition models"));
     }
-    uint8_t digest[32];
-    size_t digest_size = 0;
-    if (!released || io_error || size != SR_MODEL_SIZE || extra != EOF ||
-            psa_crypto_init() != PSA_SUCCESS ||
-            psa_hash_compute(PSA_ALG_SHA_256, data, SR_MODEL_SIZE, digest, sizeof(digest), &digest_size) != PSA_SUCCESS ||
-            digest_size != sizeof(digest) || memcmp(digest, sr_model_sha256, sizeof(digest)) != 0) {
-        free(data);
-        mp_raise_msg(&mp_type_ValueError, MP_ERROR_TEXT("invalid speech recognition models"));
+    if (load_result != ESP_OK) {
+        mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("speech model partition: %s"), esp_err_to_name(load_result));
     }
     /* ESP-SR's prebuilt model initializer does not check every allocation.
      * Keep room for its model workspace and runtime buffers before calling it. */
@@ -321,7 +308,7 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
         free(data);
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition lock"));
     }
-    esp_err_t result = esp_vision_audio_init(true);
+    esp_err_t result = prompt ? esp_vision_audio_init_duplex() : esp_vision_audio_init(true);
     if (result != ESP_OK) {
         vSemaphoreDelete(s_lock);
         s_lock = NULL;
@@ -348,8 +335,9 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
     s_task_done = false;
     StaticSemaphore_t sem;
     sr_init_job_t job = {.ready = xSemaphoreCreateBinaryStatic(&sem), .result = ESP_FAIL};
-    if (!job.ready || xTaskCreatePinnedToCore(sr_worker, "audio_sr", 32768, &job,
-                                              tskIDLE_PRIORITY + 3, NULL, 1) != pdPASS) {
+    if (!job.ready || xTaskCreatePinnedToCoreWithCaps(sr_worker, "audio_sr", 32768, &job,
+                                                      tskIDLE_PRIORITY + 3, NULL, 1,
+                                                      MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         if (job.ready) {
             vSemaphoreDelete(job.ready);
         }
