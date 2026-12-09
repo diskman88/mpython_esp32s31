@@ -36,6 +36,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Extend the 480×854 LCD diagnostic with gradient and solid color-block patterns, and make repeated display initialization optional.
 - Adjust the Ledong Max S31 2.95-inch LCD RGB data GPIO order based on inferred panel bit weights.
 - Configure Ledong Max S31 for the 2.95-inch 480×854 ST7102 panel with RGB565 output and PARLIO VSYNC.
 - Include Ledong Max S31 in the ESP-IDF 6.1 firmware build matrix.

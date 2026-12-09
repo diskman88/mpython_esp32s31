@@ -8,9 +8,11 @@ import image
 import time
 
 
-# Select "border", "color", or "camera" before running. Stop with Ctrl-C.
+# Select "border", "color", "gradient", "blocks", or "camera". Stop with Ctrl-C.
 MODE = "border"
-# In border/color mode, release and reopen the display this many times.
+# In pattern modes, reuse the display unless testing the reopen path.
+REOPEN_DISPLAY = False
+# Write the pattern this many times.
 # The last image remains on screen until interrupted.
 DISPLAY_CYCLES = 6
 CYCLE_DELAY_MS = 8000
@@ -56,18 +58,43 @@ def draw_color_steps(frame):
                                  color=(value, value, value), fill=True)
 
 
-def run_patterns():
-    for cycle in range(DISPLAY_CYCLES):
-        lcd = display.Display(backlight=100)
-        try:
+def draw_gradient(frame):
+    """Draw red, green, blue, and gray rows, each darkest at the left."""
+    width, height = frame.width(), frame.height()
+    row_height = height // 4
+    for row in range(4):
+        y = row * row_height
+        band_height = height - y if row == 3 else row_height
+        for step in range(8):
+            x = step * width // 8
+            right = (step + 1) * width // 8
+            level = (step + 1) * 32 - 1
+            color = tuple(level if row == channel or row == 3 else 0 for channel in range(3))
+            frame.draw_rectangle(x, y, right - x, band_height, color=color, fill=True)
+
+
+def draw_color_blocks(frame):
+    """Draw red and green above blue and white."""
+    width, height = frame.width(), frame.height()
+    left_width, top_height = width // 2, height // 2
+    right_width, bottom_height = width - left_width, height - top_height
+    frame.draw_rectangle(0, 0, left_width, top_height, color=(255, 0, 0), fill=True)
+    frame.draw_rectangle(left_width, 0, right_width, top_height, color=(0, 255, 0), fill=True)
+    frame.draw_rectangle(0, top_height, left_width, bottom_height, color=(0, 0, 255), fill=True)
+    frame.draw_rectangle(left_width, top_height, right_width, bottom_height, color=(255, 255, 255), fill=True)
+
+
+def run_patterns(draw_pattern):
+    lcd = None
+    try:
+        for cycle in range(DISPLAY_CYCLES):
+            if lcd is None:
+                lcd = display.Display(backlight=100)
             width, height = lcd.width(), lcd.height()
             if width != 480 or height != 854:
                 raise ValueError("This diagnostic expects a 480x854 display")
             frame = image.Image(width, height, image.RGB565)
-            if MODE == "border":
-                draw_border(frame)
-            else:
-                draw_color_steps(frame)
+            draw_pattern(frame)
             lcd.write(frame, fit=False)
             print("%s: cycle %d/%d, %dx%d" % (MODE, cycle + 1, DISPLAY_CYCLES, width, height))
             if cycle + 1 == DISPLAY_CYCLES:
@@ -75,7 +102,11 @@ def run_patterns():
                 while True:
                     time.sleep_ms(1000)
             time.sleep_ms(CYCLE_DELAY_MS)
-        finally:
+            if REOPEN_DISPLAY:
+                lcd.deinit()
+                lcd = None
+    finally:
+        if lcd is not None:
             lcd.deinit()
 
 
@@ -99,9 +130,15 @@ def run_camera():
             lcd.deinit()
 
 
-if MODE in ("border", "color"):
-    run_patterns()
+PATTERNS = {
+    "border": draw_border,
+    "color": draw_color_steps,
+    "gradient": draw_gradient,
+    "blocks": draw_color_blocks,
+}
+if MODE in PATTERNS:
+    run_patterns(PATTERNS[MODE])
 elif MODE == "camera":
     run_camera()
 else:
-    raise ValueError("MODE must be 'border', 'color', or 'camera'")
+    raise ValueError("MODE must be 'border', 'color', 'gradient', 'blocks', or 'camera'")
