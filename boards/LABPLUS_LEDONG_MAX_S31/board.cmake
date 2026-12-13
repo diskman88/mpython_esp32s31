@@ -15,6 +15,7 @@ if(NOT ESP_VISION_IDF_OVERLAY STREQUAL "release6.1")
 endif()
 
 set(ESP_VISION_USE_BOARD_MANAGER ON)
+set(ESP_VISION_ENABLE_BARCODE ON)
 list(APPEND ESP_VISION_BOARD_MANAGER_EXTRA_COMPONENTS espressif__esp_codec_dev espressif__esp_audio_codec espressif__esp_audio_simple_player espressif__esp-sr espressif__esp_xiaozhi abobija__rc522 waveshare__qmi8658 ningzixi__spl06)
 set(ESP_VISION_BOARD_AUDIO_SOURCES
     "${ESP_VISION_BOARD_DIR}/audio.c"

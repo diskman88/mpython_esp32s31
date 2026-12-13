@@ -5,6 +5,8 @@ espdl -- 模型推理
 
 ``espdl`` 模块在采集到的图像上运行 ESP-DL 的 ``.espdl`` 模型，并提供常见任务封装：目标检测（:py:class:`PedestrianDetect`\ 、:py:class:`ESPDet`\ 、:py:class:`YOLO11`\ ）、姿态估计（:py:class:`YOLO11nPose`\ ）、图像分类（:py:class:`ImageNetCls`\ ）和单目标追踪（:py:class:`NanoTrack`\ ），同时可通过 :py:class:`Model` 将 ESP-DL 原始输出 tensor 暴露给 Python。
 
+对于支持编译期算子裁剪的 ESP-DL 版本，固件保留完整算子集合，避免设备存储中加载的模型被内置组件请求的算子范围限制。模型格式、目标芯片兼容性、可用内存和应用分区大小仍然会影响模型运行。
+
 按键确认单目标追踪
 ------------------
 

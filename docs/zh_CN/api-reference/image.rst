@@ -5,9 +5,7 @@ image -- 图像处理
 
 ``image`` 模块提供 :py:class:`Image` 对象以及基于 OpenMV ``imlib`` 的视觉算法： 绘图、格式转换、滤波、颜色/色块分析，以及特征检测（直线、线段、圆、矩形、二维码、 AprilTag）。编解码流类型 :py:class:`imageio.ImageIO` 见 :doc:`imageio`\ 。
 
-.. only:: esp32p4
-
-   当前 ESP32-P4 板级配置还会启用 ZXing-C++ 条形码后端和 :py:meth:`image.Image.find_barcodes`\ 。
+ESP32-P4 板级配置和 LABPLUS Ledong Max S31 启用 ZXing-C++ 条形码后端及 :py:meth:`image.Image.find_barcodes`\ 。该后端接收灰度图像，支持 EAN/UPC 和 Code 128 格式。LCD 显示与主机预览示例见 ``example/05-Feature-Detection/barcode_lcd.py``。
 
 绘图与颜色色块追踪
 ------------------

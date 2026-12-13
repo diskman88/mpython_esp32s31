@@ -83,6 +83,13 @@ idf_build_set_property(DEPENDENCIES_LOCK ${LOCKFILE_PATH})
 # Define the project and the public name embedded in the ESP-IDF app descriptor.
 project(esp-vision)
 
+# Python applications can load arbitrary ESP-DL models from storage. Requests
+# registered by bundled components alone do not cover those runtime models.
+# An empty request list instructs ESP-DL to retain its complete operator set.
+if(TARGET idf::espressif__esp-dl)
+    idf_build_set_property(ESPDL_COMPILE_REQS "")
+endif()
+
 if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     get_filename_component(esp_vision_lvgl_root "${USER_C_MODULES}" DIRECTORY)

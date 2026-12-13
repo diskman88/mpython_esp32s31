@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Enable EAN/UPC and Code 128 barcode detection on LABPLUS Ledong Max S31 and add a live LCD example.
 - Add a repeatable 480×854 LCD border, color-step and camera diagnostic example.
 - Add user-supplied generated LVGL bitmap font assets alongside the existing default font.
 - Add unified audio recording and GMF-backed local and HTTP(S) playback for Ledong Max S31, with WAV and Ogg/Opus recording and WAV, Ogg/Opus and MP3 playback.
@@ -51,6 +52,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Keep ESP-DL operators available for models loaded from device storage when bundled components request a reduced operator set.
 - Keep Ledong Max S31 recognition audio open across spoken wake-up prompts and clear stale microphone samples before command detection.
 - Map the Ledong Max S31 synthesis voice data from Flash so recognition with a spoken wake-up response does not require a second model-sized PSRAM allocation.
 - Recognize both `.ogg` and `.opus` Ogg/Opus playback sources on Ledong Max S31, including HTTP(S) URLs with a query or fragment.

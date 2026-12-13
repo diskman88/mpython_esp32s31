@@ -5,9 +5,7 @@ image -- Image Processing
 
 The ``image`` module provides the :py:class:`Image` object and the vision algorithms built on OpenMV ``imlib``: drawing, format conversion, filtering, color/blob analysis, and feature detection (lines, line segments, circles, rectangles, QR codes, and AprilTags). The codec stream type :py:class:`imageio.ImageIO` is documented in :doc:`imageio`.
 
-.. only:: esp32p4
-
-   The current ESP32-P4 board profiles also enable the ZXing-C++ barcode backend and :py:meth:`image.Image.find_barcodes`.
+The ESP32-P4 board profiles and LABPLUS Ledong Max S31 enable the ZXing-C++ barcode backend and :py:meth:`image.Image.find_barcodes`. The backend accepts grayscale images and recognizes EAN/UPC and Code 128 formats. See ``example/05-Feature-Detection/barcode_lcd.py`` for LCD display and host preview.
 
 Drawing and Color-Blob Tracking
 -------------------------------

@@ -5,6 +5,8 @@ espdl -- Model Inference
 
 The ``espdl`` module runs ESP-DL ``.espdl`` models on captured images. It provides task-specific wrappers for object detection (:py:class:`PedestrianDetect`, :py:class:`ESPDet`, :py:class:`YOLO11`), pose estimation (:py:class:`YOLO11nPose`), image classification (:py:class:`ImageNetCls`), and single-object tracking (:py:class:`NanoTrack`), plus :py:class:`Model` for exposing raw ESP-DL output tensors to Python.
 
+For ESP-DL versions with compile-time operator stripping, the firmware retains the complete operator set so models loaded from device storage are not restricted to operators requested by bundled components. Model format, target compatibility, available memory and application partition size still apply.
+
 Button-Confirmed Single-Object Tracking
 ---------------------------------------
 
