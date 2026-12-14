@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add LCD examples for YOLO11 object detection and MobileNetV2 image classification, plus an optional larger FAT partition layout for Ledong Max S31.
 - Enable EAN/UPC and Code 128 barcode detection on LABPLUS Ledong Max S31 and add a live LCD example.
 - Add a repeatable 480×854 LCD border, color-step and camera diagnostic example.
 - Add user-supplied generated LVGL bitmap font assets alongside the existing default font.

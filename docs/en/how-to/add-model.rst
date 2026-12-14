@@ -120,6 +120,10 @@ Each output tensor is returned as raw bytes plus ``shape``, ``dtype``, and ESP-D
 
 See ``example/03-Machine-Learning/00-ESP-DL/`` for ESP-DL scripts (``espdet_pico.py``, ``espdet_pico_python.py``, ``yolo11.py``, ``yolo11n_pose.py``, ``imagenet_cls.py``), and ``example/03-Machine-Learning/01-TFLite/`` for TFLite Micro scripts (``person_detection.py`` and ``sine.py``).
 
+The LCD examples ``yolo11_lcd.py`` and ``imagenet_cls_lcd.py`` load models from ``/flash``. The classification example is for Ledong Max S31's Chinese font; it translates a subset of ImageNet labels and leaves other labels in English. It displays the last result above a reduced-resolution preview and runs inference at intervals; inference still blocks Python. Copy a compatible MobileNetV2 model separately: it is not included in this repository. The filesystem and available memory must be large enough for the model.
+
+For Ledong Max S31, ``boards/LABPLUS_LEDONG_MAX_S31/port/partitions-16MiB-yolo.csv`` describes an optional larger FAT layout. It is not selected by the default board build. It removes the TTS partition and moves the speech recognition model partition; the recognition model must be provisioned at its new location. Changing the partition table can make existing filesystem data inaccessible and requires an explicit, data-preserving migration. A default full flash can restore the default partition table, so use only a build and flashing procedure matching the installed layout. See :doc:`../storage/index` for storage recovery and confirmation requirements.
+
 7. Optional: Profiling and Validation
 -------------------------------------
 
