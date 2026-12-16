@@ -3,7 +3,5 @@
 # Name,   Type, SubType, Offset,  Size, Flags
 nvs,      data, nvs,     0x9000,  0x6000,
 phy_init, data, phy,     0xf000,  0x1000,
-factory,  app,  factory, 0x10000, 0x800000,
-ffat,     data, fat,     0x810000, 0x24C000,
-srmodel,  data, 0x40,    0xA5C000, 0x2D6000,
-ttsmodel, data, 0x40,    0xD32000, 0x2CE000,
+factory,  app,  factory, 0x10000,  0x87D000,
+ffat,     data, fat,     0x88D000, 0x773000,

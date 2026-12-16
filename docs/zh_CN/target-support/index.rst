@@ -98,23 +98,22 @@ Ledong Max S31 音频
 
 调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。Ogg/Opus 源可使用 ``.ogg`` 或 ``.opus`` 扩展名，也支持带查询参数或片段的 URL。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。本地播放示例位于 ``example/06-Peripherals/09-Audio/play.py``，同目录的 ``network_play.py`` 展示 Wi-Fi 连接和网络播放。
 
-离线语音模型存放在独立的 Flash 原始分区，而不是 ``/flash`` 文件中。Ledong Max S31 的 16 MiB 布局为：``0x10000`` 开始的 8 MiB 应用区、``0x810000`` 开始的 ``0x24c000`` 字节 FAT 区、``0xa5c000`` 开始的 ``0x2d6000`` 字节识别模型区、``0xd32000`` 开始的 ``0x2ce000`` 字节合成模型区。模型分区大小向上对齐到 4 KiB 擦除边界，加载前均校验固定 SHA-256。仅刷写应用不会安装该布局或模型。
+Ledong Max S31 的 16 MiB Flash 中，应用从 ``0x10000`` 开始，大小为 ``0x87D000``。FAT 从 ``0x88D000`` 开始，大小为 ``0x773000``。语音和视觉模型共享文件系统，固件不预装模型。
 
 .. warning::
 
-   新布局缩小了原 FAT 分区，模型分区覆盖原文件系统的一部分。迁移前请备份需要保留的文件；替换分区表或写入模型可能破坏旧文件系统，仅刷应用不能完成迁移。请安装匹配的引导程序、分区表和应用，仅在明确授权后初始化新 FAT，并在测试语音前写入两个模型。存储恢复和写入所有权参见 :doc:`../storage/index`。
+   新布局移动了 FAT 起点。先备份文件，再用匹配的完整 ``flash`` 更新引导程序、分区表和应用。仅烧录应用无法迁移布局。初始化会丢失原数据，须先获得授权。参见 :doc:`../storage/index`。不要再按旧偏移写入模型。
 
-使用 ESP-SR 2.6.0 在仓库外准备模型镜像。将 ``ESP_SR_DIR`` 设为该组件目录、``ESP_VISION_WORK_DIR`` 设为可写工作目录，执行 ``python tools/audio/pack_sr_models.py "$ESP_SR_DIR" "$ESP_VISION_WORK_DIR/srmodels.bin"``。合成镜像使用 ``$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat``，大小必须为 2,938,039 字节，SHA-256 必须为 ``e4aaadc1566b984e3ffc47f654ff52ed3fb8f5af420ffb187bd8a8741706d382``；识别模型由打包工具校验。确认已安装正确布局后，使用 ESP-IDF ``esptool write-flash`` 命令将两个镜像写入各自偏移并校验；不要写入旧布局。
-
-确认设备分区表与上述布局一致后，在已加载 ESP-IDF 环境中，将 ``PORT`` 设为开发板的 ROM 下载串口并执行：
+将 ``ESP_SR_DIR`` 指向 ESP-SR 2.6.0 组件，``PORT`` 指向 USB OTG 串口。按需执行以下命令。识别使用 ``srmodels.bin``，合成使用 ``esp_tts_voice_data_xiaole.dat``。带语音应答的识别需要两者。打包工具要求输出文件尚不存在。
 
 .. code-block:: sh
 
-   python -m esptool --chip esp32s31 -p "$PORT" -b 460800 --no-stub write-flash 0xa5c000 "$ESP_VISION_WORK_DIR/srmodels.bin" 0xd32000 "$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat"
+   esp-vision-device files mkdir /flash/models --recursive --port "$PORT"
+   python tools/audio/pack_sr_models.py "$ESP_SR_DIR" "$ESP_VISION_WORK_DIR/srmodels.bin"
+   esp-vision-device files write /flash/models/srmodels.bin --file "$ESP_VISION_WORK_DIR/srmodels.bin" --port "$PORT"
+   esp-vision-device files write /flash/models/esp_tts_voice_data_xiaole.dat --file "$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat" --port "$PORT"
 
-该命令会校验写入结果，但不会安装或检查分区表。固件构建和 ``flash`` 不会自动写入这两个模型。
-
-离线中文语音合成时调用一次 ``audio.tts.model_init()``，之后使用 ``audio.tts.generate(text)`` 在后台合成语音。合成期间独占音频设备。语音数据从 Flash 映射并保持到软复位；识别模型及其工作区使用 PSRAM。
+初始化时从文件加载到 PSRAM 并校验长度和 SHA-256。文件缺失或无效时抛出 ``OSError``，内存不足时抛出 ``MemoryError``。识别数据占 2,972,489 字节，另需工作区，调用 ``audio.sr.deinit()`` 可释放。离线中文合成调用 ``audio.tts.model_init()`` 后使用 ``audio.tts.generate(text)`` 在后台合成，期间独占音频设备。合成数据占 2,938,039 字节，软复位或初始化识别时释放。若配置唤醒应答，初始化时先合成一次，识别期间只保留应答音频。识别结束后再次合成会重新加载文件。替换已缓存的语音文件后请软复位。
 
 离线唤醒和中文命令词识别通过 ``audio.sr.init(wakeup_word=None, timeout=6000)`` 启动，唤醒词为“Hi ESP”；可选的中文 ``wakeup_word`` 是唤醒后的应答语句，需要安装上述语音数据。使用 ``sr.add(id, text)`` 添加拼音命令词，并通过 ``sr.update()`` 生效；``sr.get_latest_id()`` 返回并清除最近的命令编号，``sr.set_callback(id, callback)`` 注册回调。``sr.trigger_wakeup()`` 可跳过唤醒词直接进入监听，``sr.deinit()`` 释放麦克风。识别期间占用音频设备；启用语音应答时保持麦克风和扬声器通道打开，应答结束后开始检测命令词。
 
@@ -153,6 +152,12 @@ Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保
 * ``tft_scroll.py``：滚动帧缓冲内容。
 * ``tft_backlight.py``：原生显示屏尺寸、清屏、图像输出和背光控制。
 * ``tft_manual.py``：显式创建和释放 ``TFT_displayer``。
+
+``mpython.numberMap(x, a, b, c, d)`` 将区间 [a, b] 线性映射到 [c, d]，允许外推和反向区间，a 等于 b 时抛出 ``ZeroDivisionError``。``mpython.i2c.scan()`` 与 ``mpython.i2c().scan()`` 均访问板载 I²C0。需要原生总线对象时使用后者的 ``i2c()``。
+
+``servo.Servo(0)`` 使用接口编号 P0，可用 P0–P4 和 P6。默认 50 Hz，首次调用 ``write_angle(90)`` 才输出位置脉冲。角度默认限于 0–180°，对应 750–2250 µs，请按舵机规格设置 ``min_us`` 和 ``max_us``。使用后调用 ``deinit()``。
+
+``hcsr04.HCSR04(42, 43)`` 使用原始 GPIO 编号，分别连接触发和回波，可选 GPIO42–47，两个引脚须不同。回波输入须兼容 3.3 V。每次调用 ``distance_mm()`` 或 ``distance_cm()`` 都会重新测量，超时（默认 30000 µs）抛出 ``OSError``。舵机和测距示例共用 P0，请分开使用。
 
 导入模块时，``button_a`` 将 BOOT 键的 GPIO61 配置为上拉输入，低电平表示按下。``Button(pin_num, reverse=False)`` 可用于其他 GPIO；``reverse=True`` 时高电平表示按下。``is_pressed()`` 读取当前按下状态，``value()`` 读取原始电平，``status()`` 在原始电平为低时返回 1。``was_pressed()`` 返回并清除按下标志，``get_presses()`` 返回并清除按下次数（最多累计 100 次）。按下和释放经过 10 毫秒消抖后，分别调度 ``event_pressed`` 和 ``event_released`` 回调，参数是底层 ``machine.Pin``；事件受 MicroPython 调度队列容量限制。``irq()`` 转发到底层引脚，设置新的处理函数会替换内部处理函数，使按键事件和计数停止更新。
 
@@ -211,3 +216,8 @@ WebREPL 与 EV-MUX 网络控制
 当前 ESP-VISION EV-MUX 运行态不支持传统 MicroPython WebREPL，ESP-IDF v5.5.6 构建也不例外。部分构建启用了 WebSocket 与内部 ``_webrepl`` 组件。ESP32_P4X_EYE 等部分板型未包含上游 ``webrepl`` Python 服务，ESP32_S3_EYE 的 manifest 则包含该服务；服务是否存在以及这些编译选项均不代表与 EV-MUX 的终端或文件传输兼容。
 
 EV-MUX 的 Python 输入、输出与文件操作受唯一 owner 的连接、租约和 VM 代次校验约束。传统 WebREPL 的 ``dupterm`` 服务未实现此会话约定，因此不支持通过补装 Python 包或转发裸终端字节来绕过它。网络控制请使用 :doc:`../device-core/api` 的 TCP 传输。保留的 ``example/07-Network/00-WebREPL/webrepl.py`` 入口会在改变 Wi-Fi 或打开监听端口前退出，并说明这一限制。
+
+.. toctree::
+   :maxdepth: 1
+
+   labplus

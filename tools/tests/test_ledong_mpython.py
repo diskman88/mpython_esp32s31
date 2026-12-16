@@ -96,6 +96,24 @@ class BoardFacadeTests(unittest.TestCase):
             self.assertEqual(board.battery.voltage(), 3921)
             self.assertEqual(calls.count(('init',)), 2)
 
+    def test_sensor_startup_waits_once_per_open(self):
+        board = load_facade()
+        calls = []
+        def driver(name):
+            return types.SimpleNamespace(init=lambda: calls.append((name, 'init')),
+                                         read=lambda: calls.append((name, 'read')),
+                                         deinit=lambda: calls.append((name, 'deinit')))
+        with patch.dict(sys.modules, imu=driver('imu'), barometer=driver('pressure')), \
+                patch.object(time, 'sleep', lambda seconds: calls.append(('wait', seconds))):
+            for sensor, name, delay in [(board.imu, 'imu', 0.05), (board.barometer, 'pressure', 0.26)]:
+                calls.clear()
+                for _ in range(2):
+                    sensor.read()
+                    sensor.read()
+                    sensor.deinit()
+                self.assertEqual(calls, [(name, 'init'), ('wait', delay), (name, 'read'),
+                                         (name, 'read'), (name, 'deinit')] * 2)
+
     def test_reference_sensors_share_managed_i2c_and_drivers(self):
         calls = []
         bus = object()
@@ -449,6 +467,72 @@ class BoardFacadeTests(unittest.TestCase):
                 board.rfid.wallet_recharge(b'1234', 4, b'123456', 5, True)
             self.assertEqual(calls, [(b'1234', 4, b'123456', 5, True)])
             board.deinit()
+
+    def test_extension_compatibility(self):
+        board = load_facade()
+        self.assertEqual(board.numberMap(12, 10, 0, 0, 100), -20)
+        with self.assertRaises(ZeroDivisionError):
+            board.numberMap(1, 0, 0, 1, 2)
+
+        class Pin(FakePin):
+            def __init__(self, *args, value=0):
+                super().__init__(*args)
+                self.level = value
+
+        class PWM:
+            def __init__(self, pin, **kw):
+                self.closed = False
+
+            def freq(self, value):
+                self.frequency = value
+
+            def duty_ns(self, value):
+                self.pulse = value
+
+            def deinit(self):
+                self.closed = True
+
+        bus = types.SimpleNamespace(scan=lambda: [0x55])
+        pulses = iter([582, 582, -1, -2])
+        machine = types.SimpleNamespace(Pin=Pin, PWM=PWM, I2C=lambda n: bus,
+                                        time_pulse_us=lambda *args: next(pulses))
+        modules = {'mpython': board, 'machine': machine, 'time': types.SimpleNamespace(sleep_us=lambda n: None)}
+        with patch.dict(sys.modules, modules):
+            self.assertIs(board.i2c(), bus)
+            self.assertEqual(board.i2c.scan(), [0x55])
+
+            def extension(name):
+                path = ROOT / 'boards/LABPLUS_LEDONG_MAX_S31' / (name + '.py')
+                spec = importlib.util.spec_from_file_location(name, path)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                return module
+
+            servo = extension('servo').Servo
+            with self.assertRaises(ValueError):
+                servo(5)
+            motor = servo(0)
+            pwm = motor.pwm
+            self.assertEqual(motor.pin_id, 42)
+            self.assertEqual(pwm.frequency, 50)
+            for angle, pulse in [(-1, 750000), (90, 1500000), (181, 2250000)]:
+                motor.write_angle(angle)
+                self.assertEqual(pwm.pulse, pulse)
+            motor.deinit()
+            self.assertTrue(pwm.closed)
+            with self.assertRaises(ValueError):
+                motor.write_angle(10)
+            sensor = extension('hcsr04').HCSR04
+            for pair in [(42, 42), (24, 43), (61, 44)]:
+                with self.assertRaises(ValueError):
+                    sensor(*pair)
+            sonar = sensor(42, 43)
+            self.assertAlmostEqual(sonar.distance_cm(), 10)
+            self.assertEqual(sonar.distance_mm(), 100)
+            for _ in range(2):
+                with self.assertRaises(OSError):
+                    sonar.distance_cm()
+                self.assertEqual(sonar.trigger.value(), 0)
 
     def test_shared_i2c_and_pin_configuration(self):
         calls = []

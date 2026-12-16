@@ -60,6 +60,18 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
      - 运动和磁力接口适配自参考项目的 mPython 板级模块；光照接口适配现有 ESP-VISION 驱动
      - MIT；源码中保留上游署名和许可声明
+   * - Ledong Max S31 扩展接口
+     - ``boards/LABPLUS_LEDONG_MAX_S31/{mpython,servo,hcsr04}.py``
+     - 独立实现。接口参照 labplus-cn/labplus_mpython_esp32s3 的 a88e7ad0 版本，``port/boards/labplus_Ledong_v2/modules/{mpython,servo}.py`` 标注 MIT，``port/modules/hcsr04.py`` 标注 Apache-2.0。
+     - 本仓库实现采用 Apache-2.0
+   * - Ledong Max S31 教育扩展
+     - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
+     - 教育接口、外设、串口、网络和图形。参考接口与声明见 :doc:`/target-support/labplus`。
+     - 独立实现为 Apache-2.0。``adafruit_miniqr.py`` 改编自 Labplus a88e7ad0 的同名模块，保留 Kazuhiko Arase、Sam Curren 和 Adafruit 的署名及 MIT 许可。
+   * - micropython-lib 扩展依赖
+     - ``lib/micropython/lib/micropython-lib/``
+     - dht、onewire、ds18x20、neopixel、umqtt.simple、umqtt.robust 及其依赖
+     - MIT，保留上游许可和文件声明。
    * - MicroPython 执行与线程适配
      - ``overlay/micropython/shared/runtime/pyexec.c``、``overlay/micropython/ports/esp32/mpthreadport.c``
      - 基于固定上游文件捕获和继承会话来源，保留原版权和许可证头

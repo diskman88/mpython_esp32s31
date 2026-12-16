@@ -206,3 +206,21 @@ For the 2026.11.14 candidate, retain the final commit/pipeline, board, interface
 For coordinated npm releases, CLI packaging on protected master requires successful Core publication or confirmed availability of that version. It resolves the published archive and SHA-512 integrity before ``npm ci``, builds and tests the CLI, then publishes that exact checked tarball with the resolved lock. MR checks may use the matching source Core tarball while publication is pending. Plugin release packaging requires the published CLI to bundle the Core version recorded in the Plugin manifest; it does not fall back to an older CLI or Core. Core 0.8.1 must therefore be available before CLI 0.2.1, and both must be available before packaging Plugin 0.2.0. Firmware qualification, npm publication and online Knowledge availability are separate acceptance milestones; a firmware tag alone does not prove that its Knowledge is online.
 
 Core 0.8.1, CLI 0.2.1, Plugin 0.2.0 and Knowledge MCP 0.2.0 are already published to npm. Knowledge MCP 0.2.0 is independent of Core/CLI pins. Its initial retained catalog covers 2026.10.21, 2026.10.23 and 2026.11.06; it does not yet cover the 2026.11.14 firmware candidate. Publish the new firmware snapshot after the tag qualifies and its binaries ship, then import it through a separate reviewed Knowledge release. The Plugin 0.2.0 publication gate waits for any concurrent Knowledge deployment and verifies the live versioned endpoint before writing to npm.
+
+LABPLUS_LEDONG_MAX_S31 station checks
+-------------------------------------
+
+Use Node.js 22 or later from the repository root. Install Device Core dependencies and set ``DEVICE_PORT`` to the USB-OTG serial port. Release other serial clients and keep the board stationary. Execution interrupts the current Python script. Firmware must report ``LABPLUS_LEDONG_MAX_S31``. Rediscover devices and update name filters after upgrading.
+
+.. code-block:: powershell
+
+   npm --prefix host/device-core install --ignore-scripts --no-audit --no-fund --package-lock=false
+   node tools/ledong-factory/run.mjs --serial $env:DEVICE_PORT --station
+
+Omit ``--station`` for automatic screening only. Device Core checks identity, Python and temporary Flash file write, readback and removal. Probes sample heap memory, scan I²C and check stationary IMU, pressure, magnetic field, light, battery readout and RFID initialization. Pin the firmware with ``--firmware VERSION``. The tool never formats storage.
+
+Enter ``y`` at interactive prompts. Provide a visible Wi-Fi AP and test card. Check button operation, light change, five LCD colors, five touch targets, camera preview, microphone levels and speaker sound. Wi-Fi only scans and camera preview stays on the board. Heap samples, stationary sensor ranges and battery readout screen basic functions only. They do not qualify full capacity, accuracy or battery performance.
+
+Wire the unpowered fixture with other IO peripherals disconnected. Connect P0 to P1, P2 to P3 and P4 to P6 through one 1 kΩ resistor per pair. Both directions and levels are checked for continuity and cross-connections on digital IO only. Secure unloaded motors and keep power disconnect accessible. After separate confirmations M1 and M2 each run at +40 and −40 for 600 ms with an 800 ms stop after each direction. Confirm direction and stopping visually. Cut power immediately if a motor fails to stop after a communication error.
+
+Each run writes JSON to ``--out``, defaulting to ``factory`` under ``ESP_VISION_WORK_DIR`` or ``esp-vision/factory`` under the system temporary directory. Exit codes are 0 for complete success, 1 for failure and 2 for incomplete coverage. Skipped checks prevent acceptance.

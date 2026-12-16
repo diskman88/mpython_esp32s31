@@ -98,23 +98,22 @@ The unified recording example is ``example/06-Peripherals/09-Audio/record.py``; 
 
 Call ``audio.player_init()`` before ``audio.play(source)``. GMF plays local paths, file URIs and HTTP(S) URLs in the background. PCM WAV, MP3 decoding and Ogg/Opus are supported; use either ``.ogg`` or ``.opus`` for Ogg/Opus sources, including URLs with a query or fragment. Use ``pause()``, ``resume()``, ``stop()`` and ``player_status()`` to control playback. HTTPS requires a valid server certificate and a correctly set device clock. Playback owns the audio device until it finishes. Local playback holds the storage I/O barrier, so finish playback before handing storage to a host writer. See ``example/06-Peripherals/09-Audio/play.py`` for local playback and ``network_play.py`` in the same directory for Wi-Fi connection and network playback.
 
-Offline speech models use dedicated raw Flash partitions rather than files in ``/flash``. The Ledong Max S31 16 MiB layout has an 8 MiB application at ``0x10000``, a ``0x24c000``-byte FAT partition at ``0x810000``, a ``0x2d6000``-byte recognition partition at ``0xa5c000`` and a ``0x2ce000``-byte synthesis partition at ``0xd32000``. Model partition sizes are rounded up to the 4 KiB erase boundary. Each model is checked against its pinned SHA-256 before use. An application-only flash neither installs this layout nor writes the models.
+Ledong Max S31 uses a 16 MiB Flash with the application at ``0x10000`` (size ``0x87D000``) and FAT at ``0x88D000`` (size ``0x773000``). Speech and vision models share the filesystem. Firmware installation does not install models.
 
 .. warning::
 
-   This layout shrinks the previous FAT partition and the model partitions overlap its former contents. Back up any files to preserve before migration. Replacing the partition table or writing the models can destroy the old filesystem; an app-only flash is not a layout migration. Install the matching bootloader, partition table and application, initialize the new FAT filesystem only with explicit authorization, and program both models before testing speech. Follow :doc:`../storage/index` for storage recovery and writer ownership.
+   The FAT start address has changed. Back up files before using a matching full ``flash`` to install the bootloader, partition table and application. An application-only flash cannot migrate the layout. Initialization destroys data and requires consent. See :doc:`../storage/index`. Never write models at the old raw offsets.
 
-Use ESP-SR 2.6.0 to prepare the model images outside the checkout. Set ``ESP_SR_DIR`` to that component directory and ``ESP_VISION_WORK_DIR`` to a writable workspace, then run ``python tools/audio/pack_sr_models.py "$ESP_SR_DIR" "$ESP_VISION_WORK_DIR/srmodels.bin"``. Use ``$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat`` as the synthesis image; its size must be 2,938,039 bytes and its SHA-256 must be ``e4aaadc1566b984e3ffc47f654ff52ed3fb8f5af420ffb187bd8a8741706d382``. The packer verifies the recognition model. With the correct layout already installed, program the images to their respective offsets using an ESP-IDF ``esptool write-flash`` command and verify the write; do not write them into an old layout.
-
-After confirming the installed partition table matches this layout, use the board's ROM download serial port in ``PORT`` with an ESP-IDF environment active:
+Set ``ESP_SR_DIR`` to the ESP-SR 2.6.0 component and ``PORT`` to the USB OTG serial port. Run only the commands needed for your models. Recognition uses ``srmodels.bin``. Synthesis uses ``esp_tts_voice_data_xiaole.dat``. A spoken wake response needs both. The packer requires a new output file.
 
 .. code-block:: sh
 
-   python -m esptool --chip esp32s31 -p "$PORT" -b 460800 --no-stub write-flash 0xa5c000 "$ESP_VISION_WORK_DIR/srmodels.bin" 0xd32000 "$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat"
+   esp-vision-device files mkdir /flash/models --recursive --port "$PORT"
+   python tools/audio/pack_sr_models.py "$ESP_SR_DIR" "$ESP_VISION_WORK_DIR/srmodels.bin"
+   esp-vision-device files write /flash/models/srmodels.bin --file "$ESP_VISION_WORK_DIR/srmodels.bin" --port "$PORT"
+   esp-vision-device files write /flash/models/esp_tts_voice_data_xiaole.dat --file "$ESP_SR_DIR/esp-tts/esp_tts_chinese/esp_tts_voice_data_xiaole.dat" --port "$PORT"
 
-The command verifies the write; it does not install or validate the partition table. Firmware build and ``flash`` do not automatically program either model.
-
-For offline Chinese speech synthesis, call ``audio.tts.model_init()`` once and ``audio.tts.generate(text)`` to start speech in the background. Synthesis holds the audio device until it completes. Voice data is mapped from Flash and remains mapped until soft reset; recognition models and their workspace use PSRAM.
+Initialization loads the file into PSRAM and verifies its size and SHA-256. Missing or invalid files raise ``OSError``. Insufficient memory raises ``MemoryError``. Recognition uses 2,972,489 bytes plus workspace until ``audio.sr.deinit()``. For offline Chinese synthesis call ``audio.tts.model_init()`` then ``audio.tts.generate(text)``. Background synthesis holds the audio device until completion. Voice data occupies 2,938,039 bytes until soft reset or recognition initialization. With a spoken wake response, initialization synthesizes it once and retains only the response PCM during recognition. Starting synthesis after recognition reloads the voice file. Soft reset after replacing a cached voice file.
 
 For offline wake-word and Chinese command recognition, ``audio.sr.init(wakeup_word=None, timeout=6000)`` starts recognition using the "Hi ESP" wake word. An optional Chinese ``wakeup_word`` is spoken as the wake-up response and requires the voice data above. Add pinyin commands with ``sr.add(id, text)`` and activate them with ``sr.update()``; ``sr.get_latest_id()`` returns and clears the latest ID, and ``sr.set_callback(id, callback)`` registers a callback. ``sr.trigger_wakeup()`` starts listening without a wake word, and ``sr.deinit()`` releases the microphone. Recognition holds the audio device. With a spoken response, it keeps the microphone and speaker channels open and starts command detection after the response.
 
@@ -153,6 +152,12 @@ The standalone examples under ``example/06-Peripherals/01-Display/`` cover the d
 * ``tft_scroll.py``: scrolling the framebuffer.
 * ``tft_backlight.py``: native display dimensions, clearing, image output and backlight control.
 * ``tft_manual.py``: explicitly creating and releasing a ``TFT_displayer``.
+
+``mpython.numberMap(x, a, b, c, d)`` maps [a, b] linearly to [c, d], including extrapolation and reversed intervals. Equal input endpoints raise ``ZeroDivisionError``. Both ``mpython.i2c.scan()`` and ``mpython.i2c().scan()`` use board I²C0. Pass ``i2c()`` to code requiring a native bus object.
+
+``servo.Servo(0)`` uses connector P0. P0–P4 and P6 are available. The default is 50 Hz. Call ``write_angle(90)`` to start position pulses. The default angle is clamped to 0–180° for 750–2250 µs pulses. Set ``min_us`` and ``max_us`` for your servo and call ``deinit()`` when finished.
+
+``hcsr04.HCSR04(42, 43)`` takes distinct raw trigger and echo GPIOs from GPIO42–47. Use a 3.3 V compatible echo signal. Each call to ``distance_mm()`` or ``distance_cm()`` takes a new measurement and raises ``OSError`` on timeout (default 30000 µs). Run this example separately from the servo example because both use P0.
 
 On import, ``button_a`` configures the BOOT button on GPIO61 as a pull-up input, with a low level indicating a press. ``Button(pin_num, reverse=False)`` supports other GPIOs; ``reverse=True`` makes a high level indicate a press. ``is_pressed()`` reads the current pressed state, ``value()`` reads the raw level, and ``status()`` returns 1 when the raw level is low. ``was_pressed()`` returns and clears the press flag; ``get_presses()`` returns and clears the press count, which is capped at 100. After 10 ms debouncing, presses and releases schedule the respective ``event_pressed`` and ``event_released`` callbacks with the underlying ``machine.Pin`` as their argument; events are subject to the MicroPython scheduler queue capacity. ``irq()`` forwards to the underlying pin; setting a new handler replaces the internal handler and stops button events and counts from updating.
 
@@ -211,3 +216,8 @@ WebREPL and EV-MUX Network Control
 Traditional MicroPython WebREPL is not supported by the current ESP-VISION EV-MUX runtime, including ESP-IDF v5.5.6 builds. Some builds enable WebSocket and the internal ``_webrepl`` component. The upstream ``webrepl`` Python service is absent from some board profiles, including ESP32_P4X_EYE; ESP32_S3_EYE includes it in its manifest. Neither its presence nor the compile flags establish terminal or file-transfer compatibility with EV-MUX.
 
 EV-MUX routes Python input, output and files through one authorized owner, with link, lease and VM-epoch checks. A traditional WebREPL ``dupterm`` service does not implement this ownership contract. Adding its Python package or mirroring raw terminal bytes is not a supported workaround. Use :doc:`../device-core/api` with a TCP transport for network control. The retained ``example/07-Network/00-WebREPL/webrepl.py`` entry exits with this explanation before changing Wi-Fi or opening a listener.
+
+.. toctree::
+   :maxdepth: 1
+
+   labplus

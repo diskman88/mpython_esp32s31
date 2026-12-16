@@ -19,9 +19,15 @@ class _IMU:
         import imu
         imu.init(*args)
         self._driver = imu
+        self._settling = True
 
     def read(self):
         self.init()
+        if self._settling:
+            # Allow the QMI8658 to produce a sample after startup/range setup.
+            import time
+            time.sleep(0.05)
+            self._settling = False
         return self._driver.read()
 
     def configure(self, gyro, is_range, value):
@@ -66,6 +72,10 @@ class _Barometer:
         import barometer
         barometer.init(*args)
         self._driver = barometer
+        # SPL06 starts continuous conversions at 4 Hz. Before the first
+        # conversion the compensated result can look like a valid pressure.
+        import time
+        time.sleep(0.26)
 
     def read(self):
         self.init()
@@ -310,10 +320,21 @@ def uuid():
     return binascii.hexlify(machine.unique_id()).decode().upper()
 
 
-def i2c():
-    """Return the board-managed I2C0 interface shared with onboard devices."""
-    from machine import I2C
-    return I2C(0)
+def numberMap(inputNum, bMin, bMax, cMin, cMax):
+    """Linear mapping, including extrapolation and reversed intervals."""
+    return cMin + (inputNum - bMin) * (cMax - cMin) / (bMax - bMin)
+
+
+class _BoardI2C:
+    def __call__(self):
+        from machine import I2C
+        return I2C(0)
+
+    def __getattr__(self, name):
+        return getattr(self(), name)
+
+
+i2c = _BoardI2C()
 
 
 from ledong_sensors import MOTION, Magnetic, LTR_308ALS

@@ -8,7 +8,7 @@
 #define ESP_VISION_BOARD_CONFIG_H
 
 #define ESP_VISION_BOARD_ARCH                  "ESP32S31"
-#define ESP_VISION_BOARD_TYPE                  "ESP32_S31_LEDONG_MAX"
+#define ESP_VISION_BOARD_TYPE                  "LABPLUS_LEDONG_MAX_S31"
 #define ESP_VISION_PORT_ESP32                       (1)
 
 #define ESP_VISION_IMLIB_PROFILER_ENABLE            (0)

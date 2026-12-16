@@ -43,11 +43,11 @@ class FilesystemImageTests(unittest.TestCase):
             root = Path(tmp)
             (root / 'partition_table').mkdir()
             (root / 'partition_table' / 'partition-table.bin').write_bytes(
-                struct.pack('<HBBII16sI', 0x50AA, 1, 0x81, 0x810000, 0x7F0000, b'ffat', 0))
+                struct.pack('<HBBII16sI', 0x50AA, 1, 0x81, 0x88D000, 0x773000, b'ffat', 0))
             (root / 'CMakeCache.txt').write_text('MICROPY_BOARD:UNINITIALIZED=LABPLUS_LEDONG_MAX_S31\n')
             (root / 'sdkconfig').write_text('CONFIG_FATFS_SECTOR_512=y\nCONFIG_FATFS_LFN_HEAP=y\n')
             image = root / 'ffat.bin'
-            self.assertEqual(build_image('LABPLUS_LEDONG_MAX_S31', root, image), (0x810000, 0x7F0000))
+            self.assertEqual(build_image('LABPLUS_LEDONG_MAX_S31', root, image), (0x88D000, 0x773000))
             subprocess.run(['fsck.fat', '-n', str(image)], check=True, capture_output=True)
             for name, expected in (('hello.py', b'ESP-VISION'), ('uuid.py', b'from mpython import uuid')):
                 content = subprocess.check_output(['mtype', '-i', str(image), '::/examples/' + name])

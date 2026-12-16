@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
+# Copy esp_tts_voice_data_xiaole.dat to /flash/models/ first.
 import audio
 from audio import tts
 

@@ -1,9 +1,0 @@
-# Optional Ledong Max layout with a larger FAT volume for vision models.
-# TTS is unavailable; srmodel must be provisioned separately at its new offset.
-# Changing layouts requires migration of the existing FAT volume and models.
-# Name,   Type, SubType, Offset,   Size, Flags
-nvs,      data, nvs,     0x9000,   0x6000,
-phy_init, data, phy,     0xf000,   0x1000,
-factory,  app,  factory, 0x10000,  0x800000,
-ffat,     data, fat,     0x820000, 0x50A000,
-srmodel,  data, 0x40,    0xD2A000, 0x2D6000,

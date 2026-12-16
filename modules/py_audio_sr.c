@@ -16,11 +16,10 @@
 #include "esp_mn_speech_commands.h"
 #include "esp_wn_models.h"
 #include "model_path.h"
-#include "psa/crypto.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
 #include "audio.h"
-#include "speech_model.h"
+#include "py_audio_model.h"
 
 #define SR_MODEL_SIZE 2972489
 static const uint8_t sr_model_sha256[32] = {
@@ -44,12 +43,14 @@ static srmodel_list_t *s_models;
 static uint8_t *s_model_data;
 static int s_timeout;
 static bool s_pending_clear;
-static char *s_prompt;
+static int16_t *s_prompt;
+static size_t s_prompt_samples;
 bool esp_vision_audio_tts_busy(void);
 bool esp_vision_xiaozhi_audio_busy(void);
 void esp_vision_audio_tts_ensure(void);
-esp_err_t esp_vision_audio_tts_start_duplex(const char *text);
-void esp_vision_audio_tts_stop(void);
+esp_err_t esp_vision_audio_render_prompt(const char *text, int16_t **pcm, size_t *samples);
+void esp_vision_audio_tts_reset(void);
+int esp_vision_audio_output_volume(void);
 void esp_vision_audio_reap_completed(void);
 void esp_vision_audio_sr_reset(void);
 
@@ -205,15 +206,23 @@ static void sr_worker(void *arg)
             }
         }
         if (prompt_pending && !s_stop) {
-            if (esp_vision_audio_tts_start_duplex(s_prompt) != ESP_OK) {
+            esp_err_t playback = esp_vision_audio_volume(esp_vision_audio_output_volume());
+            for (size_t pos = 0; pos < s_prompt_samples && !s_stop && playback == ESP_OK;) {
+                size_t frames = s_prompt_samples - pos;
+                if (frames > 320) {
+                    frames = 320;
+                }
+                for (size_t j = 0; j < frames; ++j) {
+                    stereo[2 * j] = stereo[2 * j + 1] = s_prompt[pos + j];
+                }
+                playback = esp_vision_audio_transfer(stereo, frames * 4, false);
+                pos += frames;
+            }
+            if (playback != ESP_OK) {
                 ESP_LOGE("audio_sr", "wake-up response failed");
                 break;
             }
-            while (esp_vision_audio_tts_busy() && !s_stop) {
-                vTaskDelay(pdMS_TO_TICKS(10));
-            }
             if (s_stop) {
-                esp_vision_audio_tts_stop();
                 break;
             }
             if (esp_vision_audio_restart_capture() != ESP_OK) {
@@ -276,9 +285,7 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
         timeout = mp_obj_get_int(args[ARG_wakeup_word].u_obj);
     } else if (args[ARG_wakeup_word].u_obj != mp_const_none) {
         prompt = mp_obj_str_get_str(args[ARG_wakeup_word].u_obj);
-        if (prompt[0]) {
-            esp_vision_audio_tts_ensure();
-        } else {
+        if (!prompt[0]) {
             prompt = NULL;
         }
     }
@@ -289,41 +296,44 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
         mp_raise_OSError(MP_EBUSY);
     }
     esp_vision_audio_reap_completed();
-    uint8_t *data = NULL;
-    esp_err_t load_result = esp_vision_speech_model_load("srmodel", SR_MODEL_SIZE, sr_model_sha256, &data);
-    if (load_result == ESP_ERR_NO_MEM) {
-        mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition models"));
+    if (prompt) {
+        esp_vision_audio_tts_ensure();
+        esp_err_t render = esp_vision_audio_render_prompt(prompt, &s_prompt, &s_prompt_samples);
+        esp_vision_audio_tts_reset();
+        if (render != ESP_OK) {
+            if (render == ESP_ERR_NO_MEM) {
+                mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("wake-up response"));
+            }
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("wake-up response synthesis failed"));
+        }
+    } else {
+        esp_vision_audio_tts_reset();
     }
-    if (load_result != ESP_OK) {
-        mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("speech model partition: %s"), esp_err_to_name(load_result));
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        s_model_data = audio_model_load("/flash/models/srmodels.bin", SR_MODEL_SIZE, sr_model_sha256);
+        nlr_pop();
+    } else {
+        sr_release_models();
+        nlr_jump(nlr.ret_val);
     }
     /* ESP-SR's prebuilt model initializer does not check every allocation.
      * Keep room for its model workspace and runtime buffers before calling it. */
     if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) < 4 * 1024 * 1024) {
-        free(data);
+        sr_release_models();
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition workspace"));
     }
     s_lock = xSemaphoreCreateMutex();
     if (!s_lock) {
-        free(data);
+        sr_release_models();
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition lock"));
     }
     esp_err_t result = prompt ? esp_vision_audio_init_duplex() : esp_vision_audio_init(true);
     if (result != ESP_OK) {
         vSemaphoreDelete(s_lock);
         s_lock = NULL;
-        free(data);
+        sr_release_models();
         mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("audio error: %s"), esp_err_to_name(result));
-    }
-    s_model_data = data;
-    s_prompt = prompt ? strdup(prompt) : NULL;
-    if (prompt && !s_prompt) {
-        esp_vision_audio_deinit();
-        free(s_model_data);
-        s_model_data = NULL;
-        vSemaphoreDelete(s_lock);
-        s_lock = NULL;
-        mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("wake-up response"));
     }
     s_timeout = timeout;
     s_stop = false;
@@ -344,10 +354,7 @@ static mp_obj_t sr_init(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_ar
         s_running = false;
         s_task_done = true;
         esp_vision_audio_deinit();
-        free(s_model_data);
-        s_model_data = NULL;
-        free(s_prompt);
-        s_prompt = NULL;
+        sr_release_models();
         vSemaphoreDelete(s_lock);
         s_lock = NULL;
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("speech recognition task"));

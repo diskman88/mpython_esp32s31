@@ -60,6 +60,18 @@ The following table lists the direct dependencies most relevant to redistributio
      - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
      - Motion and magnetic interfaces adapted from the reference mPython board module; light interface adapted from the existing ESP-VISION driver
      - MIT; upstream attribution and permission notice retained in the source
+   * - Ledong Max S31 extension interfaces
+     - ``boards/LABPLUS_LEDONG_MAX_S31/{mpython,servo,hcsr04}.py``
+     - Independent implementations referencing APIs in labplus-cn/labplus_mpython_esp32s3 at a88e7ad0. Upstream ``port/boards/labplus_Ledong_v2/modules/{mpython,servo}.py`` declare MIT and ``port/modules/hcsr04.py`` declares Apache-2.0.
+     - Apache-2.0 for the local implementations
+   * - Ledong Max S31 classroom extensions
+     - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
+     - Education, peripherals, UART, networking and graphics. See :doc:`/target-support/labplus` for reference interfaces and notices.
+     - Apache-2.0 for independent implementations. Adapted ``adafruit_miniqr.py`` from Labplus a88e7ad0 retains the MIT license and credits to Kazuhiko Arase, Sam Curren and Adafruit.
+   * - micropython-lib extension dependencies
+     - ``lib/micropython/lib/micropython-lib/``
+     - dht, onewire, ds18x20, neopixel, umqtt.simple, umqtt.robust and dependencies
+     - MIT with upstream license and file notices retained.
    * - MicroPython execution and thread adaptations
      - ``overlay/micropython/shared/runtime/pyexec.c``, ``overlay/micropython/ports/esp32/mpthreadport.c``
      - Session origin capture and inheritance based on the pinned upstream files; original copyright and license headers retained

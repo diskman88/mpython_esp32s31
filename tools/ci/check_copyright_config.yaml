@@ -51,6 +51,14 @@ ledong_reference_sensors:
     - MIT
   license_for_new_files: MIT
 
+# Keep the QR encoder's upstream MIT license and attribution.
+ledong_miniqr:
+  include:
+    - 'boards/LABPLUS_LEDONG_MAX_S31/extensions/adafruit_miniqr.py'
+  allowed_licenses:
+    - MIT
+  license_for_new_files: MIT
+
 # The Ledong ST7102 panel profile retains its existing dual-license notice.
 ledong_panel_profile:
   include:

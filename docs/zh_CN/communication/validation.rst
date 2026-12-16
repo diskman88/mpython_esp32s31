@@ -206,3 +206,21 @@ Python 驱动的 ``--junit PATH`` 为各项 SDK 检查、烧录与校验阶段�
 协调发布 npm 包时，受保护 master 上的 CLI 打包必须等待 Core 发布成功或确认该版本已存在；取得已发布制品地址与 SHA-512 后，再执行 ``npm ci``、构建及测试，并使用解析后的锁文件发布同一份已验证 CLI 制品。等待发布期间，MR 检查可以使用版本匹配的 Core 源码包。Plugin 的发布打包要求已发布 CLI 实际内置的 Core 版本与 Plugin 清单记录一致，不会回退到旧版 CLI 或 Core。因此，Core 0.8.1 必须先于 CLI 0.2.1 可用，两者均可用后才能打包 Plugin 0.2.0。固件资格检查、npm 发布与在线 Knowledge 可用性是独立的验收节点；仅创建固件标签不能证明对应 Knowledge 已上线。
 
 Core 0.8.1、CLI 0.2.1、Plugin 0.2.0 和 Knowledge MCP 0.2.0 均已发布到 npm。Knowledge MCP 0.2.0 不绑定 Core/CLI。初始保留目录覆盖 2026.10.21、2026.10.23 和 2026.11.06，尚不覆盖 2026.11.14 固件候选版。应在标签通过资格检查且固件发布后归档新快照，再通过独立评审的 Knowledge 发布导入。Plugin 0.2.0 的发布门禁会等待同流水线的 Knowledge 部署成功，并在写入 npm 前校验线上版本化接口。
+
+LABPLUS_LEDONG_MAX_S31 产测
+---------------------------
+
+从仓库根目录使用 Node.js 22 或以上版本。安装 Device Core 依赖后，设置环境变量 ``DEVICE_PORT`` 为 USB-OTG 串口。请关闭其他串口客户端，保持板子静止。程序会中断当前 Python 脚本。固件必须上报 ``LABPLUS_LEDONG_MAX_S31``。升级后需要重新发现设备，更新按名称匹配的规则。
+
+.. code-block:: powershell
+
+   npm --prefix host/device-core install --ignore-scripts --no-audit --no-fund --package-lock=false
+   node tools/ledong-factory/run.mjs --serial $env:DEVICE_PORT --station
+
+省略 ``--station`` 只做自动初检。Device Core 校验设备身份、Python 和 Flash 临时文件读写与清理，然后检测堆内存抽样、I²C、静止 IMU、气压、磁场、光照、电池读数和 RFID 初始化。可用 ``--firmware VERSION`` 限定固件版本。不会格式化存储。
+
+交互模式下按提示输入 ``y``。准备可见 Wi-Fi 热点和测试卡。检查按键、遮光、LCD 五色、五点触摸、摄像头预览、麦克风电平和扬声器。Wi-Fi 只扫描，摄像头只在板端预览。内存抽样、静态传感器范围和电池读数只用于功能筛查，不代表完整容量、精度或电池性能测试。
+
+断电接好工装，断开其他 IO 外设。P0 与 P1、P2 与 P3、P4 与 P6 各串联 1 kΩ，逐一双向测高低电平并检查串线。仅测试数字 IO。固定两个空载电机，确保可立即断电。分别确认后，M1 和 M2 各以 +40、−40 运行 600 ms，每段后停止 800 ms。操作员确认方向和停机。通信异常时若未停机应立即断电。
+
+每次运行将 JSON 写入 ``--out`` 指定目录，默认使用 ``ESP_VISION_WORK_DIR`` 下的 ``factory`` 或系统临时目录下的 ``esp-vision/factory``。退出码 0 表示全部通过，1 表示失败，2 表示未全部测试。跳过任何项目均不能放行。

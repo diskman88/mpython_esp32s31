@@ -6,7 +6,10 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
-- Add LCD examples for YOLO11 object detection and MobileNetV2 image classification, plus an optional larger FAT partition layout for Ledong Max S31.
+- Add a Device Core station test for LABPLUS_LEDONG_MAX_S31 with paired GPIO loopback, operator-confirmed motor checks and per-device JSON results.
+- Add Ledong Max S31 classroom APIs, external sensor and UART adapters, QR generation, display helpers, MQTT clients, local rules and loopback HTTP routes.
+- Add Ledong Max S31 number mapping, object-style I²C access, servo output and HC-SR04 ranging.
+- Add LCD examples for YOLO11 object detection and MobileNetV2 image classification.
 - Enable EAN/UPC and Code 128 barcode detection on LABPLUS Ledong Max S31 and add a live LCD example.
 - Add a repeatable 480×854 LCD border, color-step and camera diagnostic example.
 - Add user-supplied generated LVGL bitmap font assets alongside the existing default font.
@@ -38,6 +41,9 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Use LABPLUS_LEDONG_MAX_S31 consistently for firmware identity, MicroPython and the USB product name. Update host board filters and rediscover the device after upgrading.
+- Grow the Ledong Max S31 application by 500 KiB and use the remaining Flash for FAT. Load verified offline speech models from `/flash/models` on demand. Back up files before migrating with a full flash.
+
 - Move Ledong Max S31 speech recognition and synthesis models into dedicated Flash partitions and place the recognition task stack in PSRAM; migrating the previous filesystem layout requires preserving any wanted files and initializing the smaller FAT partition.
 - Consolidate the Ledong Max S31 format-specific audio examples into a unified recording example and local and network playback examples.
 - Extend the 480×854 LCD diagnostic with gradient and solid color-block patterns, and make repeated display initialization optional.
@@ -53,6 +59,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Wait for the first Ledong Max S31 IMU and pressure conversions before returning mPython sensor readings.
 - Keep ESP-DL operators available for models loaded from device storage when bundled components request a reduced operator set.
 - Keep Ledong Max S31 recognition audio open across spoken wake-up prompts and clear stale microphone samples before command detection.
 - Map the Ledong Max S31 synthesis voice data from Flash so recognition with a spoken wake-up response does not require a second model-sized PSRAM allocation.

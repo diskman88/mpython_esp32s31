@@ -14,19 +14,17 @@
 #include "esp_log.h"
 #include "esp_tts.h"
 #include "esp_tts_voice_template.h"
-#include "psa/crypto.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
 #include "audio.h"
-#include "speech_model.h"
+#include "py_audio_model.h"
 
 #define TTS_VOICE_SIZE 2938039
 static const uint8_t voice_sha256[32] = {
     0xe4, 0xaa, 0xad, 0xc1, 0x56, 0x6b, 0x98, 0x4e, 0x3f, 0xfc, 0x47, 0xf6, 0x54, 0xff, 0x52, 0xed,
     0x3f, 0xb8, 0xf5, 0xaf, 0x42, 0x0f, 0xfb, 0x18, 0x7b, 0xd8, 0xa8, 0x74, 0x17, 0x06, 0xd3, 0x82,
 };
-static const void *s_voice_data;
-static esp_partition_mmap_handle_t s_voice_mapping;
+static uint8_t *s_voice_data;
 static esp_tts_voice_t *s_voice;
 static esp_tts_handle_t s_tts;
 static _Atomic bool s_speaking;
@@ -49,8 +47,8 @@ typedef struct {
 static void tts_init_worker(void *arg)
 {
     tts_init_job_t *job = arg;
-    /* ESP-SR treats the mapped voice data as read-only. */
-    s_voice = esp_tts_voice_set_init(&esp_tts_voice_template, (void *)s_voice_data);
+    /* ESP-SR treats the voice data as read-only. */
+    s_voice = esp_tts_voice_set_init(&esp_tts_voice_template, s_voice_data);
     if (s_voice) {
         s_tts = esp_tts_create(s_voice);
     }
@@ -67,16 +65,8 @@ static mp_obj_t tts_model_init(void)
     if (esp_vision_audio_sr_busy() || esp_vision_xiaozhi_audio_busy()) {
         mp_raise_OSError(MP_EBUSY);
     }
-    const void *data = NULL;
-    esp_err_t result = esp_vision_speech_model_map("ttsmodel", TTS_VOICE_SIZE, voice_sha256,
-                                                   &data, &s_voice_mapping);
-    if (result == ESP_ERR_NO_MEM) {
-        mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("TTS voice data"));
-    }
-    if (result != ESP_OK) {
-        mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("TTS model partition: %s"), esp_err_to_name(result));
-    }
-    s_voice_data = data;
+    s_voice_data = audio_model_load("/flash/models/esp_tts_voice_data_xiaole.dat",
+                                    TTS_VOICE_SIZE, voice_sha256);
     StaticSemaphore_t semaphore;
     tts_init_job_t job = {.done = xSemaphoreCreateBinaryStatic(&semaphore)};
     if (!job.done || xTaskCreatePinnedToCore(tts_init_worker, "tts_init", 24576, &job,
@@ -84,7 +74,7 @@ static mp_obj_t tts_model_init(void)
         if (job.done) {
             vSemaphoreDelete(job.done);
         }
-        esp_partition_munmap(s_voice_mapping);
+        free(s_voice_data);
         s_voice_data = NULL;
         mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("TTS task"));
     }
@@ -95,7 +85,7 @@ static mp_obj_t tts_model_init(void)
             esp_tts_voice_set_free(s_voice);
             s_voice = NULL;
         }
-        esp_partition_munmap(s_voice_mapping);
+        free(s_voice_data);
         s_voice_data = NULL;
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("TTS model initialization failed"));
     }
@@ -110,7 +100,6 @@ void esp_vision_audio_tts_ensure(void)
 
 typedef struct {
     char *text;
-    bool owns_audio;
 } tts_speak_job_t;
 
 static void tts_speak_worker(void *arg)
@@ -142,16 +131,13 @@ static void tts_speak_worker(void *arg)
     }
     esp_tts_stream_reset(s_tts);
     free(job->text);
-    bool owns_audio = job->owns_audio;
     free(job);
-    if (owns_audio) {
-        esp_vision_audio_deinit();
-    }
+    esp_vision_audio_deinit();
     s_speaking = false;
     vTaskDeleteWithCaps(NULL);
 }
 
-static esp_err_t tts_start(const char *text, bool owns_audio)
+static esp_err_t tts_start(const char *text)
 {
     if (!s_tts) {
         return ESP_ERR_INVALID_STATE;
@@ -164,12 +150,11 @@ static esp_err_t tts_start(const char *text, bool owns_audio)
         return ESP_ERR_NO_MEM;
     }
     job->text = strdup(text);
-    job->owns_audio = owns_audio;
     if (!job->text) {
         free(job);
         return ESP_ERR_NO_MEM;
     }
-    esp_err_t ret = owns_audio ? esp_vision_audio_init(false) : ESP_OK;
+    esp_err_t ret = esp_vision_audio_init(false);
     if (ret != ESP_OK) {
         free(job->text);
         free(job);
@@ -177,9 +162,7 @@ static esp_err_t tts_start(const char *text, bool owns_audio)
     }
     ret = esp_vision_audio_volume(esp_vision_audio_output_volume());
     if (ret != ESP_OK) {
-        if (owns_audio) {
-            esp_vision_audio_deinit();
-        }
+        esp_vision_audio_deinit();
         free(job->text);
         free(job);
         return ret;
@@ -190,9 +173,7 @@ static esp_err_t tts_start(const char *text, bool owns_audio)
                                         tskIDLE_PRIORITY + 3, NULL, 1,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         s_speaking = false;
-        if (owns_audio) {
-            esp_vision_audio_deinit();
-        }
+        esp_vision_audio_deinit();
         free(job->text);
         free(job);
         return ESP_ERR_NO_MEM;
@@ -200,15 +181,76 @@ static esp_err_t tts_start(const char *text, bool owns_audio)
     return ESP_OK;
 }
 
-esp_err_t esp_vision_audio_tts_start(const char *text)
+/* Render a spoken response before opening the recognition workspace.
+ * The recognizer keeps only mono PCM, never the full voice database. */
+typedef struct {
+    const char *text;
+    SemaphoreHandle_t done;
+    int16_t *pcm;
+    size_t samples;
+    esp_err_t result;
+} tts_prompt_job_t;
+
+static void tts_prompt_worker(void *arg)
 {
-    return tts_start(text, true);
+    tts_prompt_job_t *job = arg;
+    size_t capacity = 0;
+    if (esp_tts_parse_chinese(s_tts, job->text)) {
+        for (;;) {
+            int count = 0;
+            const int16_t *pcm = esp_tts_stream_play(s_tts, &count, 0);
+            if (!pcm || count <= 0) {
+                if (count == 0 && job->samples) {
+                    job->result = ESP_OK;
+                }
+                break;
+            }
+            if ((size_t)count > SIZE_MAX / (2 * sizeof(int16_t)) - job->samples) {
+                job->result = ESP_ERR_NO_MEM;
+                break;
+            }
+            size_t needed = job->samples + count;
+            if (needed > capacity) {
+                capacity = needed > capacity * 2 ? needed : capacity * 2;
+                int16_t *next = heap_caps_realloc(job->pcm, capacity * sizeof(int16_t),
+                                                  MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+                if (!next) {
+                    job->result = ESP_ERR_NO_MEM;
+                    break;
+                }
+                job->pcm = next;
+            }
+            memcpy(job->pcm + job->samples, pcm, count * sizeof(int16_t));
+            job->samples = needed;
+        }
+    }
+    esp_tts_stream_reset(s_tts);
+    xSemaphoreGive(job->done);
+    vTaskDeleteWithCaps(NULL);
 }
 
-/* The recognition worker owns and eventually closes the duplex device. */
-esp_err_t esp_vision_audio_tts_start_duplex(const char *text)
+esp_err_t esp_vision_audio_render_prompt(const char *text, int16_t **pcm, size_t *samples)
 {
-    return tts_start(text, false);
+    StaticSemaphore_t sem;
+    tts_prompt_job_t job = {.text = text, .done = xSemaphoreCreateBinaryStatic(&sem), .result = ESP_FAIL};
+    if (!job.done) {
+        return ESP_ERR_NO_MEM;
+    }
+    if (xTaskCreatePinnedToCoreWithCaps(tts_prompt_worker, "tts_prompt", 24576, &job,
+                                        tskIDLE_PRIORITY + 3, NULL, 1,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        vSemaphoreDelete(job.done);
+        return ESP_ERR_NO_MEM;
+    }
+    xSemaphoreTake(job.done, portMAX_DELAY);
+    vSemaphoreDelete(job.done);
+    if (job.result != ESP_OK) {
+        free(job.pcm);
+        return job.result;
+    }
+    *pcm = job.pcm;
+    *samples = job.samples;
+    return ESP_OK;
 }
 
 static mp_obj_t tts_generate(mp_obj_t text_in)
@@ -217,7 +259,9 @@ static mp_obj_t tts_generate(mp_obj_t text_in)
     if (esp_vision_audio_sr_busy() || esp_vision_xiaozhi_audio_busy()) {
         mp_raise_OSError(MP_EBUSY);
     }
-    esp_err_t ret = esp_vision_audio_tts_start(mp_obj_str_get_str(text_in));
+    const char *text = mp_obj_str_get_str(text_in);
+    esp_vision_audio_tts_ensure();
+    esp_err_t ret = tts_start(text);
     if (ret != ESP_OK) {
         mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("TTS error: %s"), esp_err_to_name(ret));
     }
@@ -245,7 +289,7 @@ void esp_vision_audio_tts_reset(void)
         s_voice = NULL;
     }
     if (s_voice_data) {
-        esp_partition_munmap(s_voice_mapping);
+        free(s_voice_data);
         s_voice_data = NULL;
     }
 }
