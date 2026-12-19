@@ -123,7 +123,7 @@ if(ESP_VISION_USE_BOARD_MANAGER)
 
     execute_process(
         COMMAND
-            "${ESP_VISION_PYTHON}"
+            "${ESP_VISION_PYTHON}" -X utf8
             "${ESP_VISION_BOARD_MANAGER_DIR}/gen_bmgr_config_codes.py"
             --board "${ESP_VISION_BOARD_MANAGER_BOARD_DIR}"
             --customer-path "${ESP_VISION_BOARD_MANAGER_CUSTOMER_PATH}"
@@ -133,6 +133,7 @@ if(ESP_VISION_USE_BOARD_MANAGER)
             --skip-soc-capability-check
             --log-level WARNING
         RESULT_VARIABLE ESP_VISION_BOARD_MANAGER_RESULT
+        ENCODING UTF-8
         OUTPUT_VARIABLE ESP_VISION_BOARD_MANAGER_OUTPUT
         ERROR_VARIABLE ESP_VISION_BOARD_MANAGER_ERROR
     )

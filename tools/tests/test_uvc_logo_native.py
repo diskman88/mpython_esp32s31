@@ -2,8 +2,10 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from contextlib import ExitStack
 import ctypes
 import io
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,14 +23,21 @@ class UvcLogoTest(unittest.TestCase):
         cc = shutil.which('cc')
         if cc is None:
             self.skipTest('native C compiler is unavailable')
-        with tempfile.TemporaryDirectory(prefix='ev-uvc-logo-') as temp:
+        with tempfile.TemporaryDirectory(prefix='ev-uvc-logo-') as temp, ExitStack() as cleanup:
             library = Path(temp) / 'logo.so'
+            # Free with the same C runtime that allocated the JPEG, including on Windows.
+            release = Path(temp) / 'release.c'
+            release.write_text('#include <stdlib.h>\nvoid logo_free(void *p) { free(p); }\n')
             subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-shared', '-fPIC',
-                            str(ROOT / 'platform' / 'uvc_logo.c'), '-o', str(library)], check=True)
-            create = ctypes.CDLL(str(library)).esp_vision_uvc_logo_create
+                            str(ROOT / 'platform' / 'uvc_logo.c'), str(release), '-o', str(library)], check=True)
+            lib = ctypes.CDLL(str(library))
+            if os.name == 'nt':
+                from _ctypes import FreeLibrary
+                cleanup.callback(FreeLibrary, lib._handle)
+            create = lib.esp_vision_uvc_logo_create
             create.argtypes = (ctypes.c_uint16, ctypes.c_uint16, ctypes.POINTER(ctypes.c_size_t))
             create.restype = ctypes.c_void_p
-            free = ctypes.CDLL(None).free
+            free = lib.logo_free
             free.argtypes = (ctypes.c_void_p,)
             free.restype = None
 

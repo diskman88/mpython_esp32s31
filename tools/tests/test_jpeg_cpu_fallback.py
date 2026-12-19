@@ -3,6 +3,7 @@
 """Run production JPEG allocation/fallback paths with the real imlib encoder."""
 import ctypes
 import io
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -283,6 +284,10 @@ class JpegCpuFallbackTests(unittest.TestCase):
         fresh = self.path / f'fresh-{self.counter}.so'
         shutil.copy2(self.path / 'fallback.so', fresh)
         self.lib = ctypes.CDLL(str(fresh))
+        if os.name == 'nt':
+            # Register before fallback_reset so the DLL unloads after the C cleanup.
+            from _ctypes import FreeLibrary
+            self.addCleanup(FreeLibrary, self.lib._handle)
         self.lib.fallback_config.argtypes = [ctypes.c_uint64, *([ctypes.c_int] * 4)]
         self.lib.fallback_encode.argtypes = [ctypes.c_void_p, *([ctypes.c_int] * 4)]
         self.lib.fallback_output.restype = ctypes.c_void_p

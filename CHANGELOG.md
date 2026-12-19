@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Allow the launcher host test to read generated headers from an out-of-tree mpy-cross build via `ESP_VISION_MPY_CROSS_BUILD`.
 - Document Labplus workspace setup and add a Codex skill for maintaining board knowledge, MCP exports and product manuals.
 
 - Restore the Labplus product banner, collapsible navigation and example copy controls in the offline manual.
@@ -74,6 +75,10 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
+
+- Run the ESP Board Manager generator in UTF-8 mode so Windows builds can capture Unicode diagnostics on GBK systems.
+- Use the GNU patch executable bundled with Git for Windows when preparing TinyUSB if patch is missing from PATH.
+- Release temporary JPEG test libraries on Windows and free UVC logo buffers with the allocator's C runtime.
 
 - Wait for the first Ledong Max S31 IMU and pressure conversions before returning mPython sensor readings.
 - Keep ESP-DL operators available for models loaded from device storage when bundled components request a reduced operator set.

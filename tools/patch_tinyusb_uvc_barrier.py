@@ -64,6 +64,13 @@ def main() -> int:
         return 0
 
     patch_executable = shutil.which("patch")
+    if patch_executable is None and os.name == "nt":
+        # Git for Windows usually adds only its cmd directory to PATH.
+        git = shutil.which("git.exe")
+        if git:
+            bundled = Path(git).resolve().parent.parent / "usr" / "bin" / "patch.exe"
+            if bundled.is_file():
+                patch_executable = str(bundled)
     if patch_executable is None:
         raise PatchError("GNU-compatible 'patch' executable is required")
 

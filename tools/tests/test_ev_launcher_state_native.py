@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compile and exercise the production launcher state machine with host stubs."""
 
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,7 +42,8 @@ class EvLauncherStateNativeTests(unittest.TestCase):
         if compiler is None:
             self.skipTest("a native C compiler is unavailable")
         micropython = ROOT / "lib/micropython"
-        generated = micropython / "mpy-cross/build/genhdr"
+        build = Path(os.environ.get("ESP_VISION_MPY_CROSS_BUILD", micropython / "mpy-cross/build"))
+        generated = build / "genhdr"
         if not (generated / "qstrdefs.generated.h").is_file():
             self.skipTest("generated MicroPython headers are unavailable; full firmware build is intentionally not run here")
 
@@ -58,7 +60,7 @@ class EvLauncherStateNativeTests(unittest.TestCase):
             "-DMP_QSTR_execute_trial=302",
             "-DMP_QSTR__new_candidate_module=303",
             f"-I{micropython / 'mpy-cross'}",
-            f"-I{micropython / 'mpy-cross/build'}",
+            f"-I{build}",
             f"-I{generated}",
             f"-I{micropython}",
             f"-I{micropython / 'py'}",
