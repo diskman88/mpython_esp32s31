@@ -562,7 +562,7 @@
     },
     {
       "id": "drawing",
-      "path": "example/06-Peripherals/01-Display/tft_drawing.py",
+      "path": "example/06-Peripherals/01-Display/image_drawing.py",
       "title": "绘制图形和中文",
       "description": "直接创建 RGB565 图像，绘制矩形、圆和中文，再刷新屏幕。",
       "requires": {
@@ -583,7 +583,7 @@
       "id": "image_load",
       "path": "example/06-Peripherals/01-Display/image_decode.py",
       "title": "显示 PNG 或 JPEG 图片",
-      "description": "先上传 /flash/photo.jpg 或修改示例中的文件路径。只解码一次，复用返回的 RGB565 图像。",
+      "description": "可直接运行。依次查找 /flash/photo.jpg 和 /flash/photo.png，两者都不存在时显示内置四色 PNG。替换图片后重新运行示例。",
       "requires": {
         "boards": [
           "LABPLUS_LEDONG_MAX_S31"
@@ -594,9 +594,6 @@
         ],
         "capabilities": [
           "display.lcd"
-        ],
-        "files": [
-          "/flash/photo.jpg"
         ]
       }
     },

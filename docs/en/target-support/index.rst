@@ -157,13 +157,14 @@ On Ledong Max S31, ``image.load(source, background=0)`` reads a non-interlaced 8
 
 The standalone examples under ``example/06-Peripherals/01-Display/`` cover the display interfaces:
 
-* ``tft_drawing.py``: a short introduction to drawing and Chinese text.
-* ``tft_shapes.py``: pixels, lines, rectangles, circles, triangles, ellipses, polygons and colors.
-* ``tft_text.py`` demonstrates ASCII, Chinese text and wrapping.
-* ``tft_images.py`` and ``image_decode.py`` demonstrate transparent overlays, binary images, PNG decoding from memory and displaying PNG and JPEG files.
-* ``tft_scroll.py``: scrolling the framebuffer.
-* ``tft_backlight.py``: native display dimensions, clearing, image output and backlight control.
-* ``tft_manual.py`` opens and releases a ``display.Display``.
+* ``image_drawing.py`` introduces drawing and Chinese text.
+* ``image_shapes.py`` draws pixels, lines, rectangles, circles, triangles, ellipses and polygons in different colors.
+* ``image_text.py`` demonstrates ASCII, Chinese text and wrapping.
+* ``image_overlay.py`` demonstrates transparent overlays, binary images and PNG decoding from memory.
+* ``image_decode.py`` tries ``/flash/photo.jpg`` and then ``/flash/photo.png``. If both files are missing, it displays a built-in four-color PNG.
+* ``image_scroll.py`` scrolls an image and clears the exposed area.
+* ``display_backlight.py`` reads screen dimensions, clears the screen, displays an image and adjusts the backlight.
+* ``display_lifecycle.py`` creates and releases a ``display.Display``.
 
 ``mpython.numberMap(x, a, b, c, d)`` maps [a, b] linearly to [c, d], including extrapolation and reversed intervals. Equal input endpoints raise ``ZeroDivisionError``. Both ``mpython.i2c.scan()`` and ``mpython.i2c().scan()`` use board I²C0. Pass ``i2c()`` to code requiring a native bus object.
 

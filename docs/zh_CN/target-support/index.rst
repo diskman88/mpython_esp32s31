@@ -157,13 +157,14 @@ Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保
 
 ``example/06-Peripherals/01-Display/`` 下的独立示例覆盖显示接口：
 
-* ``tft_drawing.py``：绘图和中文入门。
-* ``tft_shapes.py``：像素、线段、矩形、圆、三角形、椭圆、多边形和颜色。
-* ``tft_text.py``：ASCII、中文与自动换行。
-* ``tft_images.py`` 和 ``image_decode.py`` 演示透明叠图、二值位图、从内存解码 PNG 以及从文件显示 PNG 和 JPEG。
-* ``tft_scroll.py``：滚动帧缓冲内容。
-* ``tft_backlight.py``：原生显示屏尺寸、清屏、图像输出和背光控制。
-* ``tft_manual.py``：显式创建和释放 ``display.Display``。
+* ``image_drawing.py`` 演示基础绘图和中文显示。
+* ``image_shapes.py`` 用不同颜色绘制像素、线段、矩形、圆、三角形、椭圆和多边形。
+* ``image_text.py`` 演示 ASCII、中文与自动换行。
+* ``image_overlay.py`` 演示透明叠图、二值位图和从内存解码 PNG。
+* ``image_decode.py`` 依次查找 ``/flash/photo.jpg`` 和 ``/flash/photo.png``。两个文件都不存在时，显示内置四色 PNG 测试图。
+* ``image_scroll.py`` 滚动图像并清空新露出的区域。
+* ``display_backlight.py`` 演示读取屏幕尺寸、清屏、显示图像和调节背光。
+* ``display_lifecycle.py`` 演示创建和释放 ``display.Display``。
 
 ``mpython.numberMap(x, a, b, c, d)`` 将区间 [a, b] 线性映射到 [c, d]，允许外推和反向区间，a 等于 b 时抛出 ``ZeroDivisionError``。``mpython.i2c.scan()`` 与 ``mpython.i2c().scan()`` 均访问板载 I²C0。需要原生总线对象时使用后者的 ``i2c()``。
 

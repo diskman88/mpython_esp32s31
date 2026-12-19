@@ -68,6 +68,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Let the Ledong Max S31 image decoding example display an embedded PNG when neither sample photo is present.
+- Rename Ledong Max S31 display examples using the `image_` prefix for drawing and `display_` for backlight and screen lifecycle management. Keep the `drawing` knowledge example ID.
 - Use LABPLUS_LEDONG_MAX_S31 consistently for firmware identity, MicroPython and the USB product name. Update host board filters and rediscover the device after upgrading.
 - Grow the Ledong Max S31 application by 500 KiB and use the remaining Flash for FAT. Load verified offline speech models from `/flash/models` on demand. Back up files before migrating with a full flash.
 

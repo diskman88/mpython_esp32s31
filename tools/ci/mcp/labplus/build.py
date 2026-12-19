@@ -268,8 +268,9 @@ def examples_for(board, profile, rules, modules, symbols, compiled=None):
         used.update(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
         if compiled is not None and not used <= compiled - set(board['hiddenModules']):
             continue
-        if not used <= set(modules) | {'time', 'machine', 'math', 'os', 'sys', 'gc', 'struct', 'json'}:
-            raise ValueError(f'Example imports not registered: {used - set(modules)} in {path}')
+        unknown = used - set(modules) - {'time', 'machine', 'math', 'os', 'sys', 'gc', 'struct', 'json', 'errno'}
+        if unknown:
+            raise ValueError(f'Example imports not registered: {unknown} in {path}')
         results.append(dict(item, code=code, modules=sorted(used)))
     return results
 
