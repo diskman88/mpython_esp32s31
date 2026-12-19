@@ -76,6 +76,8 @@ IDE 和自定义 SDK 应用直接使用 Device Core。AI 客户端与独立 Agen
 
 ## 快速开始
 
+在 Windows 上开发乐动 Max S31 固件，请从 [Labplus Windows 编译指南](tools/windows/README_ZH.md)开始。仓库内的 PowerShell 脚本负责检查环境和加载 ESP-IDF，无需安装 Skill。
+
 环境要求：ESP32-P4/S3 使用 ESP-IDF v5.5.6，ESP32-S31 使用 release/v6.1（已 source `export.sh`，`idf.py` 可用），以及一块 [受支持的开发板](https://docs.espressif.com/projects/esp-vision/zh_CN/latest/esp32p4/target-support/index.html)。
 
 ```bash

@@ -76,6 +76,8 @@ See the [driver guide](drivers/labplus/README.md) for shared protocols and board
 
 ## Quickstart
 
+For Ledong Max S31 firmware on Windows, follow the [Labplus Windows build guide](tools/windows/README.md). The included PowerShell script checks the toolchain and activates ESP-IDF without requiring an agent or plugin.
+
 Prerequisites: ESP-IDF v5.5.6 for ESP32-P4/S3, or release/v6.1 for ESP32-S31 with the export script sourced (`idf.py` on `PATH`), and a [supported board](https://docs.espressif.com/projects/esp-vision/en/latest/esp32p4/target-support/index.html).
 
 ```bash

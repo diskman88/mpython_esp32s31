@@ -1,0 +1,220 @@
+diff --git a/components/esp_lcd/rgb/esp_lcd_panel_rgb.c b/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
+index ae2add8c14c571b9f592a5523a09322a457eb24b..39d17aa5c0d67093aa3210f3e3ab67cf310802a4 100644
+--- a/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
++++ b/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
+@@ -47,4 +47,9 @@
+ #include "hal/cache_ll.h"
+ #include "hal/color_hal.h"
++#if CONFIG_IDF_TARGET_ESP32S31
++#include "driver/parlio_tx.h"
++#include "hal/hal_utils.h"
++#include "soc/lcd_cam_reg.h"
++#endif
+ #include "rgb_lcd_rotation_sw.h"
+ #include "esp_private/sleep_retention.h"
+@@ -147,4 +152,10 @@ struct esp_rgb_panel_t {
+     gpio_num_t data_gpio_nums[LCD_LL_GET(RGB_BUS_WIDTH)]; // GPIOs used for data lines, we keep these GPIOs for action like "invert_color"
+     uint64_t gpio_reserve_mask; // GPIOs reserved by this panel, used to revoke the GPIO reservation when the panel is deleted
++#if CONFIG_IDF_TARGET_ESP32S31
++    parlio_tx_unit_handle_t vsync_tx;
++    uint8_t *vsync_pattern;
++    size_t vsync_pattern_bits;
++    bool vsync_tx_enabled;
++#endif
+     uint32_t src_clk_hz;   // Peripheral source clock resolution
+     lcd_clock_source_t clk_src; // Peripheral clock source
+@@ -251,6 +262,104 @@ static esp_err_t lcd_rgb_panel_alloc_frame_buffers(esp_rgb_panel_t *rgb_panel, c
+ }
+
++#if CONFIG_IDF_TARGET_ESP32S31
++static esp_err_t lcd_rgb_panel_prepare_parlio_vsync(esp_rgb_panel_t *panel, const esp_lcd_rgb_parlio_vsync_config_t *config)
++{
++    const esp_lcd_rgb_timing_t *timings = &panel->timings;
++    uint32_t out_bpp = color_hal_pixel_format_fourcc_get_bit_depth(panel->out_color_format);
++    uint64_t h_total = (uint64_t)timings->h_res * out_bpp / panel->data_width +
++                       timings->hsync_pulse_width + timings->hsync_back_porch + timings->hsync_front_porch;
++    uint64_t v_total = (uint64_t)timings->v_res + timings->vsync_pulse_width +
++                       timings->vsync_back_porch + timings->vsync_front_porch;
++    // LCD_CAM stores counts as count minus one.
++    ESP_RETURN_ON_FALSE(h_total <= LCDCAM_LCD_HT_WIDTH_V + 1 && v_total <= LCDCAM_LCD_VT_HEIGHT_V + 1 &&
++                        timings->hsync_pulse_width <= LCDCAM_LCD_HSYNC_WIDTH_V + 1 &&
++                        timings->vsync_pulse_width <= LCDCAM_LCD_VSYNC_WIDTH_V + 1,
++                        ESP_ERR_INVALID_ARG, TAG, "RGB timing exceeds LCD_CAM field limits");
++    uint32_t hsync_hz = timings->pclk_hz / h_total;
++    ESP_RETURN_ON_FALSE(hsync_hz, ESP_ERR_INVALID_ARG, TAG, "invalid RGB line frequency");
++
++    uint64_t pin_mask = 1ULL << config->gpio_num;
++    ESP_RETURN_ON_FALSE(!(esp_gpio_reserve(pin_mask) & pin_mask), ESP_ERR_INVALID_STATE, TAG, "PARLIO VSYNC GPIO is reserved");
++    panel->gpio_reserve_mask |= pin_mask;
++
++    // Repeat whole frames until both DMA descriptor halves can be aligned.
++    const size_t burst_size = 8;
++    size_t alignment = 1;
++#if CONFIG_GDMA_ENABLE_WEIGHTED_ARBITRATION
++    // Include the burst alignment imposed by flash encryption or PSRAM ECC.
++    alignment = MAX(burst_size, SOC_MEMSPI_ENCRYPTION_ALIGNMENT);
++#endif
++    size_t pattern_bits = hal_utils_calc_lcm(v_total, 8 * alignment);
++    if (pattern_bits / 8 < 2 * alignment) {
++        pattern_bits *= 2;
++    }
++    size_t pattern_bytes = pattern_bits / 8;
++    panel->vsync_pattern = heap_caps_aligned_alloc(MAX(alignment, sizeof(void *)), pattern_bytes,
++                                                  MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
++    ESP_RETURN_ON_FALSE(panel->vsync_pattern, ESP_ERR_NO_MEM, TAG, "no memory for PARLIO VSYNC");
++    panel->vsync_pattern_bits = pattern_bits;
++
++    bool idle_high = !timings->flags.vsync_idle_low;
++    memset(panel->vsync_pattern, idle_high ? 0xFF : 0, pattern_bytes);
++    // With an idle-high HSYNC, an initial clock edge precedes the first line.
++    size_t pulse_start = config->delay_lines + !timings->flags.hsync_idle_low;
++    for (size_t frame = 0; frame < pattern_bits; frame += v_total) {
++        for (size_t line = 0; line < timings->vsync_pulse_width; line++) {
++            size_t bit = frame + pulse_start + line;
++            panel->vsync_pattern[bit / 8] ^= 1U << (bit % 8);
++        }
++    }
++
++    parlio_tx_unit_config_t tx_config = {
++        .clk_src = PARLIO_CLK_SRC_EXTERNAL,
++        .clk_in_gpio_num = panel->hsync_gpio_num,
++        .input_clk_src_freq_hz = hsync_hz,
++        .output_clk_freq_hz = hsync_hz,
++        .data_width = 1,
++        .clk_out_gpio_num = -1,
++        .valid_gpio_num = -1,
++        .trans_queue_depth = 1,
++        .max_transfer_size = pattern_bytes,
++        .dma_burst_size = burst_size,
++        .shift_edge = timings->flags.hsync_idle_low ? PARLIO_SHIFT_EDGE_NEG : PARLIO_SHIFT_EDGE_POS,
++        .bit_pack_order = PARLIO_BIT_PACK_ORDER_LSB,
++    };
++    for (size_t i = 0; i < PARLIO_TX_UNIT_MAX_DATA_WIDTH; i++) {
++        tx_config.data_gpio_nums[i] = -1;
++    }
++    tx_config.data_gpio_nums[0] = config->gpio_num;
++    return parlio_new_tx_unit(&tx_config, &panel->vsync_tx);
++}
++
++static esp_err_t lcd_rgb_panel_start_parlio_vsync(esp_rgb_panel_t *panel)
++{
++    ESP_RETURN_ON_ERROR(parlio_tx_unit_enable(panel->vsync_tx), TAG, "enable PARLIO VSYNC failed");
++    panel->vsync_tx_enabled = true;
++
++    const parlio_transmit_config_t tx_config = {
++        .idle_value = !panel->timings.flags.vsync_idle_low,
++        .flags.loop_transmission = true,
++        .flags.queue_nonblocking = true,
++    };
++    esp_err_t ret = parlio_tx_unit_transmit(panel->vsync_tx, panel->vsync_pattern, panel->vsync_pattern_bits, &tx_config);
++    if (ret != ESP_OK && parlio_tx_unit_disable(panel->vsync_tx) == ESP_OK) {
++        panel->vsync_tx_enabled = false;
++    }
++    return ret;
++}
++#endif
++
+ static esp_err_t lcd_rgb_panel_destroy(esp_rgb_panel_t *rgb_panel)
+ {
++#if CONFIG_IDF_TARGET_ESP32S31
++    if (rgb_panel->vsync_tx_enabled) {
++        ESP_RETURN_ON_ERROR(parlio_tx_unit_disable(rgb_panel->vsync_tx), TAG, "disable PARLIO VSYNC failed");
++        rgb_panel->vsync_tx_enabled = false;
++    }
++    if (rgb_panel->vsync_tx) {
++        ESP_RETURN_ON_ERROR(parlio_del_tx_unit(rgb_panel->vsync_tx), TAG, "delete PARLIO VSYNC failed");
++    }
++    free(rgb_panel->vsync_pattern);
++#endif
+     // ensure the HW state machine is stopped
+     lcd_ll_stop(rgb_panel->hal.dev);
+@@ -334,4 +443,20 @@ esp_err_t esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *rgb_panel_conf
+                         ESP_ERR_INVALID_ARG, TAG, "must set bounce buffer if there's no frame buffer");
+
++    if (rgb_panel_config->parlio_vsync) {
++#if CONFIG_IDF_TARGET_ESP32S31
++        const esp_lcd_rgb_timing_t *timings = &rgb_panel_config->timings;
++        ESP_RETURN_ON_FALSE(!rgb_panel_config->flags.refresh_on_demand, ESP_ERR_NOT_SUPPORTED, TAG, "PARLIO VSYNC requires continuous refresh");
++        ESP_RETURN_ON_FALSE(GPIO_IS_VALID_OUTPUT_GPIO(rgb_panel_config->hsync_gpio_num) &&
++                            GPIO_IS_VALID_OUTPUT_GPIO(rgb_panel_config->parlio_vsync->gpio_num),
++                            ESP_ERR_INVALID_ARG, TAG, "PARLIO VSYNC requires valid HSYNC and VSYNC GPIOs");
++        ESP_RETURN_ON_FALSE(timings->h_res && timings->v_res && timings->pclk_hz &&
++                            timings->hsync_pulse_width && timings->vsync_pulse_width &&
++                            rgb_panel_config->parlio_vsync->delay_lines <= timings->vsync_back_porch,
++                            ESP_ERR_INVALID_ARG, TAG, "invalid PARLIO VSYNC timing");
++#else
++        return ESP_ERR_NOT_SUPPORTED;
++#endif
++    }
++
+     // determine number of framebuffers
+     size_t num_fbs = 1;
+@@ -455,4 +580,10 @@ esp_err_t esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *rgb_panel_conf
+     rgb_panel->timings = rgb_panel_config->timings;
+     rgb_panel->data_width = rgb_panel_config->data_width;
++#if CONFIG_IDF_TARGET_ESP32S31
++    if (rgb_panel_config->parlio_vsync) {
++        ESP_GOTO_ON_ERROR(lcd_rgb_panel_prepare_parlio_vsync(rgb_panel, rgb_panel_config->parlio_vsync),
++                          err, TAG, "prepare PARLIO VSYNC failed");
++    }
++#endif
+     rgb_panel->flags.disp_en_level = !rgb_panel_config->flags.disp_active_low;
+     rgb_panel->spinlock = (portMUX_TYPE)portMUX_INITIALIZER_UNLOCKED;
+@@ -620,4 +751,7 @@ static esp_err_t rgb_panel_reset(esp_lcd_panel_t *panel)
+ {
+     esp_rgb_panel_t *rgb_panel = __containerof(panel, esp_rgb_panel_t, base);
++#if CONFIG_IDF_TARGET_ESP32S31
++    ESP_RETURN_ON_FALSE(!rgb_panel->vsync_tx_enabled, ESP_ERR_NOT_SUPPORTED, TAG, "delete and recreate the PARLIO VSYNC panel");
++#endif
+     lcd_ll_reset(rgb_panel->hal.dev);
+     lcd_ll_fifo_reset(rgb_panel->hal.dev);
+@@ -629,4 +763,7 @@ static esp_err_t rgb_panel_init(esp_lcd_panel_t *panel)
+     esp_err_t ret = ESP_OK;
+     esp_rgb_panel_t *rgb_panel = __containerof(panel, esp_rgb_panel_t, base);
++#if CONFIG_IDF_TARGET_ESP32S31
++    ESP_RETURN_ON_FALSE(!rgb_panel->vsync_tx_enabled, ESP_ERR_INVALID_STATE, TAG, "PARLIO VSYNC panel is already running");
++#endif
+     // set pixel clock frequency
+     hal_utils_clk_div_t lcd_clk_div = {};
+@@ -670,4 +807,10 @@ static esp_err_t rgb_panel_init(esp_lcd_panel_t *panel)
+         lcd_ll_enable_interrupt(rgb_panel->hal.dev, LCD_LL_EVENT_RGB, true);
+     }
++#if CONFIG_IDF_TARGET_ESP32S31
++    if (rgb_panel->vsync_tx) {
++        // Arm the loop before the LCD sends its first HSYNC.
++        ESP_RETURN_ON_ERROR(lcd_rgb_panel_start_parlio_vsync(rgb_panel), TAG, "start PARLIO VSYNC failed");
++    }
++#endif
+     // enable intr
+     esp_intr_enable(rgb_panel->intr);
+diff --git a/components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h b/components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h
+index a55b50135e93ec8be0f304d22527561a80e02a98..ad9fc6308b4a29e2546c6fd65f4f6082652787f8 100644
+--- a/components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h
++++ b/components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h
+@@ -136,4 +136,12 @@ typedef struct {
+ } esp_lcd_rgb_panel_event_callbacks_t;
+
++/**
++ * @brief Optional HSYNC-clocked VSYNC output for the ESP32-S31 RGB panel
++ */
++typedef struct {
++    gpio_num_t gpio_num;           /*!< GPIO driven by PARLIO. Connect this pin to the panel's VSYNC input. */
++    uint32_t delay_lines;          /*!< Delay from the frame start in HSYNC periods. Must not exceed the vertical back porch. */
++} esp_lcd_rgb_parlio_vsync_config_t;
++
+ /**
+  * @brief LCD RGB panel configuration structure
+@@ -168,4 +176,7 @@ typedef struct {
+                                               Can be dangerous if data is written from other core(s). */
+     } flags;                             /*!< LCD RGB panel configuration flags */
++    const esp_lcd_rgb_parlio_vsync_config_t *parlio_vsync; /*!< Optional. Uses one PARLIO TX and GDMA channel on ESP32-S31 in continuous refresh mode.
++                                                               The driver copies this configuration during panel creation. Set vsync_gpio_num to -1 to omit the native output.
++                                                               To reset or change timing after starting, delete and recreate the panel. */
+ } esp_lcd_rgb_panel_config_t;
+
+@@ -179,4 +190,5 @@ typedef struct {
+  *      - ESP_ERR_NO_MEM: Create RGB LCD panel failed because of out of memory
+  *      - ESP_ERR_NOT_FOUND: Create RGB LCD panel failed because some mandatory hardware resources are not found
++ *      - ESP_ERR_NOT_SUPPORTED: The requested configuration is not supported by the target or refresh mode
+  *      - ESP_OK: Create RGB LCD panel successfully
+  */

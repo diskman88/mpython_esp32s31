@@ -40,8 +40,10 @@ def find_msbuild(environment: dict[str, str]) -> str:
                 "-latest",
                 "-products",
                 "*",
+                "-requiresAny",
                 "-requires",
                 "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                "Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64",
                 "-find",
                 r"MSBuild\**\Bin\MSBuild.exe",
             ],
@@ -59,6 +61,25 @@ def find_msbuild(environment: dict[str, str]) -> str:
         "MSBuild with the Visual Studio C++ tools was not found; "
         "install the Visual Studio Build Tools 'Desktop development with C++' workload"
     )
+
+
+def select_msvc_toolset(msbuild: str, environment: dict[str, str]) -> None:
+    """Support v143-only installations and prefer v143 over a 14.5x default."""
+    if any(environment.get(key) for key in ("VCTOOLSVERSION", "DEFAULTPLATFORMTOOLSET", "PLATFORMTOOLSET")):
+        return
+    # MSBuild can run from Bin or Bin/amd64. Stay within its VS installation.
+    root = next((p.parent for p in Path(msbuild).parents if p.name.lower() == "msbuild"), None)
+    if root is None:
+        return
+    version_file = root / "VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt"
+    if version_file.is_file() and not version_file.read_text(encoding="utf-8-sig").strip().startswith(("14.5", "14.44.")):
+        return
+    # 14.52 reports C4047/C4815 on MicroPython v1.28.0 under /WX.
+    for toolset in sorted((root / "VC/Tools/MSVC").glob("14.44.*"), reverse=True):
+        if (toolset / "bin/Hostx64/x64/cl.exe").is_file():
+            environment["VCTOOLSVERSION"] = toolset.name
+            environment["DEFAULTPLATFORMTOOLSET"] = "v143"
+            return
 
 
 def micropython_version_tag(project: Path) -> str:
@@ -95,6 +116,7 @@ def main() -> None:
     enable_msvc_utf8(environment)
     environment.setdefault("MICROPY_GIT_TAG", micropython_version_tag(project))
     msbuild = find_msbuild(environment)
+    select_msvc_toolset(msbuild, environment)
     subprocess.run(
         [
             msbuild,

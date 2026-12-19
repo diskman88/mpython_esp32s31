@@ -6,6 +6,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add a Windows setup guide, PowerShell environment checks and the ESP-IDF v6.1.1 PARLIO VSYNC patch for Labplus Ledong Max S31.
+
 - Allow the launcher host test to read generated headers from an out-of-tree mpy-cross build via `ESP_VISION_MPY_CROSS_BUILD`.
 - Document Labplus workspace setup and add a Codex skill for maintaining board knowledge, MCP exports and product manuals.
 
@@ -76,6 +78,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Select an installed MSVC 14.44 toolset for Windows mpy-cross builds when the same Visual Studio installation defaults to 14.5x and no toolset is specified.
 - Run the ESP Board Manager generator in UTF-8 mode so Windows builds can capture Unicode diagnostics on GBK systems.
 - Use the GNU patch executable bundled with Git for Windows when preparing TinyUSB if patch is missing from PATH.
 - Release temporary JPEG test libraries on Windows and free UVC logo buffers with the allocator's C runtime.
