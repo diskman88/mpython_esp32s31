@@ -40,7 +40,7 @@ pwsh -NoProfile -File "$IdfDir\install.ps1" esp32s31
 if ($LASTEXITCODE) { throw 'ESP-IDF 安装失败' }
 ```
 
-5. 本板 480×854 RGB 屏需要 [PARLIO VSYNC 补丁](../patches/esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch)。先核对 IDF 路径及改动，确认允许修改这个专用副本后，在同一窗口执行以下命令。
+5. 本板 480×854 RGB 屏需要依次应用 [PARLIO VSYNC 补丁](../patches/esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch)和 [RGB DMA 停机补丁](../patches/esp-idf-v6.1-s31-rgb-dma-stop.patch)。先核对 IDF 路径及改动，确认允许修改这个专用副本后，在同一窗口执行以下命令。
 
 ```powershell
 git -C $IdfDir status --short
@@ -48,7 +48,7 @@ git -C $IdfDir status --short
 git -C $IdfDir diff --stat
 ```
 
-只有显式指定 `-ApplyDisplayPatch` 才会向干净的 IDF 副本应用补丁。脚本检测到已应用时会跳过。预期仅修改 `esp_lcd_panel_rgb.c` 和 `esp_lcd_panel_rgb.h`，出现 `v6.1.1-dirty` 属正常现象。其他改动请先检查，避免覆盖。正常激活会检查子模块和工具版本，启用 UTF-8 与 ccache，调用 `export.ps1`。脚本不会自动烧录或修改系统环境变量。
+只有显式指定 `-ApplyDisplayPatch` 才会修改 IDF 源码。首次安装请使用干净的 IDF 副本。已应用 VSYNC 补丁的电脑，先检查 `git -C $IdfDir diff`，再执行同一命令即可补上 DMA 停机补丁。升级后重新编译应用。脚本会跳过已安装的补丁。预期仅修改 `esp_lcd_panel_rgb.c` 和 `esp_lcd_panel_rgb.h`，出现 `v6.1.1-dirty` 属正常现象。正常激活会检查子模块和工具版本，启用 UTF-8 与 ccache，调用 `export.ps1`。脚本不会自动烧录或修改系统环境变量。
 
 ## 编译与验证
 

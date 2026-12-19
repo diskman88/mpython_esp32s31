@@ -40,7 +40,7 @@ pwsh -NoProfile -File "$IdfDir\install.ps1" esp32s31
 if ($LASTEXITCODE) { throw 'ESP-IDF installation failed' }
 ```
 
-5. The 480×854 RGB panel needs the [PARLIO VSYNC patch](../patches/esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch). Review the IDF path and local changes before opting in to modify this checkout.
+5. The 480×854 RGB panel needs the [PARLIO VSYNC patch](../patches/esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch) followed by the [RGB DMA shutdown patch](../patches/esp-idf-v6.1-s31-rgb-dma-stop.patch). Review the IDF path and local changes before opting in to modify this checkout.
 
 ```powershell
 git -C $IdfDir status --short
@@ -48,7 +48,7 @@ git -C $IdfDir status --short
 git -C $IdfDir diff --stat
 ```
 
-Only `-ApplyDisplayPatch` applies the patch to a clean IDF checkout. The script skips an already applied patch. Expect changes to `esp_lcd_panel_rgb.c` and `esp_lcd_panel_rgb.h` and a possible `v6.1.1-dirty` version. Review any other changes separately. Normal activation checks submodules and tools, enables UTF-8 and ccache, and runs `export.ps1`. It leaves system settings and attached boards alone.
+Only `-ApplyDisplayPatch` changes IDF sources. Start with a clean checkout for a new installation. If the VSYNC patch is already present, review `git -C $IdfDir diff` and run the same command to add just the DMA patch. Rebuild the application after upgrading. The script skips installed patches. Expect changes to `esp_lcd_panel_rgb.c` and `esp_lcd_panel_rgb.h` and a possible `v6.1.1-dirty` version. Normal activation checks submodules and tools, enables UTF-8 and ccache, and runs `export.ps1`. It leaves system settings and attached boards alone.
 
 ## Verify the build
 

@@ -8,7 +8,8 @@ import image
 import time
 
 
-# Select "border", "color", "gradient", "blocks", or "camera". Stop with Ctrl-C.
+# Select "border", "alignment", "color", "gradient", "blocks", or "camera".
+# Stop with Ctrl-C. For alignment, compare the physical panel with capture screen.
 MODE = "border"
 # In pattern modes, reuse the display unless testing the reopen path.
 REOPEN_DISPLAY = False
@@ -16,6 +17,8 @@ REOPEN_DISPLAY = False
 # The last image remains on screen until interrupted.
 DISPLAY_CYCLES = 6
 CYCLE_DELAY_MS = 8000
+# First width on the alignment ruler. Set this near the observed shift.
+RULER_START = 34
 
 
 def draw_border(frame):
@@ -26,6 +29,25 @@ def draw_border(frame):
     frame.draw_rectangle(0, 0, width, 30, color=(0, 255, 0), fill=True)
     frame.draw_rectangle(0, height - 30, width, 30, color=(255, 255, 255), fill=True)
     frame.draw_string(65, 80, "TOP LEFT", color=(255, 255, 255), scale=2)
+
+
+def draw_alignment(frame):
+    """Measure rightward wrapping in pixels on a 480x854 panel."""
+    width, height = frame.width(), frame.height()
+    if not 1 <= RULER_START <= 84:
+        raise ValueError("RULER_START must be between 1 and 84")
+    frame.clear()
+    frame.draw_rectangle(0, 0, 72, height, 0xf800, fill=True)
+    # The first white bar reaching the physical left edge gives the shift.
+    # In a correct frame every white bar remains at the right edge.
+    for row in range(16):
+        length = RULER_START + row
+        y = 74 + 31 * row
+        frame.draw_rectangle(width - length, y, length, 25, 0xffff, fill=True)
+        frame.draw_string(8, y + 4, str(length), color=0xffff, scale=2)
+    # A step at the wrap boundary distinguishes adjacent rows from the same row.
+    for y in range(660, 820, 4):
+        frame.draw_rectangle(0, y, width, 4, 0xffff if y % 8 else 0x001f, fill=True)
 
 
 def draw_color_steps(frame):
@@ -95,6 +117,9 @@ def run_patterns(draw_pattern):
                 raise ValueError("This diagnostic expects a 480x854 display")
             frame = image.Image(width, height, image.RGB565)
             draw_pattern(frame)
+            if MODE == "alignment":
+                label = "OPEN" if REOPEN_DISPLAY else "WRITE"
+                frame.draw_string(90, 18, "%s %d" % (label, cycle + 1), color=0xffff, scale=3)
             lcd.write(frame, fit=False)
             print("%s: cycle %d/%d, %dx%d" % (MODE, cycle + 1, DISPLAY_CYCLES, width, height))
             if cycle + 1 == DISPLAY_CYCLES:
@@ -132,6 +157,7 @@ def run_camera():
 
 PATTERNS = {
     "border": draw_border,
+    "alignment": draw_alignment,
     "color": draw_color_steps,
     "gradient": draw_gradient,
     "blocks": draw_color_blocks,
@@ -141,4 +167,4 @@ if MODE in PATTERNS:
 elif MODE == "camera":
     run_camera()
 else:
-    raise ValueError("MODE must be 'border', 'color', 'gradient', 'blocks', or 'camera'")
+    raise ValueError("Unknown LCD diagnostic mode")

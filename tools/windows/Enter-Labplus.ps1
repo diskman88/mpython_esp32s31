@@ -59,18 +59,30 @@ $LabplusTools = & {
     if (Get-Command patch.exe -ErrorAction SilentlyContinue) { $gitBin = $null }
     elseif (!(Test-Path "$gitBin\patch.exe")) { throw 'Check Git for Windows for usr\bin\patch.exe.' }
 
-    $patch = (Resolve-Path -LiteralPath "$PSScriptRoot\..\patches\esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch").Path
-    git -C $LabplusIdf apply --reverse --check $patch 2>$null
-    if ($LASTEXITCODE) {
-        if (!$ApplyDisplayPatch) { throw 'S31 VSYNC patch missing or mismatched. See tools/windows/README.md before using -ApplyDisplayPatch.' }
+    # Install in order so an existing VSYNC checkout only needs the DMA update.
+    $patches = @(
+        'esp-idf-v6.1-s31-parlio-rgb-vsync-driver.patch'
+        'esp-idf-v6.1-s31-rgb-dma-stop.patch'
+    )
+    foreach ($name in $patches) {
+        $patch = (Resolve-Path -LiteralPath "$PSScriptRoot\..\patches\$name").Path
+        git -C $LabplusIdf apply --reverse --check $patch 2>$null
+        if (!$LASTEXITCODE) { continue }
+        if (!$ApplyDisplayPatch) { throw "Missing or mismatched $name. Review the IDF diff and see tools/windows/README.md for -ApplyDisplayPatch." }
         $changes = git -C $LabplusIdf status --porcelain
-        if ($LASTEXITCODE -or $changes) { throw 'Review IDF changes first. Apply the patch only to a clean IDF checkout.' }
+        if ($LASTEXITCODE) { throw 'Cannot check IDF changes.' }
+        if ($name -eq $patches[1]) {
+            $changes = $changes | Where-Object {
+                $_ -notin ' M components/esp_lcd/rgb/esp_lcd_panel_rgb.c', ' M components/esp_lcd/rgb/include/esp_lcd_panel_rgb.h'
+            }
+        }
+        if ($changes) { throw "Review unexpected IDF changes before applying $name." }
         git -C $LabplusIdf apply --check $patch
-        if ($LASTEXITCODE) { throw 'The VSYNC patch does not match this IDF checkout.' }
+        if ($LASTEXITCODE) { throw "$name does not match this IDF checkout." }
         git -C $LabplusIdf apply $patch
-        if ($LASTEXITCODE) { throw 'Failed to apply the VSYNC patch.' }
+        if ($LASTEXITCODE) { throw "Failed to apply $name." }
         git -C $LabplusIdf apply --reverse --check $patch
-        if ($LASTEXITCODE) { throw 'VSYNC patch verification failed.' }
+        if ($LASTEXITCODE) { throw "Verification failed for $name." }
     }
     [pscustomobject]@{ Version = $selected.Version; Bin = $selected.Bin; GitBin = $gitBin }
 }

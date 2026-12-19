@@ -1,0 +1,20 @@
+diff --git a/components/esp_lcd/rgb/esp_lcd_panel_rgb.c b/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
+--- a/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
++++ b/components/esp_lcd/rgb/esp_lcd_panel_rgb.c
+@@ -356,6 +356,16 @@ static esp_err_t lcd_rgb_panel_destroy(esp_rgb_panel_t *rgb_panel)
+ #endif
+     // ensure the HW state machine is stopped
+     lcd_ll_stop(rgb_panel->hal.dev);
++#if CONFIG_IDF_TARGET_ESP32S31
++    if (rgb_panel->vsync_pattern_bits && rgb_panel->dma_chan) {
++        // Disconnecting a running circular link leaves queued data on AXI DMA.
++        // Stop the producer before clearing the LCD FIFO and gating its clock.
++        // Other devices may still own channels in the same DMA group.
++        ESP_RETURN_ON_ERROR(gdma_stop(rgb_panel->dma_chan), TAG, "stop RGB DMA failed");
++        ESP_RETURN_ON_ERROR(gdma_reset(rgb_panel->dma_chan), TAG, "reset RGB DMA failed");
++        lcd_ll_fifo_reset(rgb_panel->hal.dev);
++    }
++#endif
+     PERIPH_RCC_ATOMIC() {
+         lcd_ll_enable_clock(rgb_panel->hal.dev, false);
+     }

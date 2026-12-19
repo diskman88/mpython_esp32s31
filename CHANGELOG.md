@@ -6,6 +6,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add an alignment ruler to the 480×854 LCD diagnostic for measuring pixel wrap across display restarts.
 - Support LVGL screen capture and `lvgl_port.flush()` preview on Ledong Max S31 using the existing RGB565 panel buffer.
 - Add read-only `display.owner()` and a Labplus MCP `plan_display` tool for selecting, reusing and switching LCD paths.
 - Add board-specific LCD and LVGL selection guidance to Labplus MCP and the development skill. Filter LVGL examples by the compiled widget and camera APIs.
@@ -85,6 +86,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Stop and reset the S31 RGB DMA channel before releasing the PARLIO VSYNC panel. Existing Windows setups can install the follow-up driver patch with `-ApplyDisplayPatch`.
 - Report conflicting LCD and touch owners before starting LVGL and reject superseded display handles.
 - Prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM on Ledong Max S31 so LVGL and GMF audio playback can run together.
 - Select an installed MSVC 14.44 toolset for Windows mpy-cross builds when the same Visual Studio installation defaults to 14.5x and no toolset is specified.
