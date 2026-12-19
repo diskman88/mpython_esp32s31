@@ -5,7 +5,7 @@
       "part": "ST7102",
       "bus": "RGB565",
       "capability": "display.lcd",
-      "api": "mpython.screen.show"
+      "api": "display.Display.write"
     },
     {
       "name": "触摸",
@@ -98,7 +98,6 @@
       "note": "板载 Flash，挂载状态需在设备上查询。"
     },
     "network.wifi": {
-      "api": "mpython.wifi.connectWiFi",
       "buildApi": [
         "network.WLAN.connect"
       ]

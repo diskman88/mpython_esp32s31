@@ -8,6 +8,74 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 
+// Only boards with a versioned selection guide opt into this advice.
+function displayGuidance(board) {
+  const guide = board.guides?.find(g => g.id === 'display-selection' && g.lang === 'zh_CN')
+  if (!guide) return {}
+  return { displayGuidance: {
+    topic: guide.id, guidance: guide.body,
+    examples: board.examples.filter(e => e.modules.some(m => ['display', 'lvgl_port'].includes(m))).map(e => e.id),
+    states: Object.fromEntries((board.features || []).filter(f => f.id.startsWith('display.')).map(f => [f.id, f.status])),
+    live: false,
+  } }
+}
+
+// The agent maps the user's goal to a scene. The catalog supplies build evidence,
+// never live ownership. Reusing an owner must not create or free another handle.
+function planDisplay(board, { scene, active, uses }) {
+  if (!board.guides?.some(g => g.id === 'display-selection')) return null
+  const has = id => board.capabilities.includes(id)
+  const examples = new Set(board.examples.map(e => e.id))
+  const camera = scene === 'camera' || scene === 'camera_widgets'
+  const widgets = scene === 'widgets' || scene === 'camera_widgets'
+  const plan = {
+    scene, active, live: false, topic: 'display-selection',
+    basis: board.inventory ? 'build' : 'source',
+    ownerQuery: board.inventory?.modules.display?.symbols.owner ? 'display.owner()' : null,
+  }
+  const unavailable = reason => ({ ...plan, available: false, reason })
+  if (scene === 'offscreen') {
+    return { ...plan, available: true, owner: null, action: 'leave_unchanged', conflicts: uses }
+  }
+  if (!has('display.lcd')) return unavailable('display.lcd')
+  if (camera && !has('camera')) return unavailable('camera')
+  if (scene === 'qr' && !has('graphics.qrcode')) return unavailable('graphics.qrcode')
+  if (scene === 'photo' && !board.modules.image?.some(s => s.name === 'load')) return unavailable('image.load')
+  if (scene === 'raw_touch' && !has('display.touch')) return unavailable('display.touch')
+
+  const owner = widgets || (active === 'lvgl' && scene !== 'raw_touch') ? 'lvgl' : 'display'
+  const lv = owner === 'lvgl'
+  const example = lv ? (camera ? 'lvgl_camera' : widgets ? 'lvgl_controls' : null)
+    : ({ raw_touch: 'touch', photo: 'image_load' }[scene] || scene)
+  if (lv && !has('display.lvgl')) return unavailable('display.lvgl')
+  if (example && !examples.has(example)) return unavailable(example)
+  if (lv && !widgets && !camera) {
+    const symbols = board.inventory?.modules.lvgl?.symbols
+    if (!symbols?.canvas || !symbols['canvas.set_buffer'] || !symbols['obj.invalidate'] || !symbols['COLOR_FORMAT.RGB565']) {
+      return unavailable('lv.canvas')
+    }
+  }
+  const action = active === 'unknown' ? 'inspect' : active === owner ? 'reuse' : active === 'none' ? 'open' : 'switch'
+  return {
+    ...plan, available: true, owner, action, example,
+    ...(lv && board.inventory?.modules.lvgl_port?.symbols.flush && examples.has('lvgl_preview')
+      ? { uiDebug: { capture: 'screen', preview: 'lvgl_port.flush()', example: 'lvgl_preview' } } : {}),
+    conflicts: uses.filter(resource => lv ? resource !== 'lvgl' : resource === 'lvgl'),
+    before: {
+      inspect: 'Inspect existing code and handles before initialization. Do not probe by opening a driver.',
+      reuse: 'Use existing handles. Leave teardown to their creator.',
+      open: 'Initialize once. Check for a separate touch handle before LVGL initialization.',
+      switch: lv ? 'Release owned touch and LCD handles first. Stop if either belongs to another component.'
+        : 'Release lvgl_port outside callbacks before opening a direct display or raw touch handle.',
+    }[action],
+    releaseCameraIfCreated: camera,
+    refresh: lv ? (widgets && !camera ? 'Update widget properties' : 'Use a persistent RGB565 lv.canvas and invalidate it')
+      : 'lcd.write(img)',
+    cleanup: ['reuse', 'inspect'].includes(action) ? [] : lv ? ['lvgl_port.deinit()']
+      : scene === 'raw_touch' ? ['tp.deinit()', 'lcd.deinit()'] : ['lcd.deinit()'],
+  }
+}
+
 const summary = ({ id, target, profile, name, chip, capabilities, disabled, capabilityBasis, inventory, features = [] }) =>
   ({ id, target, profile, name, chip, capabilities, disabled, capabilityBasis, appSha256:inventory?.appSha256, live:false,
     states: Object.fromEntries(features.map(f => [f.id, f.status])) })
@@ -56,9 +124,14 @@ export function createLabplus(packs) {
       return json({ snapshot, result: result ?? { available: false, reason: 'Not documented for this board and profile' } })
     })
   }
-  tool('get_board', 'Product, peripherals, documentation links and storage.', {}, b => ({
-    ...summary(b), product: b.product, photos: b.photos || [], summary: b.summary, resources: b.resources, start: b.start, partitions: b.partitions,
+  tool('get_board', 'Product, peripherals, storage and display selection. Check displayGuidance before generating LCD or LVGL code.', {}, b => ({
+    ...summary(b), ...displayGuidance(b), product: b.product, photos: b.photos || [], summary: b.summary, resources: b.resources, start: b.start, partitions: b.partitions,
   }))
+  tool('plan_display', 'Select one LCD owner before writing UI code. Infer the scene from the requested effect. Supply active from code or a verified observation, and uses for simultaneous resources in the proposed code. Static only.', {
+    scene: z.enum(['offscreen', 'drawing', 'photo', 'qr', 'camera', 'raw_touch', 'widgets', 'camera_widgets']),
+    active: z.enum(['none', 'display', 'lvgl', 'unknown']).default('unknown'),
+    uses: z.array(z.enum(['display', 'raw_touch', 'lvgl'])).default([]),
+  }, planDisplay)
   tool('get_capabilities', 'Configured and disabled features. Runtime presence is separate.', {}, b =>
     ({ ...summary(b), features: b.features || [], modules: Object.keys(b.modules) }))
   const features = b => b.features || []
@@ -173,6 +246,7 @@ export function createLabplus(packs) {
       if (a.symbol !== undefined && !Object.hasOwn(symbols,a.symbol)) return null
       return {appSha256:b.inventory.appSha256, module:a.module, live:false, ...metadata,
         ...apiReference(topics,a.module,b.target),
+        ...(['display','lvgl','lvgl_port','lcd_touch'].includes(a.module) ? displayGuidance(b) : {}),
         symbols:a.symbol === undefined ? symbols : {[a.symbol]:symbols[a.symbol]} }
     })
   tool('list_modules', 'Board-specific modules and symbol counts.', {}, (b,_,topics) =>

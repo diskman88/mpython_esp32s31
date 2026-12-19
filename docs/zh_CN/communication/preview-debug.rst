@@ -123,6 +123,10 @@ Preview、摄像头与 LCD 三条图像路径
 
 LCD 抓屏不初始化屏幕、不重绘、不启动摄像头，只读取最后有效 RGB565 显示帧。没有 LCD 返回 ``NOT_SUPPORTED``，未初始化或没有有效显示帧返回 ``DISPLAY_NOT_READY``。读取及编码在 VM 任务中与显示操作、软复位清理串行执行，VM 忙时也可能返回 ``VM_BUSY`` / ``VM_TIMEOUT``。可选 JPEG ``quality`` 为 1–100。它反映软件显示帧而非物理面板回读，不能证明背光或屏幕硬件正常。
 
+在支持 ``lvgl_port.flush()`` 的乐动 Max S31 固件上，``debug.capture_screen`` 可直接读取 RGB565 单帧缓冲中的 LVGL 界面。单次抓屏无需订阅预览，也无需应用调用 ``flush()``。连续预览使用 ``lvgl_port.flush()``，与 ``img.flush()`` 共享预览通道和背压策略。两者均读取最近完成刷新的画面。控件变化后需先让 LVGL 完成刷新。
+
+对独立运行的应用，使用 CLI 的 ``capture screen`` 或连接时指定 ``probeRepl: false``，避免 REPL 探测中断程序。同一 Device Core 会话正在执行 Python 时并发抓屏会返回 ``DEVICE_BUSY``。此时可以订阅应用主动发布的 ``preview`` 事件。
+
 使用统一 Core 真机 CLI 的 ``--screen-output`` 显示测试图案并保存 JPEG；具体命令与验收要求见 :doc:`validation`。
 
 队列优先级与丢帧

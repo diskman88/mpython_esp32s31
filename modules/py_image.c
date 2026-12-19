@@ -1635,6 +1635,34 @@ static mp_obj_t py_image_draw_string(size_t n_args, const mp_obj_t *args, mp_map
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_string_obj, 2, py_image_draw_string);
 
+#if ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
+static mp_obj_t py_image_draw_qrcode(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    enum { ARG_x, ARG_y, ARG_text, ARG_scale };
+    static const mp_arg_t allowed_args[] = {
+        { MP_QSTR_x, MP_ARG_REQUIRED | MP_ARG_INT, {.u_int = 0} },
+        { MP_QSTR_y, MP_ARG_REQUIRED | MP_ARG_INT, {.u_int = 0} },
+        { MP_QSTR_text, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL} },
+        { MP_QSTR_scale, MP_ARG_INT, {.u_int = 4} },
+    };
+    mp_arg_val_t parsed[MP_ARRAY_SIZE(allowed_args)];
+    mp_arg_parse_all(n_args - 1, args + 1, kw_args, MP_ARRAY_SIZE(allowed_args), allowed_args, parsed);
+    image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
+    if (img->pixfmt != PIXFORMAT_BINARY && img->pixfmt != PIXFORMAT_GRAYSCALE && img->pixfmt != PIXFORMAT_RGB565) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected binary, grayscale or RGB565 image"));
+    }
+    size_t len;
+    const uint8_t *data = (const uint8_t *) mp_obj_str_get_data(parsed[ARG_text].u_obj, &len);
+    if (len > ESP_VISION_QR_MAX_BYTES) {
+        mp_raise_ValueError(MP_ERROR_TEXT("QR payload exceeds 106 bytes"));
+    }
+    if (!esp_vision_draw_qrcode(img, parsed[ARG_x].u_int, parsed[ARG_y].u_int, data, len, parsed[ARG_scale].u_int)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid QR scale or insufficient image space"));
+    }
+    return args[0];
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_draw_qrcode_obj, 1, py_image_draw_qrcode);
+#endif
+
 static mp_obj_t py_image_draw_string_utf8(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
 #if ESP_VISION_HAS_HEITI_FONT
     image_t *img = py_helper_arg_to_image(args[0], ARG_IMAGE_MUTABLE);
@@ -6597,6 +6625,9 @@ static const mp_rom_map_elem_t locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_draw_circle_quadrants), MP_ROM_PTR(&py_image_draw_circle_quadrants_obj)},
     {MP_ROM_QSTR(MP_QSTR_scroll),              MP_ROM_PTR(&py_image_scroll_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_string),         MP_ROM_PTR(&py_image_draw_string_obj)},
+    #if ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
+    {MP_ROM_QSTR(MP_QSTR_draw_qrcode),         MP_ROM_PTR(&py_image_draw_qrcode_obj)},
+    #endif
     {MP_ROM_QSTR(MP_QSTR_draw_string_utf8),    MP_ROM_PTR(&py_image_draw_string_utf8_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_cross),          MP_ROM_PTR(&py_image_draw_cross_obj)},
     {MP_ROM_QSTR(MP_QSTR_draw_arrow),          MP_ROM_PTR(&py_image_draw_arrow_obj)},
@@ -7376,6 +7407,23 @@ int py_image_descriptor_from_roi(image_t *img, const char *path, rectangle_t *ro
 }
 #endif // IMLIB_ENABLE_KEYPOINTS && IMLIB_ENABLE_IMAGE_FILE_IO
 
+#if ESP_VISION_HAS_IMAGE_CODEC
+// Load the board's frozen decoder only for encoded files or buffers.
+static mp_obj_t py_image_load(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    enum { ARG_source, ARG_background };
+    static const mp_arg_t allowed[] = {
+        { MP_QSTR_source, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL} },
+        { MP_QSTR_background, MP_ARG_INT, {.u_int = 0} },
+    };
+    mp_arg_val_t parsed[MP_ARRAY_SIZE(allowed)];
+    mp_arg_parse_all(n_args, args, kw_args, MP_ARRAY_SIZE(allowed), allowed, parsed);
+    mp_obj_t codec = mp_import_name(MP_QSTR__image_codec, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
+    return mp_call_function_2(mp_load_attr(codec, MP_QSTR_decode), parsed[ARG_source].u_obj,
+                              mp_obj_new_int(parsed[ARG_background].u_int));
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_load_obj, 0, py_image_load);
+#endif
+
 static const mp_rom_map_elem_t globals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__),            MP_OBJ_NEW_QSTR(MP_QSTR_image)},
     // Pixel formats
@@ -7462,6 +7510,9 @@ static const mp_rom_map_elem_t globals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_CODE128),             MP_ROM_INT(BARCODE_CODE128)},
     #endif
     {MP_ROM_QSTR(MP_QSTR_Image),               MP_ROM_PTR(&py_image_type)},
+    #if ESP_VISION_HAS_IMAGE_CODEC
+    {MP_ROM_QSTR(MP_QSTR_load),                MP_ROM_PTR(&py_image_load_obj)},
+    #endif
     #if defined(IMLIB_ENABLE_IMAGE_IO)
     {MP_ROM_QSTR(MP_QSTR_ImageIO),             MP_ROM_PTR(&py_imageio_type) },
     #else

@@ -70,9 +70,14 @@ void esp_vision_lcd_touch_deinit(void)
     }
 }
 
+bool esp_vision_lcd_touch_in_use(void)
+{
+    return s_lcd_touch != NULL || s_leased || s_initialized;
+}
+
 esp_err_t esp_vision_lcd_touch_acquire(void)
 {
-    if (s_lcd_touch != NULL || s_leased || s_initialized) {
+    if (esp_vision_lcd_touch_in_use()) {
         return ESP_ERR_INVALID_STATE;
     }
     esp_err_t ret = esp_vision_lcd_touch_init();
@@ -123,6 +128,11 @@ esp_err_t esp_vision_lcd_touch_read(esp_vision_lcd_touch_point_t points[ESP_VISI
 }
 
 #else
+
+bool esp_vision_lcd_touch_in_use(void)
+{
+    return false;
+}
 
 esp_err_t esp_vision_lcd_touch_acquire(void)
 {

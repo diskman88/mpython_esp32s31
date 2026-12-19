@@ -20,10 +20,6 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - 本地路径
      - 在 ESP-VISION 中的作用
      - 许可证
-   * - Ledong mPython 内置图标
-     - ``assets/ledong_icons.dat``、``assets/ledong_icons.LICENSE.txt``
-     - 参考项目的原始 PNG 图标及图标编号
-     - 著作权人授权 ESP-VISION 使用和分发；详见随附授权说明
    * - `思源黑体 <https://github.com/adobe-fonts/source-han-sans>`__
      - ``assets/heiti_20.c``、``assets/heiti_21.c``、``assets/heiti_22.c``、``assets/heiti_24.c``、``assets/OFL-Source-Han-Sans.txt``
      - 用户提供的 LVGL 位图字体，生成信息中的源文件名标明思源黑体 SC Medium
@@ -67,7 +63,7 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
    * - Ledong Max S31 教育扩展
      - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
      - 教育接口、外设、串口、网络和图形。参考接口与声明见 :doc:`/target-support/labplus`。
-     - 独立实现为 Apache-2.0。``adafruit_miniqr.py`` 改编自 Labplus a88e7ad0 的同名模块，保留 Kazuhiko Arase、Sam Curren 和 Adafruit 的署名及 MIT 许可。
+     - 独立实现为 Apache-2.0
    * - micropython-lib 扩展依赖
      - ``lib/micropython/lib/micropython-lib/``
      - dht、onewire、ds18x20、neopixel、umqtt.simple、umqtt.robust 及其依赖
@@ -94,7 +90,7 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - MIT
    * - `LVGL <https://github.com/lvgl/lvgl>`__ 9.5.0 和 `LVGL MicroPython 绑定 <https://github.com/lvgl/lv_binding_micropython>`__
      - 组件仓库和 ``lib/lv_binding_micropython``
-     - 图形库和 Python 绑定生成器
+     - 图形库、Python 绑定生成器和 Project Nayuki 的二维码编码器 ``qrcodegen``
      - MIT；适用上游许可证声明
    * - `esp_lvgl_port <https://components.espressif.com/components/espressif/esp_lvgl_port/versions/2.9.2>`__ 2.9.2
      - 组件仓库；``tools/prepare_lvgl_port.py``、``tools/prepare_lvgl_display.py`` 与 ``tools/tests/fixtures/lvgl_port/`` 中的原样测试源

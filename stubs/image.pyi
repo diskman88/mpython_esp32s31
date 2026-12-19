@@ -6,6 +6,12 @@ from __future__ import annotations
 
 from typing import Any, Callable, Sequence, overload
 
+#: Load a non-interlaced 8-bit PNG or baseline JPEG into an RGB565 image on Ledong Max S31.
+#: source: file path or encoded bytes, up to 2 MiB, 854 pixels per side and 480 × 854 total pixels.
+#: background: RGB565 color for PNG alpha blending, black by default.
+def load(source: str | bytes | bytearray | memoryview, background: int = 0) -> Image: ...
+
+
 #: 1-bpp black-and-white pixel format (one bit per pixel).
 BINARY: int
 #: 8-bit grayscale pixel format.
@@ -641,6 +647,11 @@ class Image:
     #: x, y: top-left of the text line; missing glyphs are rendered as '?'.
     #: auto_wrap: wrap at the image's right edge, returning to the original x coordinate.
     def draw_string_utf8(self, x: int, y: int, text: str, color: Color = ..., auto_wrap: bool = False) -> Image: ...
+    #: Draw a black QR code on white, including a four-module border. Return this image.
+    #: On standard Ledong Max S31 firmware, no LVGL initialization is needed.
+    #: x, y: top left of the border. scale: positive integer pixels per module.
+    #: text: UTF-8 string or bytes, up to 106 bytes. Raises ValueError if it cannot fit.
+    def draw_qrcode(self, x: int, y: int, text: str | bytes, scale: int = 4) -> Image: ...
     #: Draw a cross marker centered at (x, y).
     def draw_cross(self, x: int, y: int, color: Color = ..., size: int = 5, thickness: int = 1) -> Image: ...
     @overload

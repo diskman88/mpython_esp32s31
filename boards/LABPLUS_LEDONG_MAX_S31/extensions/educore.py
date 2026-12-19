@@ -171,35 +171,67 @@ class ultrasonic:
 
 
 class OLED:
+    def __init__(self):
+        self._lcd = None
+        self._img = None
+
     def print(self, _str):
-        display = board.screen
-        display.clear(0)
+        if self._lcd is None:
+            import display
+            import image
+            lcd = display.Display()
+            try:
+                self._img = image.Image(lcd.width(), lcd.height(), image.RGB565)
+            except Exception:
+                lcd.deinit()
+                raise
+            self._lcd = lcd
+        self._img.clear()
         for index, line in enumerate(str(_str).split("\n")):
-            display.DispChar(line, 0, 24 * index, auto_wrap=True)
-        display.show()
+            self._img.draw_string_utf8(0, 24 * index, line, color=0xffff, auto_wrap=True)
+        self._lcd.write(self._img, fit=False)
 
     def clear(self):
-        board.screen.clear(0)
-        board.screen.show()
+        self.print("")
+
+    def deinit(self):
+        if self._lcd is not None:
+            self._lcd.deinit()
+            self._lcd = None
+            self._img = None
 
 
 class WiFi:
-    def __init__(self):
-        self._network = None
-
     def _driver(self):
-        if self._network is None:
-            self._network = board.wifi()
-        return self._network
+        import network
+        return network.WLAN(network.STA_IF)
 
     def connect(self, ssid, psd, timeout=10000):
-        self._driver().connectWiFi(ssid, psd, timeout)
+        import time
+        if timeout < 0:
+            raise ValueError("timeout must be non-negative")
+        sta = self._driver()
+        sta.active(True)
+        if sta.isconnected():
+            if sta.config("ssid") == ssid:
+                return
+            sta.disconnect()
+        sta.connect(ssid, psd)
+        start = time.ticks_ms()
+        while not sta.isconnected():
+            if time.ticks_diff(time.ticks_ms(), start) >= timeout:
+                try:
+                    sta.disconnect()
+                except OSError:
+                    pass
+                raise OSError("Wi-Fi connection timed out")
+            time.sleep_ms(100)
 
     def status(self):
         return self._driver().isconnected()
 
     def info(self):
-        return str(self._driver().sta.ifconfig())
+        return str(self._driver().ifconfig())
 
 
 wifi = WiFi()

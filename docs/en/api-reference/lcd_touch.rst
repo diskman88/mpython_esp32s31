@@ -34,14 +34,6 @@ The touch device is shared. Creating a new ``Touch()`` transfers ownership to th
 
    Runnable examples: ``example/06-Peripherals/03-Touch/touch_read.py`` and ``example/06-Peripherals/03-Touch/touch_lcd.py``.
 
-Built-in touchscreen test
--------------------------
-
-Ledong Max S31 includes a touchscreen test that draws touch trails on the LCD. Run it from the MicroPython REPL, then drag across the screen. Press Ctrl+C to stop and release the touchscreen and display.
-
-.. code-block:: python
-
-   import touch_lcd
-   touch_lcd.run()
+Run the ``touch_lcd.py`` example on Ledong Max S31, then drag across the screen to draw touch trails. Press Ctrl+C to release the touchscreen and display.
 
 .. include:: _generated/lcd_touch.rst

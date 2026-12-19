@@ -25,6 +25,6 @@ Labplus 主控与扩展
    finally:
        light.deinit()
 
-外接模块请查看产品手册中的接口位置、供电与电平要求。程序使用原生 GPIO 编号。共用 I²C0 的器件需要不同地址。普通项目可从 ``machine`` 和 ``mpython`` 入手，仅在课程明确要求时使用 ``educore``。
+外接模块请查看产品手册中的接口位置、供电与电平要求。程序使用原生 GPIO 编号。共用 I²C0 的器件需要不同地址。普通项目可从 ``machine`` 和 ``mpython`` 入手。
 
-连接无线网络时，``mpython.wifi.connectWiFi()`` 的默认连接超时为 10000 毫秒。连接成功后可以调用 ``sta.status("rssi")`` 读取 dBm 值。数值越接近 0，信号越强。
+使用 ``sta = network.WLAN(network.STA_IF)`` 获取无线接口，调用 ``sta.active(True)`` 和 ``sta.connect(ssid, password)``。等到 ``sta.isconnected()`` 为真后，可通过 ``sta.status("rssi")`` 读取信号强度，单位为 dBm。

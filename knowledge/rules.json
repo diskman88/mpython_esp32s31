@@ -43,16 +43,6 @@
         "sensor.barometer"
       ]
     },
-    "mpython.screen": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
-    "mpython.wifi": {
-      "capabilities": [
-        "network.wifi"
-      ]
-    },
     "educore.parrot": {
       "capabilities": [
         "motor.dc"
@@ -140,21 +130,6 @@
         "HC-SR04 · Echo 需兼容 3.3 V"
       ]
     },
-    "gui": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
-    "lv_oled": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
-    "lv_gui": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
     "imu": {
       "anyCapabilities": [
         "sensor.accelerometer",
@@ -186,22 +161,7 @@
         "K210 / K230 / V831"
       ]
     },
-    "lv_gui.LV_GUI": {
-      "capabilities": [
-        "display.lvgl"
-      ]
-    },
-    "lv_gui.GUI_Widget": {
-      "capabilities": [
-        "display.lvgl"
-      ]
-    },
-    "lv_gui.CANVAS": {
-      "capabilities": [
-        "graphics.canvas"
-      ]
-    },
-    "lv_gui.CANVAS.draw_qrcode": {
+    "image.Image.draw_qrcode": {
       "capabilities": [
         "graphics.qrcode"
       ]
@@ -282,16 +242,6 @@
         "水位传感器"
       ]
     },
-    "mpython.TFT_displayer": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
-    "mpython.screen_deinit": {
-      "capabilities": [
-        "display.lcd"
-      ]
-    },
     "educore.OLED": {
       "capabilities": [
         "display.lcd"
@@ -340,16 +290,6 @@
     "mpython.MOTION.Gyroscope": {
       "capabilities": [
         "sensor.gyroscope"
-      ]
-    },
-    "mpython.try_connect_wifi": {
-      "capabilities": [
-        "network.wifi"
-      ]
-    },
-    "mpython.sync_ntp": {
-      "capabilities": [
-        "network.wifi"
       ]
     },
     "network.WLAN": {
@@ -519,12 +459,14 @@
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
-          "gui.UI.qr_code"
+          "image.Image.draw_qrcode"
         ],
         "capabilities": [
           "sensor.light",
           "sensor.barometer",
-          "display.lcd"
+          "display.lcd",
+          "graphics.canvas",
+          "graphics.qrcode"
         ]
       }
     },
@@ -619,6 +561,46 @@
       }
     },
     {
+      "id": "drawing",
+      "path": "example/06-Peripherals/01-Display/tft_drawing.py",
+      "title": "绘制图形和中文",
+      "description": "直接创建 RGB565 图像，绘制矩形、圆和中文，再刷新屏幕。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "image.Image.draw_string_utf8",
+          "display.Display.write"
+        ],
+        "capabilities": [
+          "graphics.canvas",
+          "display.lcd"
+        ]
+      }
+    },
+    {
+      "id": "image_load",
+      "path": "example/06-Peripherals/01-Display/image_decode.py",
+      "title": "显示 PNG 或 JPEG 图片",
+      "description": "先上传 /flash/photo.jpg 或修改示例中的文件路径。只解码一次，复用返回的 RGB565 图像。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "image.load",
+          "display.Display.write"
+        ],
+        "capabilities": [
+          "display.lcd"
+        ],
+        "files": [
+          "/flash/photo.jpg"
+        ]
+      }
+    },
+    {
       "id": "camera",
       "path": "example/06-Peripherals/01-Display/lcd_preview.py",
       "title": "相机实时预览",
@@ -628,9 +610,86 @@
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
-          "sensor.snapshot"
+          "sensor.snapshot",
+          "display.Display.write",
+          "image.Image.draw_string_utf8"
         ],
         "capabilities": [
+          "display.lcd",
+          "camera"
+        ]
+      }
+    },
+    {
+      "id": "lvgl_controls",
+      "path": "example/06-Peripherals/05-LVGL/lvgl_touch_counter.py",
+      "title": "LVGL 触摸按钮与计数器",
+      "description": "适合播放器、菜单等交互界面。通过控件事件更新标签，由 LVGL 独占屏幕和触摸。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "lvgl_port.init",
+          "lvgl_port.deinit",
+          "lvgl.screen_active",
+          "lvgl.label",
+          "lvgl.button",
+          "lvgl.obj.add_event_cb",
+          "lvgl.EVENT.CLICKED"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "display.lcd",
+          "display.touch"
+        ]
+      }
+    },
+    {
+      "id": "lvgl_preview",
+      "path": "example/06-Peripherals/05-LVGL/lvgl_preview.py",
+      "title": "在上位机查看 LVGL 界面",
+      "description": "每秒向预览通道提交两次已刷新的界面。只需单次抓屏时，上位机可直接使用 capture screen。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "lvgl_port.init",
+          "lvgl_port.flush",
+          "lvgl_port.deinit",
+          "lvgl.screen_active",
+          "lvgl.label",
+          "lvgl.ALIGN.CENTER"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "display.lcd"
+        ]
+      }
+    },
+    {
+      "id": "lvgl_camera",
+      "path": "example/06-Peripherals/05-LVGL/lvgl_camera.py",
+      "title": "LVGL 相机取景窗与标签",
+      "description": "相机与控件同屏时使用共享 RGB565 缓冲区和 lv.canvas，在预览区域外显示标签。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "lvgl_port.init",
+          "lvgl_port.deinit",
+          "lvgl.screen_active",
+          "lvgl.label",
+          "sensor.snapshot",
+          "lvgl.canvas",
+          "lvgl.canvas.set_buffer",
+          "lvgl.COLOR_FORMAT.RGB565",
+          "lvgl.obj.invalidate"
+        ],
+        "capabilities": [
+          "display.lvgl",
           "display.lcd",
           "camera"
         ]
@@ -805,7 +864,6 @@
     "mpython": [
       "sensor.light",
       "motor.dc",
-      "display.lcd",
       "button.a"
     ]
   }

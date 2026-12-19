@@ -7,12 +7,24 @@ The ``image`` module provides the :py:class:`Image` object and the vision algori
 
 The ESP32-P4 board profiles and LABPLUS Ledong Max S31 enable the ZXing-C++ barcode backend and :py:meth:`image.Image.find_barcodes`. The backend accepts grayscale images and recognizes EAN/UPC and Code 128 formats. See ``example/05-Feature-Detection/barcode_lcd.py`` for LCD display and host preview.
 
+On Ledong Max S31, ``image.load("/flash/photo.jpg")`` or ``image.load(data, background=0xffff)`` decodes a baseline JPEG or non-interlaced 8-bit PNG from a path or byte buffer into an RGB565 image. PNG alpha blends with the specified background color, which defaults to black. The encoded size limit is 2 MiB. The longest side is limited to 854 pixels and the pixel count to 480 × 854. Decode once and reuse the image.
+
 Drawing and Color-Blob Tracking
 -------------------------------
 
 On LABPLUS Ledong Max S31, ``draw_string_utf8()`` draws using the built-in 22-pixel font without starting LVGL. It supports binary, grayscale and RGB565 images. Missing glyphs use ``?``; other boards raise ``NotImplementedError``. The font data is shared with LVGL when that optional integration is enabled. See ``example/02-Image-Processing/00-Drawing/chinese_text.py``.
 
 ``draw_polygon()``, ``draw_triangle()``, ``draw_rounded_rectangle()``, ``draw_circle_quadrants()`` and ``scroll()`` provide additional in-place drawing operations. ``draw_image()`` provides image blitting. The new geometry and scroll operations support binary, grayscale and RGB565 images.
+
+Standard Ledong Max S31 firmware provides ``img.draw_qrcode(x, y, text, scale=4)``. It draws a black QR code on white in a binary, grayscale or RGB565 image and returns the same image. Pass a UTF-8 string or bytes up to 106 bytes (byte mode, versions 1–5, error correction L). The origin includes the four-module white border. The positive integer ``scale`` sets pixels per module. The total side length at the default scale is 116 to 180 pixels. Excess data, invalid placement or insufficient room raises ``ValueError`` before drawing. The encoder is compiled with LVGL and requires no LVGL initialization. Custom builds with LVGL disabled omit this method. To detect existing codes, use ``img.find_qrcodes()``.
+
+.. code-block:: python
+
+   import image
+
+   img = image.Image(200, 200, image.RGB565)
+   img.clear()
+   img.draw_qrcode(10, 10, "Hello Labplus", scale=4)
 
 .. code-block:: python
 

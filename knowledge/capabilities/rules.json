@@ -17,22 +17,18 @@
     "note": "仅绑定本机回环地址。"
   },
   "graphics.canvas": {
-    "api": "lv_gui.CANVAS.draw_label",
+    "api": "image.Image.draw_string_utf8",
     "requires": [
       "display.lcd"
     ]
   },
   "graphics.qrcode": {
-    "api": "lv_gui.CANVAS.draw_qrcode",
+    "api": "image.Image.draw_qrcode",
     "requires": [
-      "graphics.canvas"
-    ],
-    "libraries": [
-      "adafruit_miniqr"
+      "display.lcd"
     ]
   },
   "display.lvgl": {
-    "api": "lv_gui.LV_GUI",
     "note": "画布 API 与原生 LVGL 控件分别判断。",
     "libraries": [
       "lvgl",

@@ -7,12 +7,24 @@ image -- 图像处理
 
 ESP32-P4 板级配置和 LABPLUS Ledong Max S31 启用 ZXing-C++ 条形码后端及 :py:meth:`image.Image.find_barcodes`\ 。该后端接收灰度图像，支持 EAN/UPC 和 Code 128 格式。LCD 显示与主机预览示例见 ``example/05-Feature-Detection/barcode_lcd.py``。
 
+乐动 Max S31 用 ``image.load("/flash/photo.jpg")`` 或 ``image.load(data, background=0xffff)`` 从路径或字节缓冲区解码基线 JPEG、非交错 8 位 PNG，直接获得 RGB565 图像。``background`` 是 PNG 透明像素的混合背景色，默认黑色。编码数据最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。重复显示时只需解码一次。
+
 绘图与颜色色块追踪
 ------------------
 
 在 LABPLUS Ledong Max S31 上，``draw_string_utf8()`` 使用内置 22 像素字体绘制文本，无需启动 LVGL，支持二值、灰度和 RGB565 图像。缺失的字形使用 ``?``；其他开发板抛出 ``NotImplementedError``。启用可选 LVGL 集成时，两者共享字体数据。示例见 ``example/02-Image-Processing/00-Drawing/chinese_text.py``。
 
 ``draw_polygon()``、``draw_triangle()``、``draw_rounded_rectangle()``、``draw_circle_quadrants()`` 和 ``scroll()`` 提供额外的原地绘图操作。``draw_image()`` 可用于图像叠加。这些新增几何图形和滚动操作支持二值、灰度和 RGB565 图像。
+
+乐动 Max S31 标准固件提供 ``img.draw_qrcode(x, y, text, scale=4)``。它在二值、灰度或 RGB565 图像上绘制白底黑码，返回原图像。``text`` 可传 UTF-8 字符串或字节串，最多 106 字节（字节模式，版本 1–5，纠错级别 L）。坐标包含四格白边，``scale`` 是每格的像素数，必须为正整数。默认比例下完整图案边长为 116 至 180 像素。内容过长、位置越界或空间不足会在绘图前抛出 ``ValueError``。此方法复用随 LVGL 编译的编码器，无需启动 LVGL，关闭 LVGL 的自定义构建不提供该方法。识别图片中的二维码使用 ``img.find_qrcodes()``。
+
+.. code-block:: python
+
+   import image
+
+   img = image.Image(200, 200, image.RGB565)
+   img.clear()
+   img.draw_qrcode(10, 10, "Hello Labplus", scale=4)
 
 .. code-block:: python
 

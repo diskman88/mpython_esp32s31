@@ -207,8 +207,6 @@ def inspect_build(folder, board, version, extract):
             factory = ast.unparse(node.value.func)
             if factory == '_LazyPeripheral' and node.value.args:
                 factory = ast.unparse(node.value.args[0])
-            elif factory == '_ScreenFacade':
-                factory = 'TFT_displayer'
             elif factory.startswith('_'):
                 continue
             for key, member in list(modules['mpython'].items()):

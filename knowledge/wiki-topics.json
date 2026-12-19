@@ -83,7 +83,6 @@
         "machine",
         "esp",
         "esp32",
-        "framebuf",
         "onewire",
         "dht",
         "ds18x20",
@@ -202,18 +201,6 @@
       "source": "labplus"
     },
     {
-      "id": "gui",
-      "source": "labplus",
-      "title": "图形界面",
-      "description": "绘图与界面辅助模块",
-      "items": [
-        "gui",
-        "lv_gui",
-        "lv_oled",
-        "mpython_tft"
-      ]
-    },
-    {
       "id": "audio",
       "title": "音频与语音",
       "description": "录音、播放、语音识别和对话",
@@ -305,11 +292,10 @@
     {
       "id": "extra",
       "source": "third-party",
-      "title": "数值计算与编码",
-      "description": "数组计算与二维码生成",
+      "title": "数值计算",
+      "description": "数组计算",
       "items": [
-        "ulab",
-        "adafruit_miniqr"
+        "ulab"
       ]
     },
     {
@@ -324,10 +310,9 @@
     {
       "id": "demo",
       "title": "固件内置示例",
-      "description": "读卡与触摸演示",
+      "description": "读卡演示",
       "items": [
-        "rfid_wallet_demo",
-        "touch_lcd"
+        "rfid_wallet_demo"
       ],
       "source": "inventory"
     },
@@ -341,8 +326,8 @@
         "_audio_codec",
         "_audiofile",
         "_boot",
+        "_image_codec",
         "_ledong_adc",
-        "_ledong_icons",
         "_onewire",
         "board_inisetup",
         "esp_vision_launcher",
@@ -382,9 +367,14 @@
       "title": "显示、触摸与摄像头",
       "description": "在屏幕上观察和操作",
       "items": [
+        "drawing",
+        "image_load",
         "qr",
         "touch",
-        "camera"
+        "camera",
+        "lvgl_controls",
+        "lvgl_preview",
+        "lvgl_camera"
       ]
     },
     {

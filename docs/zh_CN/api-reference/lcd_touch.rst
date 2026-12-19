@@ -34,14 +34,6 @@ lcd_touch -- 触摸输入
 
    可运行示例：``example/06-Peripherals/03-Touch/touch_read.py`` 和 ``example/06-Peripherals/03-Touch/touch_lcd.py``。
 
-固件内置触摸测试
-----------------
-
-Ledong Max S31 固件内置触摸测试，可在 LCD 上绘制手指轨迹。在 MicroPython REPL 中运行下面两行，然后在屏幕上滑动。按 Ctrl+C 退出并释放触摸和显示设备。
-
-.. code-block:: python
-
-   import touch_lcd
-   touch_lcd.run()
+在乐动 Max S31 上直接运行 ``touch_lcd.py`` 示例，在屏幕上滑动即可绘制轨迹。按 Ctrl+C 停止并释放触摸和显示设备。
 
 .. include:: _generated/lcd_touch.rst

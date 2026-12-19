@@ -20,10 +20,6 @@ The following table lists the direct dependencies most relevant to redistributio
      - Local path
      - Role in ESP-VISION
      - License
-   * - Ledong mPython built-in icons
-     - ``assets/ledong_icons.dat``, ``assets/ledong_icons.LICENSE.txt``
-     - Original PNG icon artwork and reference icon IDs from the reference project
-     - The copyright holder authorized ESP-VISION to use and distribute the icons; see the accompanying permission notice
    * - `Source Han Sans <https://github.com/adobe-fonts/source-han-sans>`__
      - ``assets/heiti_20.c``, ``assets/heiti_21.c``, ``assets/heiti_22.c``, ``assets/heiti_24.c``, ``assets/OFL-Source-Han-Sans.txt``
      - User-supplied generated LVGL bitmap fonts; source filename identifies Source Han Sans SC Medium
@@ -67,7 +63,7 @@ The following table lists the direct dependencies most relevant to redistributio
    * - Ledong Max S31 classroom extensions
      - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
      - Education, peripherals, UART, networking and graphics. See :doc:`/target-support/labplus` for reference interfaces and notices.
-     - Apache-2.0 for independent implementations. Adapted ``adafruit_miniqr.py`` from Labplus a88e7ad0 retains the MIT license and credits to Kazuhiko Arase, Sam Curren and Adafruit.
+     - Apache-2.0 for independent implementations
    * - micropython-lib extension dependencies
      - ``lib/micropython/lib/micropython-lib/``
      - dht, onewire, ds18x20, neopixel, umqtt.simple, umqtt.robust and dependencies
@@ -94,7 +90,7 @@ The following table lists the direct dependencies most relevant to redistributio
      - MIT
    * - `LVGL <https://github.com/lvgl/lvgl>`__ 9.5.0 and `LVGL MicroPython binding <https://github.com/lvgl/lv_binding_micropython>`__
      - Component Registry and ``lib/lv_binding_micropython``
-     - Graphics library and Python binding generator
+     - Graphics library, Python binding generator and the ``qrcodegen`` encoder by Project Nayuki
      - MIT; upstream license notices apply
    * - `esp_lvgl_port <https://components.espressif.com/components/espressif/esp_lvgl_port/versions/2.9.2>`__ 2.9.2
      - Component Registry; ``tools/prepare_lvgl_port.py``, ``tools/prepare_lvgl_display.py`` and verbatim sources in ``tools/tests/fixtures/lvgl_port/``

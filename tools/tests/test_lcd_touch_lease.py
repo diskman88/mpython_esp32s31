@@ -52,7 +52,9 @@ void esp_vision_lcd_touch_deinit(void);
 '''
         main = r'''
 int main(void) {
+    assert(!esp_vision_lcd_touch_in_use());
     assert(esp_vision_lcd_touch_init()==0);
+    assert(esp_vision_lcd_touch_in_use());
     assert(esp_vision_lcd_touch_acquire()==ESP_ERR_INVALID_STATE);
     esp_vision_lcd_touch_deinit();
     assert(esp_vision_lcd_touch_acquire()==0);
@@ -60,9 +62,11 @@ int main(void) {
     fail_close=1;
     assert(esp_vision_lcd_touch_release()==ESP_FAIL);
     assert(s_leased && s_initialized && s_lcd_touch==NULL);
+    assert(esp_vision_lcd_touch_in_use());
     fail_close=0;
     assert(esp_vision_lcd_touch_release()==0);
     assert(!s_leased && !s_initialized && deinitializations==3);
+    assert(!esp_vision_lcd_touch_in_use());
     assert(esp_vision_lcd_touch_acquire()==0 && initialized==3);
     assert(esp_vision_lcd_touch_release()==0);
     return 0;

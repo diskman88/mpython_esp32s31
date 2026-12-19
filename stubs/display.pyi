@@ -12,6 +12,11 @@ from image import Image
 ROI = tuple[int, int, int, int] | Sequence[int]
 
 
+#: Read the LCD owner without initializing the panel. Returns "display", "lvgl" or None.
+#: A replaceable boot splash counts as None. A separate touch handle may still be active.
+def owner() -> str | None: ...
+
+
 #: ESP32 display object for the board LCD.
 class ESP32Display:
     #: Create and initialize the display.

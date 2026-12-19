@@ -6,6 +6,13 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Support LVGL screen capture and `lvgl_port.flush()` preview on Ledong Max S31 using the existing RGB565 panel buffer.
+- Add read-only `display.owner()` and a Labplus MCP `plan_display` tool for selecting, reusing and switching LCD paths.
+- Add board-specific LCD and LVGL selection guidance to Labplus MCP and the development skill. Filter LVGL examples by the compiled widget and camera APIs.
+- Add `image.Image.draw_qrcode()` to standard Ledong Max S31 firmware using the existing LVGL QR encoder without starting the UI.
+- Add `image.load()` on Ledong Max S31 for decoding PNG and baseline JPEG files or buffers into RGB565 images.
+
+- Add a Ledong Max S31 example that shares a QVGA RGB565 buffer between camera capture and an LVGL canvas.
 - Add a Windows setup guide, PowerShell environment checks and the ESP-IDF v6.1.1 PARLIO VSYNC patch for Labplus Ledong Max S31.
 
 - Allow the launcher host test to read generated headers from an out-of-tree mpy-cross build via `ESP_VISION_MPY_CROSS_BUILD`.
@@ -26,7 +33,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Initialize the LABPLUS_LEDONG_MAX_S31 display on hardware startup and show an embedded Ledong MAX splash until the first application draw.
 - Generate a board-aware Labplus static wiki and read-only MCP catalog with Ledong Max S31 guides, API references, examples and hardware resources.
 - Add a Device Core station test for LABPLUS_LEDONG_MAX_S31 with paired GPIO loopback, operator-confirmed motor checks and per-device JSON results.
-- Add Ledong Max S31 classroom APIs, external sensor and UART adapters, QR generation, display helpers, MQTT clients, local rules and loopback HTTP routes.
+- Add Ledong Max S31 classroom APIs, external sensor and UART adapters, MQTT clients, local rules and loopback HTTP routes.
 - Add Ledong Max S31 number mapping, object-style I²C access, servo output and HC-SR04 ranging.
 - Add LCD examples for YOLO11 object detection and MobileNetV2 image classification.
 - Enable EAN/UPC and Code 128 barcode detection on LABPLUS Ledong Max S31 and add a live LCD example.
@@ -38,7 +45,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Add experimental Xiaozhi protocol and push-to-talk integration for Ledong Max S31.
 - Add an internal Flash storage example for boards without an SD card, including Ledong Max S31.
 - Add an explicit factory FAT image builder that overlays shared and board-specific filesystem files without changing normal firmware flashing.
-- Add a board-specific mpython facade for Ledong Max S31 peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; Wi-Fi connection and AP management; the `screen` drawing interface with reference icons and examples; and connector pin modes and examples.
+- Add a board-specific mpython facade for Ledong Max S31 peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; and connector pin modes and examples.
 - Add direct UTF-8 text drawing to Ledong Max S31 images using the shared 22-pixel font without requiring LVGL.
 - Add polygon, triangle, rounded-rectangle, circle-quadrant drawing and in-place scrolling to image.Image.
 - Add a built-in 22-pixel Chinese LVGL default font and a touchscreen example for Ledong Max S31.
@@ -78,6 +85,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Report conflicting LCD and touch owners before starting LVGL and reject superseded display handles.
+- Prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM on Ledong Max S31 so LVGL and GMF audio playback can run together.
 - Select an installed MSVC 14.44 toolset for Windows mpy-cross builds when the same Visual Studio installation defaults to 14.5x and no toolset is specified.
 - Run the ESP Board Manager generator in UTF-8 mode so Windows builds can capture Unicode diagnostics on GBK systems.
 - Use the GNU patch executable bundled with Git for Windows when preparing TinyUSB if patch is missing from PATH.
@@ -108,6 +117,12 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Keep host regression fixtures aligned with the UVC publication epoch and EV-MUX bootstrap changes.
 - Verify that P4 software fallback produces 4:2:2 color JPEGs and grayscale JPEGs.
 - Use the host's temporary directory for the native UVC logo test, align the English and Chinese UVC examples, and correct the English UVC page heading for strict documentation builds.
+
+### Removed
+
+- Disable `framebuf` on Ledong Max S31 and migrate drawing, scrolling and transparent overlays to `image.Image`.
+- Drop the Ledong `gui`, `lv_oled` and `adafruit_miniqr` modules. The classroom `educore.oled` API now draws directly on an image. Run `touch_lcd.py` from the examples directory.
+- Remove the 74 built-in Ledong Max S31 icons, the `lv_gui` wrapper, `mpython_tft` and the `mpython` display, Wi-Fi and clock synchronization helpers. Use `display`, `image`, `network.WLAN` and `ntptime` directly.
 
 ## [2026.11.14]
 

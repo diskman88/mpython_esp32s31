@@ -3,11 +3,13 @@ Ledong Max S31 教育扩展
 
 :link_to_translation:`en:[English]`
 
-Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三方库和教学专用库分类。通用编程使用 ``machine`` 或 ``mpython``，仅指定课程使用 ``educore``。附带构建数据时，可在“完整固件 API 清单”核对静态成员和缺失依赖。上游文档中的接口可能随构建配置变化。
+Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三方库和教学专用库分类。通用编程使用 ``machine`` 或 ``mpython``。附带构建数据时，可在“完整固件 API 清单”核对静态成员和缺失依赖。上游文档中的接口可能随构建配置变化。
 
 这些模块随 ``LABPLUS_LEDONG_MAX_S31`` 固件冻结。仅需导入所用模块，无需复制旧文件系统。保留 ESP-VISION 的启动和存储初始化。下例读取板载光照和气压，在 LCD 上显示读数和二维码 5 秒。
 
 硬件上电或复位时，固件在执行用户脚本前初始化 480 × 854 屏幕并显示内置 Ledong MAX 开机图。默认尺寸的 ``display.Display()`` 复用该显示缓冲区。首次绘图或清屏会替换开机图，出厂 ``main.py`` 会自动切换至摄像头预览。无需显示时可执行 ``display.Display().deinit()`` 释放资源。MicroPython 软复位不重播开机图。显示失败不会阻止脚本或 REPL 启动。
+
+同时使用 LVGL 和 ``audio.play()`` 时，GMF 播放任务需要在内部 RAM 中分配连续的 24 KiB 栈。板级默认配置让普通分配优先使用 PSRAM，并为必须使用内部 RAM 的任务和驱动预留 64 KiB。若创建任务失败，请检查内部 RAM 的最大连续空闲块。仅看 ``gc.mem_free()`` 无法判断栈空间是否足够。
 
 公共协议和算法位于 ``drivers/labplus/``。各板在 ``manifest.py`` 中选用驱动，并在板级适配器中处理GPIO 范围检查和总线。可以用 ``from sht20 import SHT20`` 单独导入温湿度模块。原有的 ``from bluebit import SHT20`` 仍指向同一个类。I²C 超声波使用 ``ultrasonic.Ultrasonic``，双 GPIO 测距使用 ``hcsr04.HCSR04``。连接前确认模块型号、信号电平和供电。
 
@@ -20,29 +22,116 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
 .. code-block:: python
 
    import time
-   import gui
+   import display
+   import image
    import mpython
 
+   lcd = display.Display()
    try:
        lux = mpython.light.read()
        hpa = mpython.barometer.read()[1] / 100
        text = "%.1f lx / %.1f hPa" % (lux, hpa)
        print(text)
-       screen = mpython.screen
-       screen.clear(0)
-       screen.DispChar(text, 4, 4)
-       gui.UI().qr_code(text, 4, 36, 4)
-       screen.show()
+       img = image.Image(lcd.width(), lcd.height(), image.RGB565)
+       img.clear()
+       img.draw_string_utf8(4, 4, text, color=0xffff)
+       img.draw_qrcode(4, 36, text, scale=4)
+       lcd.write(img, fit=False)
        time.sleep(5)
    finally:
-       mpython.deinit()
+       try:
+           lcd.deinit()
+       finally:
+           mpython.deinit()
+
+相机、图像与屏幕
+------------------
+
+``sensor`` 负责采集。``sensor.snapshot()`` 返回一个 ``image.Image`` 对象，示例中通常把它命名为 ``img``。无需摄像头时，可以直接创建空白图像。处理图像或运行识别算法不要求开启 LCD。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 47 28
+
+   * - 用途
+     - 数据流
+     - 谁刷新 LCD
+   * - 实时取景、识别框
+     - ``sensor.snapshot()`` → 在 ``img`` 上绘制 → ``lcd.write(img)``
+     - ``display.Display``
+   * - 静态图形、中文、二维码
+     - 创建 RGB565 图像 → ``img.draw_string_utf8()`` 或 ``img.draw_qrcode()`` → ``lcd.write(img)``
+     - ``display.Display``
+   * - 播放器、触摸按钮、菜单
+     - ``lvgl_port.init()`` → 创建标签和控件 → 更新控件属性
+     - LVGL
+   * - 在界面中嵌入取景窗
+     - ``sensor.snapshot(pixels)`` → 在同一缓冲区绘制 → ``preview.invalidate()``
+     - LVGL 的 ``lv.canvas`` 控件
+
+**普通显示**　先创建 ``lcd = display.Display()``。``lcd.write(img)`` 默认适配屏幕。保持原始尺寸时使用 ``lcd.write(img, x=x, y=y, fit=False)``。直接画到相机帧上的文字和框会修改图像像素；只想在预览区外显示结果时，可用 LVGL 标签或将图像与文字分别绘制到一张独立画布。参见 ``example/06-Peripherals/01-Display/lcd_preview.py``。
+
+**图片与触摸**　``image.load()`` 将 PNG 或基线 JPEG 解码成 RGB565 图像。普通显示先创建 ``tp = lcd_touch.Touch()``，用 ``tp.read()`` 读取触点，用完调用 ``tp.deinit()``。触摸画线示例在 ``example/06-Peripherals/03-Touch/touch_lcd.py``。
+
+**普通绘图**　``img.draw_qrcode(4, 36, text, scale=4)`` 在当前图像上绘制二维码，使用 ``lcd.write(img, fit=False)`` 按原尺寸显示。绘制进度条可以用两次 ``img.draw_rectangle()`` 分别画边框和填充部分。
+
+**像素与叠图**　乐动 Max S31 固件未启用 ``framebuf``。请直接用 ``img.set_pixel()``、``img.draw_line()``、``img.draw_rectangle()`` 和 ``img.scroll()``。叠图用 ``img.draw_image()``，灰度索引可搭配 256 项 RGB565 颜色表和 256 项灰度透明度表。二值图的每行对齐到 32 位。使用依赖自定义行跨度、单色屏位序或 2 位、4 位灰度的外接屏驱动时，需要按驱动要求转换数据。
+
+**LVGL 显示**　``lvgl_port`` 管理屏幕和触摸，``lvgl`` 管理控件和刷新。普通显示和 LVGL 不能同时控制同一块 LCD。切换前先释放当前显示对象，普通显示调用 ``lcd.deinit()``，LVGL 调用 ``lvgl_port.deinit()``。
+
+**缓冲区**　无参数的 ``sensor.snapshot()`` 会复用采集内存。要保留旧帧，先复制或提供单独的可写缓冲区。RGB565 的 320 × 240 预览占 150 KiB，480 × 854 全屏图像占 819840 字节。``example/06-Peripherals/05-LVGL/lvgl_camera.py`` 为 QVGA 取景窗分配一次 ``bytearray``，用 ``lv.canvas.set_buffer()`` 绑定，采集后通知控件重绘。保持缓冲区引用，直至 LVGL 释放；切换分辨率时重新核对缓冲大小与行跨度。结束采集后调用 ``sensor.shutdown()``。
+
+显示框架与源码索引
+-----------------------------------------
+
+板上只有一块 480 × 854 的 ST7102 屏幕。普通显示通过 ``display.Display.write()`` 提交图像，LVGL 通过 ``lvgl_port`` 获取同一块面板并按需重绘控件。两条路径共用屏幕、背光和 ST7123 触摸硬件。``img.flush()`` 将图像发送给电脑预览，不会刷新板载屏。
+
+下表的 ``<board>`` 代表 ``boards/LABPLUS_LEDONG_MAX_S31``。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - 功能
+     - 接口或职责
+     - 项目文件
+   * - 摄像头
+     - ``sensor.snapshot()``
+     - ``modules/py_sensor.c``、``platform/camera_framebuffer.c``、``<board>/camera.c``
+   * - 图片解码
+     - ``image.load()`` 返回 RGB565 图像
+     - ``<board>/_image_codec.py``、``modules/py_image.c``
+   * - 图像处理
+     - ``image.Image``、绘图、中文和二维码
+     - ``modules/py_image.c``、``platform/esp_vision_shapes.c``、``components/imlib/``
+   * - 普通显示
+     - ``display.Display``、背光、释放屏幕
+     - ``modules/py_display.c``、``platform/display.c``
+   * - 触摸
+     - ``lcd_touch.Touch`` 或 LVGL 输入回调
+     - ``modules/py_lcd_touch.c``、``platform/lcd_touch.c``
+   * - 控件界面
+     - ``lvgl`` 控件、``lvgl_port`` 初始化与释放
+     - ``modules/py_lvgl_port.c``、``cmake/lvgl_bindings.cmake``、``lib/lv_binding_micropython/``
+   * - 面板配置
+     - RGB 时序、触摸、背光、屏幕初始化命令
+     - ``<board>/bmgr/board_devices.yaml``、``<board>/bmgr/board_peripherals.yaml``、``<board>/bmgr/st7102_init_cmds.h``
+   * - 内置资源
+     - 开机图和共享中文字体
+     - ``assets/ledong_boot.jpg``、``<board>/ledong_boot.S.in``、``assets/heiti_22.c``、``tools/prepare_heiti_font.py``
+   * - 固件配置
+     - 模块开关、冻结库和构建入口
+     - ``<board>/port/mpconfigboard.h``、``<board>/port/mpconfigboard.cmake``、``<board>/manifest.py``、``micropython.cmake``
+   * - 电脑预览
+     - ``img.flush()``
+     - ``modules/py_image.c``、``platform/preview.c``
 
 引脚和资源
 ----------
 
 仅在课程或教学平台明确要求 EduCore 时使用 ``educore``。常规示例使用 MicroPython 和 ``mpython``。在该教学环境中，``educore.pin`` 使用 GPIO42–47。GPIO61 为按键 A，GPIO24/25 对应 I²C0 的 SCL/SDA。模拟输入沿用板载 0–2 V 校准。使用 ``button().status()``、``accelerometer().X()`` （g）和 ``compass().direction()`` 读取板载器件。外接声音传感器和 PWM 扬声器需指定引脚。结束时对引脚、舵机和扬声器调用 ``deinit()``。
 
-使用 ``mpython.screen``、``audio`` 和 ``mpython.rfid``。未提供 ``button_b``、``music``、``lcd`` 或 ``rfid.rfid_522`` 别名。串口由调用者配置波特率、超时并释放。外设驱动需按具体模块、供电和固件版本验证。
+使用 ``display.Display()``、``audio`` 和 ``mpython.rfid``。未提供 ``button_b``、``music``、``lcd`` 或 ``rfid.rfid_522`` 别名。串口由调用者配置波特率、超时并释放。外设驱动需按具体模块、供电和固件版本验证。
 
 每次重新打开 mPython 驱动时，IMU 首次读取前等待 50 ms，气压计初始化时等待 260 ms。后续读取复用当前实例。RC522 初始化或 FIFO 自检失败会抛出 ``OSError``，只有读卡器正常且未检测到卡片时才返回 ``None``。初始化失败时请核对读卡器型号、地址和复位状态。
 
@@ -96,12 +185,9 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
    * - ``M/xgo``, ``M/helloFly``
      - ?
      - ``XGO(uart)`` 仅读取电量和固件。``helloFly.pyLink_pack`` 和 ``unpack`` 仅处理 PyLink 帧。
-   * - ``M/gui``, ``M/adafruit_miniqr``
-     - MIT
-     - ``gui.UI`` 绘制 ``ProgressBar`` 和字节模式二维码（版本 1–5，默认 L，单段最多 106 字节）。二维码生成独立于摄像头识别。
-   * - ``C/lv_gui``, ``L/lv_gui``, ``C/lv_oled``, ``L/lv_oled``, ``M/font/``
+   * - ``M/font/``
      - ?
-     - ``lv_gui.CANVAS`` 和 ``lv_oled.oled`` 使用共享 RGB565 屏幕和现有字体。原生 ``LV_GUI`` 和 ``GUI_Widget`` 标签、进度条需要实验性 LVGL。未打包旧位图字体。
+     - 使用 ``img.draw_string_utf8()`` 或 LVGL 的共享中文字体。未打包旧位图字体。
    * - ``M/umqtt/simple``, ``M/umqtt/robust``, ``M/siot``
      - M/siot: MIT
      - 使用锁定版本的 micropython-lib 客户端。``siot.iot`` 为精确主题增加 QoS 0/1 回调。``educore.mqttclient`` 缓存文本消息。
@@ -123,6 +209,8 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
 
 网络和本地规则
 --------------
+
+使用 ``network.WLAN(network.STA_IF)`` 以站点模式联网，调用 ``sta.connect(ssid, password)`` 发起连接，再等待 ``sta.isconnected()`` 并设置超时。热点模式使用 ``network.WLAN(network.AP_IF)``。需要校时时，联网后单独调用 ``ntptime.settime()``。
 
 先连接 Wi-Fi，再显式传入代理地址、端口和凭据。默认 MQTT 连接为明文。传输敏感数据时使用校验证书的 TLS 上下文和对应端口。凭据仅在运行时提供，不写入示例、固件或日志。定期调用 ``siot.MqttClient`` 实例的 ``mqtt_check_msg()``，退出前调用 ``disconnect()``。HTTP 路由没有身份验证，应保留回环地址。
 

@@ -10,7 +10,7 @@
 
 :py:meth:`image.Image.to_jpeg`\ （及其别名 :py:meth:`image.Image.compress`\ ）把一帧编码为 JPEG。JPEG 有损：``quality`` 关键字（1-100）在大小与画质之间权衡，``subsampling`` 控制色度被压缩的程度（``JPEG_SUBSAMPLING_420`` 最小，``444`` 画质最好）。带硬件 JPEG 编码器的板会进行硬件卸载，否则使用软件编码器（``esp_new_jpeg``\ ）。
 
-当前固件未启用 PNG 解码器或编码器。通过 ``image.Image(path)`` 加载 PNG 时立即抛出 ``OSError``；:py:meth:`image.Image.to_png` 和将未压缩图像保存为 ``.png`` 时抛出 ``RuntimeError``。请在上传前将 PNG 素材转换为 JPEG。
+乐动 Max S31 用 ``image.load(path)`` 或 ``image.load(data)`` 读取非交错 8 位 PNG 或基线 JPEG，返回 RGB565 图像。限制和透明度处理见 :doc:`/api-reference/image`。通用构造函数 ``image.Image(path)`` 加载 PNG 时会抛出 ``OSError``。:py:meth:`image.Image.to_png` 和将未压缩图像保存为 ``.png`` 时会抛出 ``RuntimeError``。
 
 录制序列：ImageIO
 -----------------

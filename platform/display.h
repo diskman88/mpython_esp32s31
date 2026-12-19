@@ -35,6 +35,14 @@ uint32_t esp_vision_display_get_default_height(void);
 esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t backlight);
 void esp_vision_display_deinit(void);
 bool esp_vision_display_is_ready(void);
+
+// VM-thread snapshot of the application owner. The boot splash is replaceable.
+typedef enum {
+    ESP_VISION_DISPLAY_OWNER_NONE,
+    ESP_VISION_DISPLAY_OWNER_DIRECT,
+    ESP_VISION_DISPLAY_OWNER_LVGL,
+} esp_vision_display_owner_t;
+esp_vision_display_owner_t esp_vision_display_owner(void);
 uint32_t esp_vision_display_get_width(void);
 uint32_t esp_vision_display_get_height(void);
 uint32_t esp_vision_display_get_backlight(void);
@@ -50,6 +58,8 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
                                            esp_lcd_panel_io_handle_t *io_handle,
                                            esp_lcd_panel_handle_t *panel_handle);
 esp_err_t esp_vision_display_release_panel(void);
+// Report each partial RGB draw on the VM task. Publish only the final tile.
+void esp_vision_display_panel_drawn(esp_lcd_panel_handle_t panel, esp_err_t result, bool last);
 
 #ifdef __cplusplus
 }

@@ -3,11 +3,13 @@ Ledong Max S31 classroom extensions
 
 :link_to_translation:`zh_CN:[中文]`
 
-The Labplus Wiki groups API references by MicroPython, ESP-VISION, Labplus, third-party libraries and teaching libraries. Use ``machine`` or ``mpython`` for general programming and reserve ``educore`` for courses that require it. When build data is present, the full firmware API inventory lists static members and missing dependencies. Availability of upstream APIs varies by build.
+The Labplus Wiki groups API references by MicroPython, ESP-VISION, Labplus, third-party libraries and teaching libraries. Use ``machine`` or ``mpython`` for general programming. When build data is present, the full firmware API inventory lists static members and missing dependencies. Availability of upstream APIs varies by build.
 
 These modules are frozen for ``LABPLUS_LEDONG_MAX_S31``. Import only what you need. Keep ESP-VISION startup and storage initialization intact. This example shows light and pressure readings and a QR code on the LCD for five seconds.
 
 Power-on and hardware reset initialize the 480 × 854 LCD and show the embedded Ledong MAX splash before user scripts run. A default-size ``display.Display()`` reuses the framebuffer. The first draw or clear replaces the splash. The factory ``main.py`` switches to camera preview automatically. Use ``display.Display().deinit()`` to release an unused display. MicroPython soft resets skip the splash. Display errors do not block user scripts or the REPL.
+
+When LVGL and ``audio.play()`` run together, the GMF playback task needs a contiguous 24 KiB stack in internal RAM. The board defaults prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM for tasks and drivers that require it. If task creation fails, check the largest free block in internal RAM. ``gc.mem_free()`` alone cannot tell you whether the stack will fit.
 
 Shared protocols and algorithms live in ``drivers/labplus/``. Each board selects drivers in ``manifest.py`` and supplies bus and pin adapters. Import the temperature and humidity sensor with ``from sht20 import SHT20``. Existing ``from bluebit import SHT20`` imports resolve to the same class. Use ``ultrasonic.Ultrasonic`` for the I²C module and ``hcsr04.HCSR04`` for trigger and echo GPIOs. Check the module variant, signal levels and power before wiring.
 
@@ -20,29 +22,116 @@ Use a ``with`` block or call ``deinit()`` for cleanup. Specify the active level 
 .. code-block:: python
 
    import time
-   import gui
+   import display
+   import image
    import mpython
 
+   lcd = display.Display()
    try:
        lux = mpython.light.read()
        hpa = mpython.barometer.read()[1] / 100
        text = "%.1f lx / %.1f hPa" % (lux, hpa)
        print(text)
-       screen = mpython.screen
-       screen.clear(0)
-       screen.DispChar(text, 4, 4)
-       gui.UI().qr_code(text, 4, 36, 4)
-       screen.show()
+       img = image.Image(lcd.width(), lcd.height(), image.RGB565)
+       img.clear()
+       img.draw_string_utf8(4, 4, text, color=0xffff)
+       img.draw_qrcode(4, 36, text, scale=4)
+       lcd.write(img, fit=False)
        time.sleep(5)
    finally:
-       mpython.deinit()
+       try:
+           lcd.deinit()
+       finally:
+           mpython.deinit()
+
+Camera, images and the LCD
+--------------------------
+
+``sensor`` captures frames. ``sensor.snapshot()`` returns an ``image.Image`` object, usually named ``img`` in examples. You can also create a blank image without a camera. Image processing and inference can run without an LCD.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 47 28
+
+   * - Use case
+     - Data flow
+     - LCD owner
+   * - Preview and detection boxes
+     - ``sensor.snapshot()`` → draw on ``img`` → ``lcd.write(img)``
+     - ``display.Display``
+   * - Graphics, Chinese text and QR codes
+     - Create an RGB565 image → use ``img.draw_string_utf8()`` or ``img.draw_qrcode()`` → ``lcd.write(img)``
+     - ``display.Display``
+   * - Players, touch buttons and menus
+     - ``lvgl_port.init()`` → create labels and widgets → update their properties
+     - LVGL
+   * - Camera preview inside a UI
+     - ``sensor.snapshot(pixels)`` → draw in the shared buffer → ``preview.invalidate()``
+     - LVGL via ``lv.canvas``
+
+**Direct display**. Create ``lcd = display.Display()``. ``lcd.write(img)`` fits the image to the screen by default. Use ``lcd.write(img, x=x, y=y, fit=False)`` to keep the original size. Drawing labels or boxes directly on a frame modifies its pixels. To keep results outside the preview, use LVGL labels or compose the image and text on a separate canvas. See ``example/06-Peripherals/01-Display/lcd_preview.py``.
+
+**Images and touch input**. ``image.load()`` converts PNG or baseline JPEG data to an RGB565 image. For direct display, create ``tp = lcd_touch.Touch()``, poll ``tp.read()`` and release it with ``tp.deinit()``. Run ``example/06-Peripherals/03-Touch/touch_lcd.py`` to draw touch trails.
+
+**Drawing on an image**. Use ``img.draw_qrcode(4, 36, text, scale=4)`` to draw a QR code, then ``lcd.write(img, fit=False)`` to show it at the original size. For a progress bar, draw the border and the filled area with two ``img.draw_rectangle()`` calls.
+
+**Pixels and overlays**. Ledong Max S31 firmware disables ``framebuf``. Draw with ``img.set_pixel()``, ``img.draw_line()``, ``img.draw_rectangle()`` and ``img.scroll()``. Overlay images with ``img.draw_image()``. Grayscale indices can select colors and opacity from 256-entry RGB565 and grayscale palettes. Binary images align rows to 32 bits. External display drivers that require a custom stride, a specific monochrome bit order or packed 2-bit or 4-bit grayscale need a layout conversion.
+
+**LVGL display**. ``lvgl_port`` manages the panel and touch input. ``lvgl`` renders widgets. Direct display and LVGL cannot drive the same panel simultaneously. Release the current owner before switching. Call ``lcd.deinit()`` for direct display or ``lvgl_port.deinit()`` for LVGL.
+
+**Buffer lifetime**. The default ``sensor.snapshot()`` reuses its capture buffer. Copy a frame or supply a separate writable buffer to keep its pixels. A 320 × 240 RGB565 preview takes 150 KiB and a 480 × 854 image takes 819840 bytes. ``example/06-Peripherals/05-LVGL/lvgl_camera.py`` allocates a single QVGA ``bytearray``, binds it with ``lv.canvas.set_buffer()`` and invalidates the canvas after capture. Keep the buffer alive until LVGL releases it. Check its size and row stride when changing resolution. Call ``sensor.shutdown()`` when capture ends.
+
+Display architecture and source files
+-----------------------------------------
+
+The board has one 480 × 854 ST7102 panel. Direct display submits images with ``display.Display.write()``. LVGL acquires the same panel through ``lvgl_port`` and redraws invalidated widgets. Both paths share the panel, backlight and ST7123 touch hardware. ``img.flush()`` sends a preview to the host without updating the onboard LCD.
+
+In this table, ``<board>`` stands for ``boards/LABPLUS_LEDONG_MAX_S31``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Role
+     - Interface or responsibility
+     - Repository files
+   * - Capture
+     - ``sensor.snapshot()``
+     - ``modules/py_sensor.c``, ``platform/camera_framebuffer.c``, ``<board>/camera.c``
+   * - Files and buffers
+     - ``image.load()`` returns an RGB565 image
+     - ``<board>/_image_codec.py``, ``modules/py_image.c``
+   * - Image processing
+     - ``image.Image``, drawing, Chinese text and QR codes
+     - ``modules/py_image.c``, ``platform/esp_vision_shapes.c``, ``components/imlib/``
+   * - Direct display
+     - ``display.Display``, backlight and panel release
+     - ``modules/py_display.c``, ``platform/display.c``
+   * - Touch
+     - ``lcd_touch.Touch`` or the LVGL input callback
+     - ``modules/py_lcd_touch.c``, ``platform/lcd_touch.c``
+   * - Widgets
+     - ``lvgl`` widgets, ``lvgl_port`` setup and teardown
+     - ``modules/py_lvgl_port.c``, ``cmake/lvgl_bindings.cmake``, ``lib/lv_binding_micropython/``
+   * - Panel configuration
+     - RGB timing, touch, backlight and panel commands
+     - ``<board>/bmgr/board_devices.yaml``, ``<board>/bmgr/board_peripherals.yaml``, ``<board>/bmgr/st7102_init_cmds.h``
+   * - Resources
+     - Boot logo and shared Chinese font
+     - ``assets/ledong_boot.jpg``, ``<board>/ledong_boot.S.in``, ``assets/heiti_22.c``, ``tools/prepare_heiti_font.py``
+   * - Firmware options
+     - Module switches, frozen modules and build integration
+     - ``<board>/port/mpconfigboard.h``, ``<board>/port/mpconfigboard.cmake``, ``<board>/manifest.py``, ``micropython.cmake``
+   * - Host preview
+     - ``img.flush()``
+     - ``modules/py_image.c``, ``platform/preview.c``
 
 Pins and resources
 ------------------
 
 Use ``educore`` only for courses or platforms that require EduCore. General examples use MicroPython and ``mpython``. In that teaching environment, ``educore.pin`` accepts GPIO42–47. GPIO61 is button A. GPIO24/25 are I²C0 SCL/SDA. Analog inputs use the board's calibrated 0–2 V range. Read onboard devices with ``button().status()``, ``accelerometer().X()`` (g) and ``compass().direction()`` from educore. External sound sensors and PWM speakers require a pin. Call ``deinit()`` on pins, servos and speakers when done.
 
-Use ``mpython.screen``, ``audio`` and ``mpython.rfid``. There are no ``button_b``, ``music``, ``lcd`` or ``rfid.rfid_522`` aliases. Callers own UART baud rate, timeout and cleanup. Validate external drivers with the actual module, power supply and firmware.
+Use ``display.Display()``, ``audio`` and ``mpython.rfid``. There are no ``button_b``, ``music``, ``lcd`` or ``rfid.rfid_522`` aliases. Callers own UART baud rate, timeout and cleanup. Validate external drivers with the actual module, power supply and firmware.
 
 On each new mPython driver session, the IMU waits 50 ms before the first read and the pressure sensor waits 260 ms at initialization. Subsequent reads reuse the session. An RC522 initialization or FIFO self-test failure raises ``OSError``. Only a working reader with no detected card returns ``None``. Check the reader type, address and reset state if initialization fails.
 
@@ -96,12 +185,9 @@ Licenses refer to explicit reference file notices. A question mark means no file
    * - ``M/xgo``, ``M/helloFly``
      - ?
      - ``XGO(uart)`` reads battery and firmware only. ``helloFly.pyLink_pack`` and ``unpack`` handle PyLink frames only.
-   * - ``M/gui``, ``M/adafruit_miniqr``
-     - MIT
-     - ``gui.UI`` draws ``ProgressBar`` and byte-mode QR codes (versions 1–5, default L, up to 106 bytes in one segment). QR generation is independent of camera recognition.
-   * - ``C/lv_gui``, ``L/lv_gui``, ``C/lv_oled``, ``L/lv_oled``, ``M/font/``
+   * - ``M/font/``
      - ?
-     - Use ``lv_gui.CANVAS`` or ``lv_oled.oled`` with the shared RGB565 screen and existing font. Native ``LV_GUI`` and ``GUI_Widget`` labels and bars require experimental LVGL. No legacy bitmap fonts bundled.
+     - Use the shared Chinese font through ``img.draw_string_utf8()`` or LVGL. Legacy bitmap fonts are excluded.
    * - ``M/umqtt/simple``, ``M/umqtt/robust``, ``M/siot``
      - M/siot: MIT
      - Use the pinned micropython-lib clients. ``siot.iot`` adds literal topic callbacks for QoS 0/1. ``educore.mqttclient`` caches text messages.
@@ -123,6 +209,8 @@ Licenses refer to explicit reference file notices. A question mark means no file
 
 Networking and local rules
 --------------------------
+
+Use ``network.WLAN(network.STA_IF)`` for station mode. Start the connection with ``sta.connect(ssid, password)`` and wait for ``sta.isconnected()`` with a timeout. Use ``network.WLAN(network.AP_IF)`` for access point mode. If needed, call ``ntptime.settime()`` separately after connecting.
 
 Connect Wi-Fi first and supply the broker, port and credentials explicitly. MQTT defaults to plaintext. Use a certificate-verifying TLS context and matching port for sensitive data. Supply credentials at runtime and keep them out of examples, firmware and logs. Poll ``mqtt_check_msg()`` on the ``siot.MqttClient`` instance regularly and call ``disconnect()`` on exit. HTTP routes have no authentication. Keep the loopback binding.
 

@@ -342,6 +342,9 @@ def build_board(path, profile, rules, output, common, inv=None):
             if stub.is_file():
                 paths[name] = stub
     extra = {n: api_symbols(n, p, shared) for n, p in paths.items()}
+    # The shared port has a public stub. The display.lvgl rule and compiled
+    # exports below gate it independently of the generated LVGL bindings.
+    extra['lvgl_port'] = api_symbols('lvgl_port', module_stub(base, 'lvgl_port'), shared)
     module_data, module_rules = catalog.module_requirements(base)
     canonical = {}
     if 'bluebit' in paths:
@@ -418,8 +421,13 @@ def build_board(path, profile, rules, output, common, inv=None):
             visible.discard(binding['api'])
     if inv:
         visible &= settings['compiled'][1]
-    board['examples'] = examples_for(board, profile, rules, modules, visible,
-                                     settings['compiled'][0] if inv else None)
+    # LVGL widgets are generated from the selected firmware.
+    example_modules = set(modules)
+    if inv and 'display.lvgl' in board['capabilities']:
+        example_modules.update({'lvgl', 'lvgl_port'} & settings['compiled'][0])
+        visible.update(s for s in settings['compiled'][1] if s.startswith(('lvgl.', 'lvgl_port.')))
+    board['examples'] = examples_for(board, profile, rules, example_modules, visible,
+                                      settings['compiled'][0] if inv else None)
     for module in board['externalModules']:
         for opt in module.get('options', []):
             template = opt['api'].split('.')[1]
@@ -572,6 +580,8 @@ def board_pack(base, board, topics):
         modules[name] = dict(name=name, source=source, targets=[target], symbols=entries)
     if 'display.lvgl' in board['capabilities'] and inventory_data:
         for name in ('lvgl', 'lvgl_port'):
+            if name in modules:
+                continue
             actual = exports[name]['symbols']
             entries = [dict(name=key, kind=member['kind'], signatures=member.get('signatures', []),
                             targets=[target], doc='', evidence=member['evidence'])
@@ -617,7 +627,8 @@ def generate(out, version, firmware=None, profile="standard"):
         raise ValueError('Expected one exact firmware version')
     rules = load(KNOWLEDGE / 'rules.json')
     validate(rules, 'rules')
-    validate(load(KNOWLEDGE / 'capabilities/rules.json'), 'recognition')
+    recognition = load(KNOWLEDGE / 'capabilities/rules.json')
+    validate(recognition, 'recognition')
     if len({e['id'] for e in rules['examples']}) != len(rules['examples']):
         raise ValueError('Duplicate example ID')
     sha = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
@@ -642,7 +653,16 @@ def generate(out, version, firmware=None, profile="standard"):
             boards.append(board)
     if not boards:
         raise ValueError('No boards discovered')
-    expected = {e['id'] for e in rules['examples']}
+    # A source-only catalog cannot prove generated bindings. Still validate the
+    # paths and syntax of examples gated by a build-only capability.
+    build_only = {key for key, spec in recognition.items() if spec.get('buildApi')}
+    expected = set()
+    for example in rules['examples']:
+        if build_only.intersection(example['requires'].get('capabilities', [])):
+            path = inside(ROOT / 'example', PurePosixPath(example['path']).relative_to('example'))
+            ast.parse(read(path), filename=str(path))
+        else:
+            expected.add(example['id'])
     missing = expected - {e['id'] for b in boards for e in b['examples']}
     if missing and not firmware:
         raise ValueError(f'Examples unavailable on all boards: {missing}')

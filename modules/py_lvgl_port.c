@@ -10,6 +10,8 @@
 #include "esp_system.h"
 #include "display.h"
 #include "lcd_touch.h"
+#include "preview.h"
+#include "py_helper.h"
 
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool s_running;
@@ -155,6 +157,13 @@ static mp_obj_t py_lvgl_init(void)
     if (s_display != NULL || s_port_started || s_stopping) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("lvgl port already initialized"));
     }
+    // Reject an incompatible owner before starting LVGL or touching the panel.
+    if (esp_vision_display_owner() == ESP_VISION_DISPLAY_OWNER_DIRECT) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LCD owned by Display; release with lcd.deinit() before switching"));
+    }
+    if (esp_vision_lcd_touch_in_use()) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("touch in use; release the Touch object with deinit() first"));
+    }
     mp_import_name(MP_QSTR_lvgl, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
     if (mp_lv_roots == NULL || !lv_is_initialized()) {
         lv_init();
@@ -234,6 +243,27 @@ static mp_obj_t py_lvgl_init(void)
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(py_lvgl_init_obj, py_lvgl_init);
 
+static mp_obj_t py_lvgl_flush(void)
+{
+    if (!s_running || s_stopping || s_display == NULL || s_in_handler) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("call lvgl_port.flush() from the main loop after init"));
+    }
+    image_t frame;
+    esp_err_t ret = esp_vision_display_get_frame(&frame);
+    if (ret == ESP_ERR_INVALID_STATE) {
+        // LVGL has not submitted the first complete frame yet.
+        return mp_const_false;
+    }
+    if (ret == ESP_OK) {
+        ret = esp_vision_preview_flush(&frame);
+    }
+    if (ret != ESP_OK) {
+        py_lvgl_raise(ret);
+    }
+    return mp_const_true;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(py_lvgl_flush_obj, py_lvgl_flush);
+
 static mp_obj_t py_lvgl_deinit(void)
 {
     if (s_in_handler) {
@@ -305,6 +335,7 @@ void esp_vision_lvgl_soft_reset(void)
 static const mp_rom_map_elem_t py_lvgl_port_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_lvgl_port)},
     {MP_ROM_QSTR(MP_QSTR_init), MP_ROM_PTR(&py_lvgl_init_obj)},
+    {MP_ROM_QSTR(MP_QSTR_flush), MP_ROM_PTR(&py_lvgl_flush_obj)},
     {MP_ROM_QSTR(MP_QSTR_deinit), MP_ROM_PTR(&py_lvgl_deinit_obj)},
 };
 static MP_DEFINE_CONST_DICT(py_lvgl_port_globals, py_lvgl_port_globals_table);

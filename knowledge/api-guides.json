@@ -1,7 +1,7 @@
 {
   "mpython": [
     {
-      "text": "mpython 把主控板上的按键、传感器、屏幕和电机接口组织为可直接调用的对象。先选择需要的对象，再调用它的方法。读取板载器件时无需填写芯片引脚号。"
+      "text": "mpython 把主控板上的按键、传感器和电机接口组织为可直接调用的对象。先选择需要的对象，再调用它的方法。读取板载器件时无需填写芯片引脚号。"
     },
     {
       "text": "连接外部信号时，请先查引脚功能表。传给 MPythonPin 的整数是芯片 GPIO 编号。电机接口使用独立的通道编号 1 和 2，切勿将其作为 GPIO 编号。"
@@ -53,13 +53,7 @@
   ],
   "network": [
     {
-      "text": "先启用无线网络接口，再检查连接状态。下面的示例只检查状态，不会发起连接。"
-    },
-    {
-      "code": "import network\nwlan = network.WLAN(network.STA_IF)\nprint(wlan.active(), wlan.isconnected())"
-    },
-    {
-      "text": "接口已启用不代表已经连上网络。连接时设置超时，并避免把密码写到串口日志。"
+      "text": "直接使用 network.WLAN(network.STA_IF) 管理无线连接。先调用 sta.active(True)，再用 sta.connect(ssid, password) 发起连接。通过 sta.isconnected() 判断是否联网。连接和校时分别处理，校时失败不代表掉线。"
     }
   ],
   "umqtt.simple": [
@@ -83,20 +77,15 @@
       "text": "SHT20 是通过 I²C 读取温湿度的外接传感器。构造 SHT20 时可传入已有的 I²C 总线对象。使用默认总线前，先核对电源、SDA、SCL 和同一总线上其他器件的地址。"
     }
   ],
-  "lv_gui": [
-    {
-      "text": "CANVAS 把图形绘制到普通屏幕缓冲区，调用 update() 后显示。创建原生控件时使用 LV_GUI，它在没有传入屏幕时会初始化 lvgl_port。"
-    },
-    {
-      "code": "from lv_gui import LV_GUI\nimport time\nimport lvgl as lv\n\nui = LV_GUI()\ntry:\n    title = lv.label(ui.scr)\n    title.set_text(\"Labplus\")\n    title.center()\n    time.sleep(3)\nfinally:\n    ui.deinit()"
-    },
-    {
-      "text": "使用前确认固件同时包含 lvgl 和 lvgl_port。不要同时使用普通显示对象和 LVGL。"
-    }
-  ],
   "lvgl_port": [
     {
-      "text": "lvgl_port 负责把 LVGL 控件连接到屏幕和触摸输入。调用 init() 获取设备，完成后通过 deinit() 释放。两次初始化之间必须先释放资源。请从主循环退出时清理，不要在触摸回调里释放显示设备。"
+      "text": "lvgl_port 负责把 LVGL 控件连接到屏幕和触摸输入。使用前确认固件同时包含 lvgl 和 lvgl_port。不要同时使用普通显示对象和 LVGL。支持 lvgl_port.flush 的乐动 Max S31 固件允许上位机直接抓取界面。连续预览参考 lvgl_preview 示例。"
+    },
+    {
+      "code": "import time\nimport lvgl as lv\nimport lvgl_port\n\nlvgl_port.init()\ntry:\n    title = lv.label(lv.screen_active())\n    title.set_text(\"Labplus\")\n    title.align(lv.ALIGN.CENTER, 0, 0)\n    time.sleep(3)\nfinally:\n    lvgl_port.deinit()"
+    },
+    {
+      "text": "调用 init() 获取设备，完成后通过 deinit() 释放。两次初始化之间必须先释放资源。请从主循环退出时清理，不要在触摸回调里释放显示设备。"
     }
   ],
   "educore": [
@@ -107,6 +96,14 @@
   "audio": [
     {
       "text": "音频模块用于录音、播放和处理语音。先区分语音识别和合成。识别将声音转换为指令，合成把文本转换为声音。运行示例前核对模型文件路径，缺失的模型需要单独部署。"
+    }
+  ],
+  "image": [
+    {
+      "text": "在乐动 Max S31 上用 img = image.load('/flash/photo.jpg') 读取基线 JPEG，也可传入非交错 8 位 PNG 的路径或两种格式的字节数据。返回 RGB565 图像，可用 lcd.write(img) 显示。PNG 透明度按 background 指定的 RGB565 背景色合成，默认黑色。文件最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。"
+    },
+    {
+      "text": "在乐动 Max S31 标准固件上用 img.draw_qrcode(4, 36, 'Hello', scale=4) 绘制黑白二维码，再调用 lcd.write(img, fit=False)。坐标从四格白边的左上角算起，每格占 scale 个像素，内容最多 106 字节。无需启动 LVGL。识别图像中的二维码使用 img.find_qrcodes()。"
     }
   ]
 }

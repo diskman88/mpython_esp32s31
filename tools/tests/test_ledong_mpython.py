@@ -1,14 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 """Exercise the board facade with instrumented peripheral drivers."""
+import ast
 import importlib.util
-import io
 from pathlib import Path
 import sys
 import time
 import types
 import unittest
-import zlib
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,8 +43,7 @@ def load_facade():
     sensor_module = importlib.util.module_from_spec(sensor_spec)
     sensor_spec.loader.exec_module(sensor_module)
     modules = {'machine': sys.modules.get('machine', types.SimpleNamespace(Pin=FakePin)),
-               'ledong_sensors': sensor_module,
-               'mpython_tft': types.SimpleNamespace(TFT_displayer=object)}
+               'ledong_sensors': sensor_module}
     with patch.dict(sys.modules, modules):
         spec.loader.exec_module(module)
     return module
@@ -105,6 +103,18 @@ class BoardFacadeTests(unittest.TestCase):
                     led.write(1024)
             pwm.duty.assert_called_with(0)
             pwm.deinit.assert_called_once()
+
+    def test_ledong_display_examples_use_available_modules(self):
+        examples = ROOT / 'example/06-Peripherals/01-Display'
+        removed = {'framebuf', 'gui', 'lv_gui', 'lv_oled', 'mpython_tft', 'ledong_icons'}
+        for path in examples.glob('*.py'):
+            with self.subTest(example=path.name):
+                tree = ast.parse(path.read_text(encoding='utf-8'))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        self.assertTrue(removed.isdisjoint(item.name for item in node.names))
+                    elif isinstance(node, ast.ImportFrom):
+                        self.assertNotIn(node.module, removed)
 
     def test_uuid_uses_factory_id_and_propagates_errors(self):
         board = load_facade()
@@ -238,163 +248,6 @@ class BoardFacadeTests(unittest.TestCase):
                 self.assertIn(('light', 'init', (0,)), calls)
                 self.assertTrue(all(entry[1] == (0,) for entry in calls if entry[0] == 'i2c'))
 
-    def test_wifi_station_timeout_retry_and_access_point(self):
-        calls = []
-        ticks = [0]
-        class WLAN:
-            SEC_OPEN, SEC_WPA_WPA2 = 0, 4
-            def __init__(self):
-                self.enabled = False
-                self.connected = False
-                self.fail_config = False
-            def isconnected(self): return self.connected
-            def active(self, *args):
-                if args:
-                    self.enabled = args[0]
-                    calls.append(('active', args[0]))
-                return self.enabled
-            def connect(self, ssid, password):
-                calls.append(('connect', ssid, password))
-            def disconnect(self):
-                self.connected = False
-                calls.append(('disconnect',))
-            def config(self, **kwargs):
-                calls.append(('config', kwargs))
-                if self.fail_config:
-                    raise OSError('config failed')
-        sta, ap = WLAN(), WLAN()
-        network = types.SimpleNamespace(STA_IF=0, AP_IF=1, WLAN=lambda mode: (sta, ap)[mode])
-        with patch.dict(sys.modules, {'network': network}), \
-                patch.object(time, 'ticks_ms', lambda: ticks[0], create=True), \
-                patch.object(time, 'ticks_diff', lambda a, b: a - b, create=True), \
-                patch.object(time, 'sleep_ms', lambda ms: ticks.__setitem__(0, ticks[0] + ms), create=True):
-            board = load_facade()
-            manager = board.wifi()
-            self.assertEqual(manager.connectWiFi.__defaults__, (10000,))
-            self.assertIs(manager.sta, sta)
-            self.assertIs(manager.ap, ap)
-            self.assertFalse(manager.isconnected())
-            with self.assertRaisesRegex(ValueError, 'length'):
-                manager.connectWiFi('x' * 33, 'secret')
-            self.assertEqual(calls, [])
-            with self.assertRaisesRegex(OSError, 'timed out'):
-                manager.connectWiFi('hidden', 'password', timeout=250)
-            self.assertEqual(ticks[0], 300)
-            sta.connected = True
-            with patch.object(board, 'sync_ntp', lambda **kw: calls.append(('ntp', kw)) or False), \
-                    patch.object(time, 'sleep_ms', lambda ms: setattr(sta, 'connected', True), create=True):
-                manager.connectWiFi('network', 'password')
-            self.assertIn(('disconnect',), calls)
-            self.assertIn(('ntp', {'utc': 0, 'host': 'time.windows.com'}), calls)
-            manager.disconnectWiFi()
-            self.assertFalse(sta.enabled)
-            self.assertFalse(sta.connected)
-            manager.enable_APWiFi('open')
-            self.assertIn(('config', {'essid': 'open', 'password': b'', 'authmode': 0, 'channel': 10}), calls)
-            manager.disable_APWiFi()
-            with self.assertRaises(ValueError):
-                manager.enable_APWiFi('ap', 'short')
-            ap.fail_config = True
-            with self.assertRaisesRegex(OSError, 'config failed'):
-                manager.enable_APWiFi('ap', 'password')
-            self.assertFalse(ap.enabled)
-            attempts = []
-            def connect(*args):
-                attempts.append(args)
-                if len(attempts) == 1:
-                    raise OSError('temporary')
-                sta.connected = True
-            manager.connectWiFi = connect
-            with patch.object(time, 'sleep', lambda seconds: calls.append(('wait', seconds))):
-                self.assertTrue(board.try_connect_wifi(manager, 'ssid', 'password', 2))
-            self.assertEqual(len(attempts), 2)
-            self.assertIn(('wait', 5), calls)
-            self.assertFalse(board.try_connect_wifi(manager, 'ssid', 'password', 0))
-
-    def test_sync_ntp_sets_rtc_and_restores_host(self):
-        values = []
-        ntp = types.SimpleNamespace(host='original', time=lambda: 0)
-        machine = types.SimpleNamespace(Pin=FakePin, RTC=lambda: types.SimpleNamespace(datetime=values.append))
-        with patch.dict(sys.modules, {'machine': machine, 'ntptime': ntp}):
-            board = load_facade()
-            self.assertTrue(board.sync_ntp(utc=8, host='test', max_retries=1))
-            self.assertEqual(values, [(1970, 1, 1, 4, 8, 0, 0, 0)])
-            self.assertEqual(ntp.host, 'original')
-            def fail(): raise OSError('NTP unavailable')
-            ntp.time = fail
-            with patch.object(time, 'sleep', lambda n: None):
-                self.assertFalse(board.sync_ntp(host='test', max_retries=2))
-            self.assertEqual(ntp.host, 'original')
-
-    def test_tft_shared_buffer_draw_and_display_lifecycle(self):
-        calls = []
-        class FrameBuffer:
-            def __init__(self, buffer, width, height, format):
-                self.storage = buffer
-            def fill(self, color):
-                calls.append(('fill', color))
-            def pixel(self, *args):
-                calls.append(('pixel', args))
-            def blit(self, *args):
-                calls.append(('blit', args))
-        class Image:
-            def __init__(self, width, height, format):
-                self.buffer = bytearray(width * height * 2)
-            def bytearray(self):
-                return self.buffer
-            def draw_string_utf8(self, *args, **kwargs):
-                calls.append(('text', args, kwargs))
-            def draw_circle(self, *args, **kwargs):
-                calls.append(('circle', args, kwargs))
-        class LCD:
-            def __init__(self, **kwargs):
-                calls.append(('open', kwargs))
-            def width(self): return 4
-            def height(self): return 3
-            def write(self, img, **kwargs):
-                calls.append(('write', img, kwargs))
-            def deinit(self): calls.append(('close',))
-        spec = importlib.util.spec_from_file_location('test_mpython_tft', ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/mpython_tft.py')
-        tft_module = importlib.util.module_from_spec(spec)
-        modules = {'machine': types.SimpleNamespace(Pin=FakePin),
-                   'framebuf': types.SimpleNamespace(FrameBuffer=FrameBuffer, RGB565=1),
-                   'image': types.SimpleNamespace(Image=Image, RGB565=1),
-                   'display': types.SimpleNamespace(Display=LCD)}
-        with patch.dict(sys.modules, modules):
-            spec.loader.exec_module(tft_module)
-            board = load_facade()
-            board.TFT_displayer = tft_module.TFT_displayer
-            with patch.dict(sys.modules, {'mpython': board}):
-                board.screen.clear(123)
-                tft = board._tft_owner
-                self.assertIs(tft.buffer, tft._image.buffer)
-                self.assertIs(tft.storage, tft.buffer)
-                tft.DispChar('你好', 1, 2, 0xffff, True)
-                tft.fill_circle(1, 1, 1, 7)
-                board.screen.show()
-                self.assertIn(('fill', 123), calls)
-                self.assertIn(('text', (1, 2, '你好'), {'color': 0xffff, 'auto_wrap': True}), calls)
-                self.assertIn(('write', tft._image, {'fit': False}), calls)
-                class DeflateIO:
-                    def __init__(self, stream, format):
-                        self.stream = io.BytesIO(zlib.decompress(stream.read()))
-                    def read(self, size): return self.stream.read(size)
-                    def close(self): self.stream.close()
-                def chunk(name, data):
-                    return len(data).to_bytes(4, 'big') + name + data + b'\0\0\0\0'
-                header = (2).to_bytes(4, 'big') + (1).to_bytes(4, 'big') + bytes((8, 6, 0, 0, 0))
-                pixels = bytes((0, 255, 0, 0, 255, 0, 0, 255, 0))
-                png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(pixels)) + chunk(b'IEND', b'')
-                with patch.dict(sys.modules, {'deflate': types.SimpleNamespace(DeflateIO=DeflateIO, ZLIB=1)}):
-                    width, height, rgb = tft.decode_png(png)
-                self.assertEqual((width, height, rgb), (2, 1, bytearray((0, 248, 123, 0))))
-                with self.assertRaises(OSError):
-                    board.TFT_displayer()
-                board.screen_deinit()
-                self.assertEqual(calls[-1], ('close',))
-                with self.assertRaises(OSError):
-                    tft.show()
-
     def test_mpython_pin_modes_and_mapping(self):
         class PWM:
             def __init__(self, pin, **kwargs):
@@ -484,23 +337,12 @@ class BoardFacadeTests(unittest.TestCase):
                 board.deinit()
             self.assertEqual(calls, ['barometer', 'imu', 'imu'])
 
-    def test_display_and_wifi_are_lazy(self):
-        calls = []
-        class Display:
-            def __init__(self, **kwargs):
-                calls.append(('display', kwargs))
-            def deinit(self):
-                calls.append(('display_deinit',))
-        network = types.SimpleNamespace(STA_IF=0, AP_IF=1, WLAN=lambda mode: ('interface', mode))
-        with patch.dict(sys.modules, {'display': types.SimpleNamespace(Display=Display), 'network': network}):
+    def test_board_does_not_manage_display_or_network(self):
+        with patch.dict(sys.modules, {'display': None, 'image': None, 'network': None, 'ntptime': None}):
             board = load_facade()
-            self.assertFalse(hasattr(board, 'display'))
-            self.assertEqual(calls, [])
-            self.assertIs(board.screen(75), board.screen())
-            self.assertEqual(board.wifi().sta, ('interface', 0))
-            self.assertEqual(board.wifi().ap, ('interface', 1))
+            for name in ('screen', 'screen_deinit', 'TFT_displayer', 'wifi', 'try_connect_wifi', 'sync_ntp'):
+                self.assertFalse(hasattr(board, name), name)
             board.deinit()
-            self.assertEqual(calls, [('display', {'backlight': 75}), ('display_deinit',)])
 
     def test_rfid_forwards_arguments_without_retrying_writes(self):
         calls = []

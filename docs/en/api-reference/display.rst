@@ -5,6 +5,17 @@ display -- LCD Output
 
 The ``display`` module drives the board LCD. Construct one :py:class:`ESP32Display` (aliased as ``display.Display``) and push frames to it with :py:meth:`ESP32Display.write`.
 
+Use ``image`` and ``display`` for direct drawing. To diagnose existing code, call ``display.owner()``. It returns ``None`` for an unclaimed panel (including the boot splash), ``"display"`` for direct display or ``"lvgl"`` for an LVGL lease. This read-only query neither opens nor releases devices and does not report standalone touch handles. New programs can skip it.
+
+Reuse existing handles. Only the creator should release a resource. After constructing another ``Display``, only the newest handle can operate the panel. Superseded handles raise ``OSError``. Close standalone touch and display handles before starting LVGL. To switch back, call ``lvgl_port.deinit()`` outside callbacks. Handle cleanup failures before starting another path.
+
+LVGL UI debugging
+-----------------
+
+On Ledong Max S31 builds with ``lvgl_port.flush()``, request ``capture screen`` from the host for a single UI inspection without editing the program. For repeated previews, call ``lvgl_port.flush()`` from the main loop after ``lvgl_port.init()``. Yield time for LVGL to refresh first. See ``example/06-Peripherals/05-LVGL/lvgl_preview.py``.
+
+The call offers the latest completed screen to the preview channel. It returns ``False`` before the first frame. A ``True`` result allows skipped delivery when no consumer is listening or the queue is busy. Calling before initialization, during an LVGL timer handler callback or encountering a preview error raises ``OSError``. Keep the existing LCD owner. ``img.flush()`` publishes only that image's pixels.
+
 Camera Preview
 --------------
 
@@ -13,14 +24,19 @@ Camera Preview
    import sensor, display
 
    sensor.reset()
-   sensor.set_pixformat(sensor.RGB565)
-   sensor.set_framesize(sensor.QVGA)
+   try:
+       sensor.set_pixformat(sensor.RGB565)
+       sensor.set_framesize(sensor.QVGA)
+       lcd = display.Display()
+       try:
+           while True:
+               lcd.write(sensor.snapshot(), fit=True)
+       finally:
+           lcd.deinit()
+   finally:
+       sensor.shutdown()
 
-   lcd = display.ESP32Display()
-   while True:
-       lcd.write(sensor.snapshot(), fit=True)
-
-With ``fit=True``, the source image is scaled to fit the panel while preserving the display driver's default placement behavior. Create the display once and reuse it; repeatedly constructing the object reinitializes panel resources.
+With ``fit=True``, the source image is scaled to fit the panel while preserving the display driver's default placement behavior. Create the display once and reuse it; creating another handle transfers panel ownership.
 
 Drawing into a Reusable Image
 -----------------------------

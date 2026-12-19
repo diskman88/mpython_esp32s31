@@ -15,6 +15,10 @@
 #include "boardconfig.h"
 #include "ev_memory.h"
 
+#if ESP_VISION_LCD_SINGLE_RGB565_FB
+#include "esp_lcd_panel_rgb.h"
+#endif
+
 #if ESP_VISION_LCD_BOOT_LOGO
 #include "esp_log.h"
 #include "jpeg.h"
@@ -239,6 +243,7 @@ typedef struct {
     bool ready;
     bool frame_valid;
     bool panel_leased;
+    bool panel_draw_failed;
     bool boot_splash;
     uint32_t width;
     uint32_t height;
@@ -429,6 +434,7 @@ void esp_vision_display_deinit(void)
     }
     esp_vision_display_release_framebuffer();
     s_display.ready = false;
+    s_display.frame_valid = false;
     s_display.boot_splash = false;
     s_display.width = 0;
     s_display.height = 0;
@@ -466,6 +472,8 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
         return release_ret == ESP_OK ? ret : release_ret;
     }
     s_display.panel_leased = true;
+    s_display.frame_valid = false;
+    s_display.panel_draw_failed = false;
     ret = esp_vision_display_panel_disp_on_off(true);
     if (ret != ESP_OK) {
         esp_err_t release_ret = esp_vision_display_release_panel();
@@ -483,6 +491,7 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
 esp_err_t esp_vision_display_release_panel(void)
 {
     if (s_display.panel_leased) {
+        s_display.frame_valid = false;
         esp_err_t ret = esp_vision_board_display_release_panel(s_display.io_handle, s_display.panel_handle);
         if (ret != ESP_OK) {
             return ret;
@@ -497,9 +506,26 @@ esp_err_t esp_vision_display_release_panel(void)
     return ESP_OK;
 }
 
+esp_vision_display_owner_t esp_vision_display_owner(void)
+{
+    if (s_display.panel_leased) {
+        return ESP_VISION_DISPLAY_OWNER_LVGL;
+    }
+    return s_display.ready && !s_display.boot_splash ? ESP_VISION_DISPLAY_OWNER_DIRECT : ESP_VISION_DISPLAY_OWNER_NONE;
+}
+
 bool esp_vision_display_is_ready(void)
 {
     return s_display.ready;
+}
+
+void esp_vision_display_panel_drawn(esp_lcd_panel_handle_t panel, esp_err_t result, bool last)
+{
+    if (s_display.panel_leased && panel == s_display.panel_handle) {
+        // A failed tile stops the LVGL port. Later tiles cannot repair the frame.
+        s_display.panel_draw_failed |= result != ESP_OK;
+        s_display.frame_valid = last && !s_display.panel_draw_failed;
+    }
 }
 
 esp_err_t esp_vision_display_get_frame(image_t *frame)
@@ -510,15 +536,34 @@ esp_err_t esp_vision_display_get_frame(image_t *frame)
     if ((ESP_VISION_LCD_WIDTH == 0) || (ESP_VISION_LCD_HEIGHT == 0)) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-    if (!s_display.ready || !s_display.frame_valid || (s_display.framebuffer == NULL)) {
+    void *pixels = s_display.framebuffer;
+    size_t size = s_display.framebuffer_size;
+#if ESP_VISION_LCD_SINGLE_RGB565_FB
+    if (s_display.panel_leased) {
+        if (!s_display.frame_valid) {
+            return ESP_ERR_INVALID_STATE;
+        }
+        // LVGL partial draws and JPEG encoding run serially on the VM. The
+        // panel owns this buffer; never store it in the direct display cache.
+        esp_err_t ret = esp_lcd_rgb_panel_get_frame_buffer(s_display.panel_handle, 1, &pixels);
+        if (ret != ESP_OK) {
+            return ret;
+        }
+        size = s_display.width * s_display.height * sizeof(uint16_t);
+    } else
+#endif
+        if (!s_display.ready || !s_display.frame_valid) {
+            return ESP_ERR_INVALID_STATE;
+        }
+    if (pixels == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
     *frame = (image_t) {
         .w = (int)s_display.width,
         .h = (int)s_display.height,
         .pixfmt = PIXFORMAT_RGB565,
-        .size = s_display.framebuffer_size,
-        .data = (uint8_t *)s_display.framebuffer,
+        .size = size,
+        .data = pixels,
     };
     return ESP_OK;
 }

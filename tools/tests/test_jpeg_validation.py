@@ -3,6 +3,7 @@
 """Compile real JPEG guards and fault-inject the production encoder entry points."""
 import base64
 import ctypes
+import os
 import shutil
 import subprocess
 import tempfile
@@ -72,6 +73,10 @@ class JpegValidationTests(unittest.TestCase):
                         str(ROOT / 'platform/jpeg_validate.c'), '-o', str(library)], check=True,
                        capture_output=True, text=True)
         cls.library = ctypes.CDLL(str(library))
+        if os.name == 'nt':
+            # Windows holds the file open until the test DLL is unloaded.
+            from _ctypes import FreeLibrary
+            cls.addClassCleanup(FreeLibrary, cls.library._handle)
         cls.validate = cls.library.esp_vision_jpeg_validate
         cls.validate.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
                                  ctypes.c_uint32, ctypes.c_uint32]

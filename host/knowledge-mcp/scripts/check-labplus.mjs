@@ -72,6 +72,74 @@ try {
   assert.equal((await ask('get_api',{query:'bluebit.GasSensor.detect'})).id,'bluebit.GasSensor.detect')
   const photo = (await call(c, 'get_board', select)).result.photos[0]
   assert.ok(photo.file.endsWith('Ledong-MAX-product.png'))
+  const plan = (scene, active, uses) => ask('plan_display', {scene, active, uses})
+  const drawing = await plan('drawing', 'none')
+  assert.equal(drawing.owner, 'display')
+  assert.equal(drawing.action, 'open')
+  assert.equal(drawing.ownerQuery, firmware?.modules.display?.symbols.owner ? 'display.owner()' : null)
+  assert.equal(drawing.live, false)
+  assert.deepEqual(drawing.cleanup, ['lcd.deinit()'])
+  assert.equal((await plan('photo', 'none')).example, 'image_load')
+  assert.equal((await plan('qr', 'display')).example, 'qr')
+  assert.equal((await plan('camera', 'none')).example, 'camera')
+  assert.equal((await plan('camera', 'none')).releaseCameraIfCreated, true)
+  assert.deepEqual((await plan('raw_touch', 'none')).cleanup, ['tp.deinit()', 'lcd.deinit()'])
+  assert.equal((await plan('drawing')).action, 'inspect')
+  assert.deepEqual((await plan('drawing', 'display')).cleanup, [])
+  assert.deepEqual((await plan('drawing', 'display', ['display','lvgl'])).conflicts, ['lvgl'])
+  const offscreen = await plan('offscreen', 'lvgl', ['display'])
+  assert.equal(offscreen.action, 'leave_unchanged')
+  assert.equal(offscreen.owner, null)
+  assert.deepEqual(offscreen.conflicts, ['display'])
+  const ui = await plan('widgets', 'display', ['lvgl', 'display', 'raw_touch'])
+  if (widgets && lv.button && lv['obj.add_event_cb'] && lv['EVENT.CLICKED']) {
+    assert.equal(ui.action, 'switch')
+    assert.equal(ui.owner, 'lvgl')
+    if (port.flush && lv['ALIGN.CENTER']) {
+      assert.deepEqual(ui.uiDebug, {capture:'screen', preview:'lvgl_port.flush()', example:'lvgl_preview'})
+      assert.equal((await ask('get_api', {query:'lvgl_port.flush'})).id, 'lvgl_port.flush')
+    } else assert.equal(ui.uiDebug, undefined)
+    assert.equal(drawing.uiDebug, undefined)
+    assert.deepEqual(ui.conflicts, ['display','raw_touch'])
+    assert.deepEqual(ui.cleanup, ['lvgl_port.deinit()'])
+    assert.equal((await plan('raw_touch', 'lvgl')).action, 'switch')
+    if (lv['canvas.set_buffer'] && lv['obj.invalidate'] && firmware.modules.sensor) {
+      const embedded = await plan('camera_widgets', 'none')
+      assert.equal(embedded.example, 'lvgl_camera')
+      assert.equal(embedded.owner, 'lvgl')
+      assert.match(embedded.refresh, /invalidate/)
+      const reuse = await plan('camera', 'lvgl')
+      assert.equal(reuse.action, 'reuse')
+      assert.deepEqual(reuse.cleanup, [])
+      assert.equal((await plan('drawing', 'lvgl')).owner, 'lvgl')
+    }
+  } else {
+    assert.equal(ui.available, false)
+  }
+  const guidance = (await ask('get_board', {})).displayGuidance
+  assert.equal(guidance.live, false)
+  assert.equal(guidance.states['display.lvgl'], built ? (widgets ? 'enabled' : 'disabled') : 'unknown')
+  assert.equal(guidance.guidance, (await ask('get_concept', {topic:'display-selection'})).body)
+  assert.match(guidance.guidance, /lv\.canvas/)
+  assert.match(guidance.guidance, /lcd\.deinit\(\)/)
+  assert.match((await ask('get_concept', {topic:'display-selection', lang:'en'})).body, /lvgl_port\.deinit/)
+  assert.match((await ask('get_api', {query:'display.Display.write'})).doc, /LVGL/)
+  if (built && widgets) {
+    assert.deepEqual((await ask('get_firmware_api', {module:'lvgl_port', symbol:'init'})).displayGuidance, guidance)
+  }
+  for (const [id, supported] of [['lvgl_controls', widgets && lv.button && lv['obj.add_event_cb'] && lv['EVENT.CLICKED']],
+                                  ['lvgl_preview', widgets && port.flush && lv['ALIGN.CENTER']],
+                                  ['lvgl_camera', widgets && lv.canvas && lv['canvas.set_buffer'] && lv['obj.invalidate'] && firmware?.modules.sensor]]) {
+    const example = await ask('get_example', {query:id})
+    assert.equal(guidance.examples.includes(id), !!supported)
+    if (!supported) {
+      assert.equal(example.available, false)
+      continue
+    }
+    assert.match(example.code, /lvgl_port\.deinit\(\)/)
+    if (id === 'lvgl_preview') assert.match(example.code, /lvgl_port\.flush\(\)/)
+    assert.doesNotMatch(example.code, /display\.Display|lcd\.write|lcd_touch\.Touch|educore\.oled/)
+  }
   const wiring = (await call(c, 'get_wiring', select)).result
   assert.match(wiring.interfaces['GPIO42/43'], /GPIO42、GPIO43/)
   assert.ok(wiring.diagrams.some(r => r.url.endsWith('Ledong-MAX-v1.png')))
@@ -98,6 +166,8 @@ try {
     const r = await call(local, name, { board: other.id, firmwareVersion, query })
     assert.equal(r.result.available, false)
   }
+  assert.equal((await call(local, 'get_board', {board:other.id, firmwareVersion})).result.displayGuidance, undefined)
+  assert.equal((await call(local, 'plan_display', {board:other.id, firmwareVersion, scene:'drawing'})).result.available, false)
   assert.throws(() => createLabplus([pack, pack]), /Duplicate/)
 } finally { await local.close(); await server.close() }
 console.log('Labplus MCP checks passed')

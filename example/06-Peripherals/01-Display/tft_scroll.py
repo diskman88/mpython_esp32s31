@@ -2,22 +2,25 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Ledong Max S31: scroll the framebuffer and clear the newly exposed area.
-from mpython import screen, screen_deinit
+import display
+import image
 import time
 
+lcd = display.Display()
 try:
-    screen.fill(0x0000)
-    screen.DispChar("滚动演示", 20, 20, 0xffff)
-    screen.fill_rect(20, 70, 100, 60, 0x07e0)
-    screen.show()
+    img = image.Image(lcd.width(), lcd.height(), image.RGB565)
+    img.clear()
+    img.draw_string_utf8(20, 20, "滚动演示", color=0xffff)
+    img.draw_rectangle(20, 70, 100, 60, color=0x07e0, fill=True)
+    lcd.write(img, fit=False)
     time.sleep_ms(1000)
     for _ in range(30):
-        screen.scroll(4, 0)
+        img.scroll(4, 0)
         # scroll leaves exposed pixels unchanged; clear the left strip.
-        screen.fill_rect(0, 0, 4, screen.lcd_height, 0x0000)
-        screen.show()
+        img.draw_rectangle(0, 0, 4, img.height(), color=0, fill=True)
+        lcd.write(img, fit=False)
         time.sleep_ms(50)
     while True:
         time.sleep_ms(100)
 finally:
-    screen_deinit()
+    lcd.deinit()

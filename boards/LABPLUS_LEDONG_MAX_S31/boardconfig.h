@@ -44,6 +44,8 @@
 #define ESP_VISION_LCD_BOOT_LOGO                    (1)
 #define ESP_VISION_LCD_WIDTH                        (480)
 #define ESP_VISION_LCD_HEIGHT                       (854)
+// board_devices.yaml uses one packed RGB565 framebuffer for the RGB panel.
+#define ESP_VISION_LCD_SINGLE_RGB565_FB              (1)
 /* LCD wiring and timing are configured in bmgr/board_devices.yaml. */
 
 /* EV-MUX v4 physical defaults and background Wi-Fi/TCP policy.

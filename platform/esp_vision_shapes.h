@@ -15,3 +15,9 @@ typedef struct {
 void esp_vision_draw_polygon(image_t *img, const esp_vision_point_t *points, size_t count, int color, bool fill);
 void esp_vision_draw_round_rect(image_t *img, int x, int y, int w, int h, int radius, int color, bool fill);
 void esp_vision_draw_circle_quadrants(image_t *img, int x, int y, int radius, int mask, int color);
+
+#if ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
+// Version 5-L, one byte-mode segment.
+#define ESP_VISION_QR_MAX_BYTES 106
+bool esp_vision_draw_qrcode(image_t *img, int x, int y, const uint8_t *data, size_t len, int scale);
+#endif

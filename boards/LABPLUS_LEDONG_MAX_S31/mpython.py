@@ -179,140 +179,6 @@ def power_off():
     _board_controller.power_off()
 
 
-_display = None
-_tft_owner = None
-
-
-def _open_display(backlight=100):
-    """Open the board display on demand; release it with screen_deinit()."""
-    global _display
-    if _display is None:
-        import display as display_module
-        _display = display_module.Display(backlight=backlight)
-    return _display
-
-
-def screen_deinit():
-    global _display, _tft_owner
-    if _tft_owner is not None:
-        _tft_owner._closed = True
-        _tft_owner = None
-    if _display is not None:
-        _display.deinit()
-        _display = None
-
-
-class _ScreenFacade:
-    def __call__(self, backlight=100):
-        return _open_display(backlight)
-
-    def __getattr__(self, name):
-        global _tft_owner
-        if _tft_owner is None:
-            TFT_displayer()
-        return getattr(_tft_owner, name)
-
-
-from mpython_tft import TFT_displayer
-screen = _ScreenFacade()
-
-
-def sync_ntp(utc=8, host="ntp1.aliyun.com", max_retries=5, retry_delay=1):
-    """Set the RTC from NTP; utc is an hour offset from UTC."""
-    import machine
-    import ntptime
-    import time
-    if max_retries < 1 or retry_delay < 0:
-        raise ValueError("invalid NTP retry settings")
-    previous_host = ntptime.host
-    try:
-        ntptime.host = host
-        for attempt in range(max_retries):
-            try:
-                tm = time.gmtime(ntptime.time() + int(utc * 3600))
-                machine.RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))
-                return True
-            except Exception:
-                if attempt + 1 < max_retries:
-                    time.sleep(retry_delay)
-        return False
-    finally:
-        ntptime.host = previous_host
-
-
-class wifi:
-    """mPython Wi-Fi manager using the shared station and access point."""
-    def __init__(self):
-        import network
-        self.sta = network.WLAN(network.STA_IF)
-        self.ap = network.WLAN(network.AP_IF)
-
-    def isconnected(self):
-        return self.sta.isconnected()
-
-    def connectWiFi(self, ssid, passwd, timeout=10000):
-        import time
-        if timeout < 0:
-            raise ValueError("timeout must be non-negative")
-        ssid_len = len(ssid.encode() if isinstance(ssid, str) else ssid)
-        password_len = len(passwd.encode() if isinstance(passwd, str) else passwd)
-        if not 1 <= ssid_len <= 32 or password_len > 63:
-            raise ValueError("invalid Wi-Fi SSID or password length")
-        if self.sta.isconnected():
-            self.sta.disconnect()
-        self.sta.active(True)
-        self.sta.connect(ssid, passwd)
-        start = time.ticks_ms()
-        while not self.sta.isconnected():
-            if time.ticks_diff(time.ticks_ms(), start) >= timeout:
-                try:
-                    self.sta.disconnect()
-                except OSError:
-                    pass
-                raise OSError("Wi-Fi connection timed out")
-            time.sleep_ms(100)
-        # Match the reference: Wi-Fi remains connected if time sync fails.
-        sync_ntp(utc=0, host="time.windows.com")
-
-    def disconnectWiFi(self):
-        if self.sta.isconnected():
-            self.sta.disconnect()
-        self.sta.active(False)
-
-    def enable_APWiFi(self, essid, password=b'', channel=10):
-        if not 1 <= len(essid.encode() if isinstance(essid, str) else essid) <= 32:
-            raise ValueError("AP SSID must be 1 to 32 bytes")
-        if password and not 8 <= len(password.encode() if isinstance(password, str) else password) <= 63:
-            raise ValueError("AP password must be 8 to 63 bytes")
-        was_active = self.ap.active()
-        self.ap.active(True)
-        try:
-            self.ap.config(essid=essid, password=password,
-                           authmode=self.ap.SEC_WPA_WPA2 if password else self.ap.SEC_OPEN,
-                           channel=channel)
-        except Exception:
-            if not was_active:
-                self.ap.active(False)
-            raise
-
-    def disable_APWiFi(self):
-        self.ap.active(False)
-
-
-def try_connect_wifi(manager, ssid, passwd, times):
-    import time
-    for attempt in range(times):
-        try:
-            manager.connectWiFi(ssid, passwd)
-            if manager.sta.isconnected():
-                return True
-        except OSError:
-            pass
-        if attempt + 1 < times:
-            time.sleep(5)
-    return False
-
-
 def uuid():
     """Return the factory device ID as an uppercase hexadecimal string."""
     import binascii
@@ -520,7 +386,7 @@ button_a = Button(61)
 
 
 def deinit():
-    """Release resources initialized through this module, leaving Wi-Fi alone."""
+    """Release board peripherals initialized through this module."""
     error = None
     for device in (_board_controller, rfid, barometer, light, magnetometer, imu):
         try:
@@ -528,11 +394,6 @@ def deinit():
         except Exception as exc:
             if error is None:
                 error = exc
-    try:
-        screen_deinit()
-    except Exception as exc:
-        if error is None:
-            error = exc
     for device in (motion, accelerometer, gyroscope, magnetic):
         device._instance = None
     if error is not None:

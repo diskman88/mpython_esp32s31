@@ -25,6 +25,6 @@ On ``LABPLUS_LEDONG_MAX_S31``, use USB-OTG for Python and USB Serial/JTAG for fl
    finally:
        light.deinit()
 
-Check the product manual for connector positions, supply and logic levels. Use native GPIO numbers in code. Devices sharing I²C0 need distinct addresses. Start with ``machine`` and ``mpython`` for general projects. Use ``educore`` only in courses that require it.
+Check the product manual for connector positions, supply and logic levels. Use native GPIO numbers in code. Devices sharing I²C0 need distinct addresses. Start with ``machine`` and ``mpython`` for general projects.
 
-The default connection timeout for ``mpython.wifi.connectWiFi()`` is 10000 ms. Once connected, call ``sta.status("rssi")`` on the station interface for the signal level in dBm. Values closer to zero indicate a stronger signal.
+Create a station with ``sta = network.WLAN(network.STA_IF)``. Call ``sta.active(True)`` and ``sta.connect(ssid, password)``. Once ``sta.isconnected()`` returns true, use ``sta.status("rssi")`` to read signal strength in dBm.

@@ -131,27 +131,39 @@ Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保
 
 参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程或 ODR 时会同步原生驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。本板 QMI8658 未连接中断，``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 仅接受板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
 
-``mpython.screen()`` 首次调用时打开现有显示屏，结束后调用 ``mpython.screen_deinit()``；``lvgl_port`` 占用显示屏期间不能使用。``mpython.i2c()`` 返回共享板载 I²C0。``mpython.deinit()`` 释放此入口初始化的板载控制器、传感器、RFID 和显示屏，不会断开 Wi‑Fi 或释放 GPIO/I²C 对象及板载按键。
+``mpython.i2c()`` 返回共享板载 I²C0。``mpython.deinit()`` 释放板载控制器、传感器和 RFID 资源。显示、Wi-Fi 和外接 GPIO 由创建它们的程序管理。
 
 ``mpython.uuid()`` 将 ``machine.unique_id()`` 返回的芯片出厂 MAC 转为不带分隔符的 12 位大写十六进制字符串，例如 ``"A1B2C3D4E5F6"``。它是硬件标识，并非随机生成的 UUID。
 
 需要从 Python 直接访问寄存器的外设在内部调用 ``i2c()`` 获取 I²C0。原生传感器、RFID 和控制器驱动各自引用 Board Manager 中的同一条总线，不会新建或重新配置硬件总线。``LTR_308ALS`` 的可选 ``i2c_bus`` 参数为兼容参考项目而保留，并检查它是否为板载 I²C0；实际通信由原生驱动使用 Board Manager 句柄完成。
 
-``wifi()`` 创建管理对象，其 ``sta`` 和 ``ap`` 分别是共享的 WLAN 接口。``connectWiFi(ssid, password, timeout=10000)`` 启用 STA，并等待最多 ``timeout`` 毫秒以获取 IP；超时会尝试取消连接并抛出 ``OSError``。与参考实现一样，连接成功后会通过 ``time.windows.com`` 尝试将 RTC 同步为 UTC 时间；NTP 重试可能使调用超过连接超时时间，同步失败不会断开 Wi-Fi。``disconnectWiFi()`` 断开连接并关闭 STA。``enable_APWiFi(essid, password=b'', channel=10)`` 启动热点：无密码时为开放热点，设置 8–63 字节密码时使用 WPA/WPA2；``disable_APWiFi()`` 关闭热点。STA、AP 与后台网络服务共享无线硬件，这些操作会影响现有网络连接。``try_connect_wifi(manager, ssid, password, times)`` 重试连接；``sync_ntp(utc=8, host='ntp1.aliyun.com', max_retries=5, retry_delay=1)`` 按指定的 UTC 小时偏移设置 RTC 并返回是否成功。示例位于 ``example/06-Peripherals/08-WiFi/``。
+使用 ``network.WLAN(network.STA_IF)`` 连接无线网络，使用 ``network.WLAN(network.AP_IF)`` 创建热点。通过 ``sta.isconnected()`` 判断是否已联网。需要校时时，在联网后显式调用 ``ntptime.settime()`` 并单独处理失败。参见 ``example/06-Peripherals/08-WiFi/``。
 
-``mpython.screen`` 同时提供 mPython 风格的 ``TFT_displayer`` 接口，首次使用时初始化。它让 ``framebuf.FrameBuffer`` 和 ``image.Image`` 共用一块 RGB565 缓冲区；绘制后调用 ``show()`` 更新屏幕。缓冲区按屏幕实际尺寸分配，在显示对象被回收时释放。``DispChar``/``dispChar`` 使用内置 22 像素中文字体，无需启动 LVGL；``DispChar_font`` 接收横向、最高位在前的 font-to-py 字模。``draw_image`` 支持 ``image.Image`` 或受支持的图片路径，``bitmap`` 接收 RGB565 像素数据。``decode_png`` 对不超过屏幕尺寸的非交错 8 位灰度、RGB、索引色、灰度加透明度或 RGBA PNG 返回 ``(width, height, rgb565_buffer)``；完全透明像素使用背景色，其他透明度按不透明处理。``decode_png_internal(id)`` 解码参考项目的 0–73 号内置图标并返回相同元组，编号不存在时返回 ``None``。UTF-8 字体的换行和字形尺寸遵循 ``image.draw_string_utf8``，与参考板的 24 像素字体不同。
+使用 ``image.Image`` 绘图，调用 ``display.Display`` 实例的 ``write(img)`` 刷新屏幕。中文使用 ``img.draw_string_utf8()``。需要逐字节访问像素时使用 ``img.bytearray()``。详见 :doc:`labplus`。
 
-同一时刻只能有一个 ``TFT_displayer`` 占用显示屏。``screen_deinit()`` 或 ``screen.deinit()`` 释放显示屏；已有的缓冲区引用在回收前仍会占用内存。调用形式 ``screen(backlight=...)`` 仍返回原生显示接口。
+乐动 Max S31 的 ``image.load(source, background=0)`` 可从路径或字节缓冲区读取非交错 8 位 PNG 和基线 JPEG，返回 RGB565 格式的 ``image.Image``。PNG 的透明和半透明像素会与 RGB565 背景色混合，默认背景为黑色。渐进式 JPEG 需要先转换为基线 JPEG。编码数据最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。解码需要额外内存，建议按显示尺寸准备图片。
+
+.. code-block:: python
+
+   import display
+   import image
+
+   img = image.load("/flash/photo.png", background=0xffff)
+   lcd = display.Display()
+   try:
+       lcd.write(img)
+   finally:
+       lcd.deinit()
 
 ``example/06-Peripherals/01-Display/`` 下的独立示例覆盖显示接口：
 
 * ``tft_drawing.py``：绘图和中文入门。
 * ``tft_shapes.py``：像素、线段、矩形、圆、三角形、椭圆、多边形和颜色。
-* ``tft_text.py``：ASCII、中文、换行和简易自定义字体。
-* ``tft_images.py`` 和 ``tft_icons.py``：帧缓冲、blit、位图、图像、PNG 和内置图标。
+* ``tft_text.py``：ASCII、中文与自动换行。
+* ``tft_images.py`` 和 ``image_decode.py`` 演示透明叠图、二值位图、从内存解码 PNG 以及从文件显示 PNG 和 JPEG。
 * ``tft_scroll.py``：滚动帧缓冲内容。
 * ``tft_backlight.py``：原生显示屏尺寸、清屏、图像输出和背光控制。
-* ``tft_manual.py``：显式创建和释放 ``TFT_displayer``。
+* ``tft_manual.py``：显式创建和释放 ``display.Display``。
 
 ``mpython.numberMap(x, a, b, c, d)`` 将区间 [a, b] 线性映射到 [c, d]，允许外推和反向区间，a 等于 b 时抛出 ``ZeroDivisionError``。``mpython.i2c.scan()`` 与 ``mpython.i2c().scan()`` 均访问板载 I²C0。需要原生总线对象时使用后者的 ``i2c()``。
 
@@ -185,6 +197,7 @@ S31 ADC 仅支持 0 dB 衰减，输入的单端量程约为 -2 V 至 2 V；连�
 .. code-block:: python
 
    import mpython
+   import network
 
    try:
        print("六轴:", mpython.imu.read())
@@ -192,7 +205,7 @@ S31 ADC 仅支持 0 dB 衰减，输入的单端量程约为 -2 V 至 2 V；连�
        print("光照 (lux):", mpython.light.read())
        print("温度和气压:", mpython.barometer.read())
        print("RFID UID:", mpython.rfid.uid())
-       print("Wi-Fi 已连接:", mpython.wifi().sta.isconnected())
+       print("Wi-Fi 已连接:", network.WLAN(network.STA_IF).isconnected())
    finally:
        mpython.deinit()
 

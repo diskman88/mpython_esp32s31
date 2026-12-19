@@ -3,7 +3,7 @@
 
 import audio
 import time
-from mpython import wifi, try_connect_wifi
+import network
 
 # Set these before running; the Wi-Fi connection remains active afterwards.
 SSID = 'YOUR_WIFI_NAME'
@@ -15,10 +15,17 @@ SOURCE = ('http://cdn.makeymonkey.com/test/'
 if SSID == 'YOUR_WIFI_NAME':
     raise ValueError('Set SSID and PASSWORD before running')
 
-network = wifi()
-if not try_connect_wifi(network, SSID, PASSWORD, 3):
-    raise OSError('Wi-Fi connection failed')
-print('Connected:', network.sta.ifconfig())
+sta = network.WLAN(network.STA_IF)
+sta.active(True)
+if not sta.isconnected():
+    sta.connect(SSID, PASSWORD)
+    start = time.ticks_ms()
+    while not sta.isconnected():
+        if time.ticks_diff(time.ticks_ms(), start) >= 10000:
+            sta.disconnect()
+            raise OSError("Wi-Fi connection timed out")
+        time.sleep_ms(100)
+print("Connected:", sta.ifconfig())
 
 audio.player_init()
 try:
@@ -38,4 +45,5 @@ finally:
     finally:
         audio.player_deinit()
 
-# When finished using Wi-Fi, call network.disconnectWiFi().
+
+# The connection stays active. Use sta.active(False) when finished with Wi-Fi.

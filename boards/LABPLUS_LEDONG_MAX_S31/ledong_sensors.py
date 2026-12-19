@@ -235,27 +235,32 @@ class Magnetic:
 
     def calibrate(self):
         import time
-        screen = _board().screen
-        minimum = [float('inf')] * 3
-        maximum = [float('-inf')] * 3
-        for icon, title, axes in ((72, '步骤1:如图转几周', (0, 1)), (73, '步骤2:如图转几周', (2,))):
-            screen.clear(0xffff)
-            width, height, pixels = screen.decode_png_internal(icon)
-            screen.bitmap(75, 5, pixels, width, height)
-            screen.DispChar(title, 20, 190, 0xf800)
-            screen.show()
-            start = time.ticks_ms()
-            while time.ticks_diff(time.ticks_ms(), start) < 15000:
-                self._get_raw()
-                raw = (self.raw_x, self.raw_y, self.raw_z)
-                for axis in axes:
-                    minimum[axis] = min(minimum[axis], raw[axis])
-                    maximum[axis] = max(maximum[axis], raw[axis])
-                time.sleep_ms(100)
-        self.cali_offset_x, self.cali_offset_y, self.cali_offset_z = [(minimum[i] + maximum[i]) / 2 for i in range(3)]
-        screen.clear(0xffff)
-        screen.DispChar('校准完成！', 20, 20, 0xf800)
-        screen.show()
+        import display
+        import image
+        lcd = display.Display()
+        try:
+            img = image.Image(lcd.width(), lcd.height(), image.RGB565)
+            minimum = [float('inf')] * 3
+            maximum = [float('-inf')] * 3
+            for title, axes in (('步骤1：平放，水平旋转几周', (0, 1)), ('步骤2：竖起，前后翻转几周', (2,))):
+                img.draw_rectangle(0, 0, lcd.width(), lcd.height(), color=0xffff, fill=True)
+                img.draw_string_utf8(20, 190, title, color=0xf800, auto_wrap=True)
+                lcd.write(img, fit=False)
+                start = time.ticks_ms()
+                while time.ticks_diff(time.ticks_ms(), start) < 15000:
+                    self._get_raw()
+                    raw = (self.raw_x, self.raw_y, self.raw_z)
+                    for axis in axes:
+                        minimum[axis] = min(minimum[axis], raw[axis])
+                        maximum[axis] = max(maximum[axis], raw[axis])
+                    time.sleep_ms(100)
+            self.cali_offset_x, self.cali_offset_y, self.cali_offset_z = [(minimum[i] + maximum[i]) / 2 for i in range(3)]
+            img.draw_rectangle(0, 0, lcd.width(), lcd.height(), color=0xffff, fill=True)
+            img.draw_string_utf8(20, 20, '校准完成！', color=0xf800)
+            lcd.write(img, fit=False)
+            time.sleep_ms(1000)
+        finally:
+            lcd.deinit()
 
 
 class LTR_308ALS:

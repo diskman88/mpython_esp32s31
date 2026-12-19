@@ -21,7 +21,8 @@ def prepare(source):
         raise ValueError('unexpected esp_lvgl_port 2.9.2 display source hash')
     source = replace_once(source, '#include "esp_lvgl_port_priv.h"',
                           '#include "esp_lvgl_port_priv.h"\n#include "py/nlr.h"\n'
-                          'extern void esp_vision_lvgl_record_display_error(esp_err_t err);')
+                          'extern void esp_vision_lvgl_record_display_error(esp_err_t err);\n'
+                          'extern void esp_vision_display_panel_drawn(esp_lcd_panel_handle_t, esp_err_t, bool);')
     start = source.index('static lv_display_t *lvgl_port_add_disp_priv(', source.index('void lvgl_port_flush_ready('))
     end = source.index('\n#if LVGL_PORT_HANDLE_FLUSH_READY', start)
     body = source[start:end]
@@ -90,6 +91,7 @@ def prepare(source):
     source = replace_once(source,
                           '        esp_lcd_panel_draw_bitmap(disp_ctx->panel_handle, offsetx1, offsety1, offsetx2 + 1, offsety2 + 1, color_map);',
                           '        esp_err_t draw_ret = esp_lcd_panel_draw_bitmap(disp_ctx->panel_handle, offsetx1, offsety1, offsetx2 + 1, offsety2 + 1, color_map);\n'
+                          '        esp_vision_display_panel_drawn(disp_ctx->panel_handle, draw_ret, lv_display_flush_is_last(drv));\n'
                           '        if (draw_ret != ESP_OK) {\n            esp_vision_lvgl_record_display_error(draw_ret);\n        }')
     return source
 

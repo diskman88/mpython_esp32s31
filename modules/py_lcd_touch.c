@@ -6,6 +6,7 @@
 
 #include "py/runtime.h"
 
+#include "display.h"
 #include "lcd_touch.h"
 
 typedef struct {
@@ -26,6 +27,9 @@ static mp_obj_t py_lcd_touch_make_new(const mp_obj_type_t *type, size_t n_args, 
 {
     (void)args;
     mp_arg_check_num(n_args, n_kw, 0, 0, false);
+    if (esp_vision_display_owner() == ESP_VISION_DISPLAY_OWNER_LVGL) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LVGL manages touch; use widget events or release lvgl_port first"));
+    }
     // Allocate first: GC may finalize the previous owner during allocation.
     esp_vision_lcd_touch_obj_t *self = mp_obj_malloc_with_finaliser(esp_vision_lcd_touch_obj_t, type);
     self->active = false;

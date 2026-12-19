@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Ledong classroom APIs, with no live network, GPIO or storage writes."""
-import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -178,35 +177,49 @@ class TestExtensions(unittest.TestCase):
             self.assertEqual(camera.receive(), (4, 5, bytes(6)))
         uart.read.assert_called_once()
 
-    def test_qr_vectors(self):
-        from adafruit_miniqr import QRCode
-        # Independent python-qrcode vectors, byte mode, L, mask 0, no border.
-        for data, side, expected in (
-            (b"ESP-VISION", 21, "13476f412f97f6d8bc0b0d8d06701c006254baa92f126f04f6716bd7b2077a2b"),
-            (b"a"*17, 21, "a88ed35a6a2b326e32e6676cd919c18e2fcf790e5eabc98e01865ee5599be815"),
-            (b"a"*18, 25, "ef214b6178cf55a170140498f75f0795b9c6fd282925eee8356207360d837729"),
-            (b"a"*33, 29, "43cc8b9f228fe0b2a116eb9eac9927406ec3f2c6f94fc0bfa68af36aa4152dc1"),
-            (b"a"*54, 33, "4e3520a5437ea86bddd9191c41e87e4e6bccbe524f370549a07ec3412f4f78a6"),
-            (b"a"*106, 37, "e5a3ae4b06533121293aff6261d5654b54c01c81066aba7b1918e0978166dc1e"),
-        ):
-            qr = QRCode()
-            qr.add_data(data)
-            qr.make()
-            self.assertEqual(qr.module_count, side)
-            pixels = bytes(bool(qr.matrix[i, j]) for i in range(side) for j in range(side))
-            self.assertEqual(hashlib.sha256(pixels).hexdigest(), expected)
-        with self.assertRaises(ValueError):
-            QRCode().add_data(b"x"*107)
+    def test_classroom_oled_uses_one_native_image(self):
+        import educore
+        display, image = Mock(), Mock()
+        lcd, img = display.Display.return_value, image.Image.return_value
+        with patch.dict(sys.modules, display=display, image=image):
+            educore.oled.print('one\ntwo')
+            img.draw_string_utf8.assert_any_call(0, 24, 'two', color=65535, auto_wrap=True)
+            lcd.write.assert_called_once_with(img, fit=False)
+            educore.oled.clear()
+            display.Display.assert_called_once()
+            image.Image.assert_called_once()
+            self.assertEqual(img.clear.call_count, 2)
+            educore.oled.deinit()
+            educore.oled.deinit()
+            lcd.deinit.assert_called_once()
+            image.Image.side_effect = MemoryError
+            with self.assertRaises(MemoryError):
+                educore.oled.print('test')
+            self.assertEqual(lcd.deinit.call_count, 2)
 
-    def test_display(self):
-        import gui
-        screen = self.board.screen
-        screen.lcd_width = screen.lcd_height = 116
-        ui = gui.UI()
-        self.assertEqual(ui.qr_code("test", 0, 0), 116)
-        screen.fill_rect.assert_any_call(0, 0, 116, 116, 65535)
-        with self.assertRaises(ValueError):
-            ui.qr_code("test", 1, 0)
+    def test_educore_wifi_uses_station_without_ntp(self):
+        import educore
+        network = Mock()
+        sta = network.WLAN.return_value
+        sta.isconnected.side_effect = [False, True, True]
+        sta.ifconfig.return_value = ('192.0.2.1',)
+        with patch.dict(sys.modules, network=network, ntptime=None), \
+                patch.object(time, 'ticks_ms', return_value=0, create=True):
+            educore.wifi.connect('test', 'password')
+            sta.connect.assert_called_once_with('test', 'password')
+            self.assertTrue(educore.wifi.status())
+            self.assertIn('192.0.2.1', educore.wifi.info())
+            sta.isconnected.side_effect = None
+            sta.isconnected.return_value = True
+            sta.config.return_value = 'test'
+            educore.wifi.connect('test', 'password')
+            sta.disconnect.assert_not_called()
+            sta.isconnected.return_value = False
+            with self.assertRaises(OSError):
+                educore.wifi.connect('test', 'password', timeout=0)
+            sta.disconnect.assert_called_once()
+            with self.assertRaises(ValueError):
+                educore.wifi.connect('test', 'password', timeout=-1)
 
     def test_rules(self):
         from smart_home_rules import SmartHomeRules

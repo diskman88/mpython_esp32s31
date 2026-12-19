@@ -99,9 +99,10 @@ class CatalogTest(unittest.TestCase):
             self.assertNotIn('readinto', audio)
             self.assertEqual(len(pack['examples']), len({e['path'] for e in pack['examples']}))
             self.assertNotIn('sensor', modules)
-            wifi = next(s for s in modules['mpython'] if s['name'] == 'wifi.connectWiFi')
-            self.assertIn('timeout=10000', wifi['signatures'][0])
-            self.assertEqual(wifi['params'][-1]['name'], 'timeout')
+            self.assertNotIn('wifi', names)
+            self.assertNotIn('screen', names)
+            self.assertIn('load', {s['name'] for s in modules['image']})
+            self.assertIn('owner', {s['name'] for s in modules['display']})
 
     def test_general_apis_without_educore(self):
         path = build.ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/knowledge/board.json'
@@ -130,14 +131,15 @@ class CatalogTest(unittest.TestCase):
         board['pins'] = build.pinout(base, board)
         config, defs = build.catalog.settings(base, board)
         modules = {}
-        for name in ['network.WLAN.connect', 'mpython.wifi.connectWiFi', 'siot.MqttClient.connect',
+        ids = {'siot.MqttClient.connect', 'display.Display.write',
+               'image.Image.draw_string_utf8', 'image.Image.draw_qrcode'}
+        for name in [*ids, 'network.WLAN.connect',
                      'umqtt.simple.MQTTClient.connect', 'math.sqrt', 'machine.PWM', 'ssl.SSLContext',
-                     'lv_gui.LV_GUI', 'lvgl.label', 'lvgl.screen_active', 'lvgl_port.init', 'lvgl_port.deinit']:
+                     'lvgl.label', 'lvgl.screen_active', 'lvgl_port.init', 'lvgl_port.deinit']:
             module, key = ('umqtt.simple', 'MQTTClient.connect') if name.startswith('umqtt.') else name.split('.', 1)
             modules.setdefault(module, dict(symbols={}, unresolvedImports=[]))['symbols'][key] = dict(evidence='native')
         inv = dict(modules=modules, missingSources=[])
         modules['ssl']['unresolvedImports'] = ['tls']
-        ids = {'mpython.wifi.connectWiFi', 'siot.MqttClient.connect', 'lv_gui.LV_GUI'}
         build.catalog.derive(board, config, defs, ids, set(), [], inv)
         self.assertTrue({'network.mqtt.client', 'python.math', 'pin.pwm'} <= set(board['capabilities']))
         self.assertEqual(config['evidence']['network.tls']['unresolvedImports'], {'ssl': ['tls']})
@@ -147,10 +149,35 @@ class CatalogTest(unittest.TestCase):
         build.catalog.derive(board, config, defs, ids, set(), [], inv)
         self.assertNotIn('network.mqtt.client', board['capabilities'])
         self.assertNotIn('display.lvgl', board['capabilities'])
+        self.assertTrue({'graphics.canvas', 'graphics.qrcode'} <= set(board['capabilities']))
+        del modules['image']['symbols']['Image.draw_qrcode']
+        build.catalog.derive(board, config, defs, ids, set(), [], inv)
+        self.assertIn('graphics.canvas', board['capabilities'])
+        self.assertNotIn('graphics.qrcode', board['capabilities'])
         board['pins'] = []
         build.catalog.derive(board, config, defs, ids, set(), ['network.wifi'], inv)
         self.assertNotIn('pin.pwm', board['capabilities'])
         self.assertEqual(config['evidence']['network.wifi']['reason'], 'profile')
+
+    def test_lvgl_examples_require_their_generated_bindings(self):
+        examples = [e for e in build.load(build.KNOWLEDGE / 'rules.json')['examples']
+                    if e['id'] in ('lvgl_camera', 'lvgl_controls', 'lvgl_preview')]
+        board = dict(id='LABPLUS_LEDONG_MAX_S31', target='esp32s31', hiddenModules=[],
+                     capabilities={'camera', 'display.touch', 'display.lcd', 'display.lvgl'})
+        modules = {'time', 'lvgl', 'lvgl_port', 'sensor'}
+        symbols = {s for e in examples for s in e['requires']['symbols']}
+
+        def available(members):
+            return {item['id'] for item in build.examples_for(board, 'standard', {'examples': examples},
+                                                             modules, members, modules)}
+
+        self.assertEqual(available(symbols), {'lvgl_controls', 'lvgl_camera', 'lvgl_preview'})
+        self.assertEqual(available(symbols - {'lvgl_port.flush'}), {'lvgl_controls', 'lvgl_camera'})
+        self.assertEqual(available(symbols - {'lvgl.canvas.set_buffer'}), {'lvgl_controls', 'lvgl_preview'})
+        self.assertEqual(available(symbols - {'lvgl.button'}), {'lvgl_camera', 'lvgl_preview'})
+        self.assertFalse(available(symbols - {'lvgl_port.deinit'}))
+        board['capabilities'].remove('display.lvgl')
+        self.assertFalse(available(symbols))
 
     def test_i2c_address_reserved(self):
         path = build.ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/knowledge/board.json'
@@ -247,7 +274,8 @@ class CatalogTest(unittest.TestCase):
             self.assertIn('mpython.accelerometer.get_z', names)
             self.assertIn('educore.mqttclient.connect', names)
             self.assertNotIn('mpython._Motor.set_speed', names)
-            self.assertNotIn('lv_gui.LV_GUI', names)
+            self.assertIn('image.Image.draw_qrcode', names)
+            self.assertFalse({'lv_gui', 'gui', 'lv_oled', 'adafruit_miniqr', 'touch_lcd', 'framebuf'} & set(b['modules']))
             for example in b['examples']:
                 self.assertEqual(example['code'], build.read(build.ROOT / example['path']))
             self.assertTrue({'zh_CN', 'en'} <= {g['lang'] for g in b['guides']})

@@ -46,6 +46,26 @@ static void py_display_raise_esp_err(esp_err_t err)
     mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("display error: %s"), esp_err_to_name(err));
 }
 
+static mp_obj_t py_display_owner(void)
+{
+    switch (esp_vision_display_owner()) {
+    case ESP_VISION_DISPLAY_OWNER_DIRECT:
+        return MP_OBJ_NEW_QSTR(MP_QSTR_display);
+    case ESP_VISION_DISPLAY_OWNER_LVGL:
+        return MP_OBJ_NEW_QSTR(MP_QSTR_lvgl);
+    default:
+        return mp_const_none;
+    }
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(py_display_owner_obj, py_display_owner);
+
+static void py_display_check_lease(void)
+{
+    if (esp_vision_display_owner() == ESP_VISION_DISPLAY_OWNER_LVGL) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LCD owned by LVGL; release with lvgl_port.deinit() before switching"));
+    }
+}
+
 static mp_obj_t py_display_make_new(const mp_obj_type_t *type,
                                     size_t n_args,
                                     size_t n_kw,
@@ -68,6 +88,7 @@ static mp_obj_t py_display_make_new(const mp_obj_type_t *type,
     mp_arg_parse_all_kw_array(n_args, n_kw, all_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
 
     (void)args[ARG_refresh];
+    py_display_check_lease();
 
     // Allocate the wrapper before touching the singleton.  If this allocation
     // triggers GC, the previous owner's finaliser runs first and the hardware
@@ -88,8 +109,13 @@ static mp_obj_t py_display_make_new(const mp_obj_type_t *type,
     return MP_OBJ_FROM_PTR(self);
 }
 
-static void py_display_ensure_ready(void)
+static void py_display_ensure_ready(mp_obj_t self_in)
 {
+    py_display_check_lease();
+    esp_vision_display_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    if (!self->active || self != s_display_owner) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("display object is no longer active"));
+    }
     if (!esp_vision_display_is_ready()) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("display is not initialized"));
     }
@@ -111,23 +137,21 @@ static MP_DEFINE_CONST_FUN_OBJ_1(py_display_deinit_obj, py_display_deinit);
 
 static mp_obj_t py_display_width(mp_obj_t self_in)
 {
-    (void)self_in;
-    py_display_ensure_ready();
+    py_display_ensure_ready(self_in);
     return mp_obj_new_int_from_uint(esp_vision_display_get_width());
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(py_display_width_obj, py_display_width);
 
 static mp_obj_t py_display_height(mp_obj_t self_in)
 {
-    (void)self_in;
-    py_display_ensure_ready();
+    py_display_ensure_ready(self_in);
     return mp_obj_new_int_from_uint(esp_vision_display_get_height());
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(py_display_height_obj, py_display_height);
 
 static mp_obj_t py_display_backlight(size_t n_args, const mp_obj_t *args)
 {
-    py_display_ensure_ready();
+    py_display_ensure_ready(args[0]);
 
     if (n_args == 1) {
         return mp_obj_new_int_from_uint(esp_vision_display_get_backlight());
@@ -143,7 +167,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(py_display_backlight_obj, 1, 2, py_di
 
 static mp_obj_t py_display_clear(size_t n_args, const mp_obj_t *args)
 {
-    py_display_ensure_ready();
+    py_display_ensure_ready(args[0]);
     bool display_off = (n_args > 1) && mp_obj_is_true(args[1]);
     esp_err_t ret = esp_vision_display_clear(display_off);
     if (ret != ESP_OK) {
@@ -174,8 +198,7 @@ static mp_obj_t py_display_write(size_t n_args, const mp_obj_t *pos_args, mp_map
         {MP_QSTR_fit, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = true}},
     };
 
-    (void)pos_args[0];
-    py_display_ensure_ready();
+    py_display_ensure_ready(pos_args[0]);
 
     mp_arg_val_t args[MP_ARRAY_SIZE(allowed_args)];
     mp_arg_parse_all(n_args - 1, pos_args + 1, kw_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
@@ -230,6 +253,7 @@ MP_DEFINE_CONST_OBJ_TYPE(
 
 static const mp_rom_map_elem_t display_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_display)},
+    {MP_ROM_QSTR(MP_QSTR_owner), MP_ROM_PTR(&py_display_owner_obj)},
     {MP_ROM_QSTR(MP_QSTR_Display), MP_ROM_PTR(&esp_vision_display_type)},
     {MP_ROM_QSTR(MP_QSTR_ESP32Display), MP_ROM_PTR(&esp_vision_display_type)},
 };

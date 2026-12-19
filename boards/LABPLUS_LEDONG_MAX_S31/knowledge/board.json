@@ -58,6 +58,18 @@
     "target-support/labplus"
   ],
   "overrides": {
+    "lvgl_port.flush": {
+      "doc": "从主循环提交最近完成刷新的 LVGL 界面到上位机预览。首帧未就绪返回 False，True 不保证送达。未初始化、在 LVGL 定时处理回调内调用或预览失败时抛出 OSError。单次抓屏可直接用 Device Core 的 capture screen。"
+    },
+    "display.Display": {
+      "doc": "普通显示独占板载屏。绘图或相机预览先创建 lcd = display.Display()，完成后 lcd.deinit()。LVGL 使用期间不可创建此对象。"
+    },
+    "display.Display.write": {
+      "doc": "普通显示用 lcd.write(img)，x、y 指定左上角像素坐标，x_scale、y_scale 指定缩放比例，fit=False 保持原尺寸。LVGL 活动时使用 lv.canvas 和 invalidate()，不要调用 lcd.write()。"
+    },
+    "lcd_touch.Touch": {
+      "doc": "普通显示可单独读取原始触点，用完调用 deinit()。LVGL 已管理触摸输入，使用控件事件回调。"
+    },
     "mpython.motor.set_speed": {
       "parameters": {
         "number": {

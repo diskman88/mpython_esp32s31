@@ -131,27 +131,39 @@ The board manifest freezes the board-specific ``mpython`` module into firmware. 
 
 Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range/ODR changes also update the native driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The QMI8658 interrupt is not connected, so ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` accepts only board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
 
-``mpython.screen()`` opens the existing display on first use; call ``mpython.screen_deinit()`` when finished. The display cannot be used while ``lvgl_port`` owns it. ``mpython.i2c()`` returns the shared board I²C0 interface. ``mpython.deinit()`` releases the facade's board controller, sensors, RFID reader and display, but does not disconnect Wi-Fi or release GPIO/I²C objects or the onboard button.
+``mpython.i2c()`` returns the shared I²C0 bus. ``mpython.deinit()`` releases the board controller, sensors and RFID reader. Applications manage the display, Wi-Fi and external GPIOs separately.
 
 ``mpython.uuid()`` returns the chip's factory MAC from ``machine.unique_id()`` as a 12-character uppercase hexadecimal string without separators, for example ``"A1B2C3D4E5F6"``. It is a hardware identifier, not a randomly generated UUID.
 
 Python drivers that need register access obtain I²C0 through ``i2c()`` themselves. The native sensor, RFID and controller drivers independently reference the same Board Manager bus, without creating or reconfiguring another hardware bus. The optional ``i2c_bus`` argument of ``LTR_308ALS`` is retained for reference-project compatibility and checked against board I²C0; its native driver communicates through the Board Manager handle.
 
-``wifi()`` creates a manager with the shared ``sta`` and ``ap`` WLAN interfaces. ``connectWiFi(ssid, password, timeout=10000)`` activates STA and waits up to ``timeout`` milliseconds for an IP connection; on timeout it attempts to cancel the connection and raises ``OSError``. Like the reference implementation, a successful connection then attempts to synchronize the RTC in UTC via ``time.windows.com``; NTP retries may extend the call beyond the connection timeout, and NTP failure does not disconnect Wi-Fi. ``disconnectWiFi()`` disconnects and disables STA. ``enable_APWiFi(essid, password=b'', channel=10)`` starts an open AP without a password or a WPA/WPA2 AP with an 8–63 byte password; ``disable_APWiFi()`` stops it. STA and AP share the radio and the background network service, so these actions affect existing network connections. ``try_connect_wifi(manager, ssid, password, times)`` retries connection failures, and ``sync_ntp(utc=8, host='ntp1.aliyun.com', max_retries=5, retry_delay=1)`` sets the RTC with the specified UTC offset in hours and returns a success boolean. Examples are in ``example/06-Peripherals/08-WiFi/``.
+Use ``network.WLAN(network.STA_IF)`` to join a network or ``network.WLAN(network.AP_IF)`` for an access point. Check ``sta.isconnected()`` for connection status. If clock synchronization is needed, call ``ntptime.settime()`` after connecting and handle failures separately. See ``example/06-Peripherals/08-WiFi/``.
 
-``mpython.screen`` also provides the mPython-style ``TFT_displayer`` interface, initialized on first use. It shares one RGB565 buffer between ``framebuf.FrameBuffer`` drawing and ``image.Image``; draw into the buffer and call ``show()`` to update the LCD. The buffer uses the display's actual dimensions and is released when the display object is collected. ``DispChar``/``dispChar`` use the built-in 22-pixel Chinese font without starting LVGL; ``DispChar_font`` accepts horizontal, MSB-first font-to-py glyphs. ``draw_image`` accepts an ``image.Image`` or supported image path, and ``bitmap`` accepts packed RGB565 pixels. ``decode_png`` returns ``(width, height, rgb565_buffer)`` for non-interlaced, 8-bit grayscale, RGB, indexed, grayscale-alpha or RGBA PNGs no larger than the display; fully transparent pixels use the background color and other alpha values are treated as opaque. ``decode_png_internal(id)`` decodes reference icons 0–73 and returns the same tuple, or ``None`` for an unknown ID. The UTF-8 font's wrap and glyph metrics follow ``image.draw_string_utf8``, which differs from the reference board's 24-pixel font.
+Draw on an ``image.Image`` and call ``write(img)`` on a ``display.Display`` instance to refresh the screen. Use ``img.draw_string_utf8()`` for Chinese text. Use ``img.bytearray()`` for direct pixel buffer access. See :doc:`labplus`.
 
-Only one ``TFT_displayer`` may own the display at a time. ``screen_deinit()`` or ``screen.deinit()`` releases the LCD; existing buffer references may still occupy memory until collected. The callable ``screen(backlight=...)`` remains available for applications using the native display interface.
+On Ledong Max S31, ``image.load(source, background=0)`` reads a non-interlaced 8-bit PNG or baseline JPEG from a path or byte buffer and returns an RGB565 ``image.Image``. PNG alpha blends with the RGB565 background color, which defaults to black. Convert progressive JPEGs to baseline before use. Encoded data is limited to 2 MiB, the longest side to 854 pixels and the pixel count to 480 × 854. Prepare images at display size to reduce decoding memory.
+
+.. code-block:: python
+
+   import display
+   import image
+
+   img = image.load("/flash/photo.png", background=0xffff)
+   lcd = display.Display()
+   try:
+       lcd.write(img)
+   finally:
+       lcd.deinit()
 
 The standalone examples under ``example/06-Peripherals/01-Display/`` cover the display interfaces:
 
 * ``tft_drawing.py``: a short introduction to drawing and Chinese text.
 * ``tft_shapes.py``: pixels, lines, rectangles, circles, triangles, ellipses, polygons and colors.
-* ``tft_text.py``: ASCII, Chinese, wrapping and a small custom font.
-* ``tft_images.py`` and ``tft_icons.py``: framebuffers, blitting, bitmaps, images, PNG and built-in icons.
+* ``tft_text.py`` demonstrates ASCII, Chinese text and wrapping.
+* ``tft_images.py`` and ``image_decode.py`` demonstrate transparent overlays, binary images, PNG decoding from memory and displaying PNG and JPEG files.
 * ``tft_scroll.py``: scrolling the framebuffer.
 * ``tft_backlight.py``: native display dimensions, clearing, image output and backlight control.
-* ``tft_manual.py``: explicitly creating and releasing a ``TFT_displayer``.
+* ``tft_manual.py`` opens and releases a ``display.Display``.
 
 ``mpython.numberMap(x, a, b, c, d)`` maps [a, b] linearly to [c, d], including extrapolation and reversed intervals. Equal input endpoints raise ``ZeroDivisionError``. Both ``mpython.i2c.scan()`` and ``mpython.i2c().scan()`` use board I²C0. Pass ``i2c()`` to code requiring a native bus object.
 
@@ -185,6 +197,7 @@ The S31 ADC supports 0 dB attenuation only, with an approximately -2 V to 2 V si
 .. code-block:: python
 
    import mpython
+   import network
 
    try:
        print("Motion:", mpython.imu.read())
@@ -192,7 +205,7 @@ The S31 ADC supports 0 dB attenuation only, with an approximately -2 V to 2 V si
        print("Light (lux):", mpython.light.read())
        print("Temperature and pressure:", mpython.barometer.read())
        print("RFID UID:", mpython.rfid.uid())
-       print("Wi-Fi connected:", mpython.wifi().sta.isconnected())
+       print("Wi-Fi connected:", network.WLAN(network.STA_IF).isconnected())
    finally:
        mpython.deinit()
 

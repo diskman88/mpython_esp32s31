@@ -90,3 +90,41 @@ void esp_vision_draw_round_rect(image_t *img, int x, int y, int w, int h, int r,
             }
         }
 }
+
+#if ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
+#include <string.h>
+#include "src/libs/qrcode/qrcodegen.h"
+
+bool esp_vision_draw_qrcode(image_t *img, int x, int y, const uint8_t *data, size_t len, int scale)
+{
+    // Reuse LVGL's standalone encoder without creating a widget or owning the LCD.
+    enum { max_version = 5, margin = 4 };
+    uint8_t scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(max_version)];
+    uint8_t qr[sizeof(scratch)];
+    if (len > ESP_VISION_QR_MAX_BYTES || x < 0 || y < 0 || x >= img->w || y >= img->h || scale <= 0) {
+        return false;
+    }
+    memcpy(scratch, data, len);
+    if (!qrcodegen_encodeBinary(scratch, len, qr, qrcodegen_Ecc_LOW, 1, max_version, qrcodegen_Mask_AUTO, false)) {
+        return false;
+    }
+    int size = qrcodegen_getSize(qr);
+    int modules = size + 2 * margin;
+    // Check space for the quiet zone before multiplying or changing any pixels.
+    if (scale > (img->w - x) / modules || scale > (img->h - y) / modules) {
+        return false;
+    }
+    int side = modules * scale;
+    int white = img->pixfmt == PIXFORMAT_RGB565 ? 0xffff : (img->pixfmt == PIXFORMAT_GRAYSCALE ? 255 : 1);
+    imlib_draw_rectangle(img, x, y, side, side, white, 1, true);
+    for (int row = 0; row < size; row++) {
+        for (int col = 0; col < size; col++) {
+            if (qrcodegen_getModule(qr, col, row)) {
+                imlib_draw_rectangle(img, x + (col + margin) * scale, y + (row + margin) * scale,
+                                     scale, scale, 0, 1, true);
+            }
+        }
+    }
+    return true;
+}
+#endif
