@@ -221,3 +221,4 @@ EV-MUX routes Python input, output and files through one authorized owner, with 
    :maxdepth: 1
 
    labplus
+   labplus-wiki

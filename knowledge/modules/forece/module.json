@@ -1,0 +1,10 @@
+{
+  "id": "forece",
+  "name": "Labplus 力传感器",
+  "provides": [
+    "sensing.force"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 80
+}

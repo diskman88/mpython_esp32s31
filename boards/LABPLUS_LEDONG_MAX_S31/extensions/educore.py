@@ -5,18 +5,16 @@
 import mpython as board
 from mpython import PinMode, MPythonPin, numberMap, uuid
 from siot import MqttClient
+from mpython import _gpio
 
 
-def _gpio(index):
-    if index not in (0, 1, 2, 3, 4, 6):
-        raise ValueError("expected P0-P4 or P6")
-    return board.pins_remap_esp32[index]
+def _shared_i2c(sda, scl):
+    return type(sda) is int and type(scl) is int and sda == 25 and scl == 24
 
 
 class pin:
     def __init__(self, pin):
-        _gpio(pin)
-        self.pin_num = pin
+        self.pin_num = _gpio(pin)
         self._port = None
 
     def _use(self, mode):
@@ -115,8 +113,8 @@ Accelerometer = accelerometer
 
 
 class pressure:
-    def __init__(self, sda=20, scl=19):
-        if (sda, scl) != (20, 19):
+    def __init__(self, sda=25, scl=24):
+        if not _shared_i2c(sda, scl):
             raise ValueError("onboard pressure sensor uses I2C0")
 
     def read(self):
@@ -166,9 +164,9 @@ class ultrasonic:
             from hcsr04 import HCSR04
             self.distance = HCSR04(_gpio(trig), _gpio(echo)).distance_cm
         else:
-            if (sda, scl) not in ((None, None), (20, 19)):
+            if (sda is not None or scl is not None) and not _shared_i2c(sda, scl):
                 raise ValueError("expected I2C0")
-            from bluebit import Ultrasonic
+            from ultrasonic import Ultrasonic
             self.distance = Ultrasonic().distance
 
 
@@ -264,10 +262,10 @@ class tsd:
 
 
 class rfid:
-    def __init__(self, sda=20, scl=19):
-        if (sda, scl) != (20, 19):
+    def __init__(self, sda=25, scl=24):
+        if not _shared_i2c(sda, scl):
             raise ValueError("onboard RC522 requires I2C0")
-        from bluebit import Scan_Rfid
+        from mfrc import Scan_Rfid
         self._scanner = Scan_Rfid()
 
     def scanning(self, wait=True):
@@ -283,10 +281,10 @@ class rfid:
 
 
 class force:
-    def __init__(self, sda=20, scl=19):
-        if (sda, scl) != (20, 19):
+    def __init__(self, sda=25, scl=24):
+        if not _shared_i2c(sda, scl):
             raise ValueError("expected I2C0")
-        from bluebit import DelveBit
+        from delvebit import DelveBit
         self.dev = DelveBit(0x6f)
         self._offset = 0
 

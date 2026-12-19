@@ -3,6 +3,7 @@
 
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -12,6 +13,21 @@ SPEC.loader.exec_module(guards)
 
 
 class BindingGuardTests(unittest.TestCase):
+    def test_filter_preprocessed_headers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'binding test'
+            folder.mkdir()
+            pp = folder / 'lvgl.pp'
+            pp.write_text('# 1 "lvgl.h"\npublic_a\n# 2 "src/internal.h"\nprivate\n# 3 "lvgl.h"\npublic_b\n')
+            generator = folder / 'generator.py'
+            generator.write_text("import sys\nprint(open(sys.argv[sys.argv.index('-E') + 1]).read())\n")
+            output = folder / 'output.c'
+            guards.generate(str(generator), str(pp), 'config.h', 'lvgl.h', str(output), 'internal.h')
+            result = output.read_text()
+            self.assertIn('public_a', result)
+            self.assertNotIn('private', result)
+            self.assertIn('public_b', result)
+
     def fixture(self):
         source = '''#define LV_OBJ_T lv_obj_t
         lv_deinit();

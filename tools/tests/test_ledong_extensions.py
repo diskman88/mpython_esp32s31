@@ -19,11 +19,12 @@ MQTT = ROOT / "lib/micropython/lib/micropython-lib/micropython/umqtt.simple"
 
 class TestExtensions(unittest.TestCase):
     def setUp(self):
+        from tools.tests.test_ledong_mpython import load_facade
         self.board = Mock()
-        self.board.pins_remap_esp32 = (42, 43, 44, 45, 46, 61, 47)
+        self.board._gpio = load_facade()._gpio
         for context in (
             patch.dict(sys.modules, mpython=self.board, machine=Mock()),
-            patch.object(sys, "path", [str(EXT), str(MQTT)] + sys.path),
+            patch.object(sys, "path", [str(EXT), str(ROOT / "drivers/labplus"), str(MQTT)] + sys.path),
             patch.object(time, "ticks_diff", lambda a, b: a - b, create=True),
             patch.object(time, "sleep_ms", lambda ms: None, create=True),
         ):
@@ -47,10 +48,44 @@ class TestExtensions(unittest.TestCase):
         self.assertEqual(educore.pressure().read(), 1013.25)
         self.board.light.read.return_value = 42
         self.assertEqual(educore.light().read(), 42)
-        p = educore.pin(6)
+        self.assertTrue(educore._shared_i2c(25, 24))
+        self.assertFalse(educore._shared_i2c(20, 19))
+        with self.assertRaises(ValueError):
+            educore.pin(0)
+        p = educore.pin(47)
         p.write_analog(512)
         p.deinit()
         self.board.MPythonPin.return_value.deinit.assert_called_once()
+
+    def test_bluebit_exports_and_injected_inputs(self):
+        import bluebit
+        from sht20 import SHT20
+        from ultrasonic import Ultrasonic
+        from mfrc import Scan_Rfid
+        from _lp_gas import GasSensor
+        self.assertIs(bluebit.SHT20, SHT20)
+        self.assertIs(bluebit.Ultrasonic, Ultrasonic)
+        self.assertIs(bluebit.Scan_Rfid_Edu, Scan_Rfid)
+        self.assertIs(SHT20().i2c, self.board.i2c)
+        adc = Mock()
+        adc.read_analog.return_value = 2000
+        self.assertTrue(GasSensor(adc).detect())
+        self.board.MPythonPin.assert_not_called()
+        self.board.MPythonPin.return_value = adc
+        self.assertFalse(bluebit.IRObstacle(0).detect())
+        self.board.MPythonPin.assert_called_once_with(0, self.board.PinMode.ANALOG)
+
+    def test_portable_protocols_do_not_import_board_drivers(self):
+        import ast
+        for path in (ROOT / "drivers/labplus").glob("*.py"):
+            if path.name == "labplus_io.py":
+                # Public IO facade delegates hardware creation to the board backend.
+                self.assertIn("from mpython import MPythonPin, PinMode", path.read_text(encoding="utf8"))
+                continue
+            tree = ast.parse(path.read_text(encoding="utf8"))
+            names = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+            names.update(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
+            self.assertFalse(names & {"machine", "mpython", "_ledong_adc", "bluebit"}, path.name)
 
     def test_uid(self):
         from mfrc import Rfid

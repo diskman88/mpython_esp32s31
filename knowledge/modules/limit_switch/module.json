@@ -1,0 +1,16 @@
+{
+  "id": "limit_switch",
+  "name": "限位开关",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_input"
+  },
+  "provides": [
+    "input.limit"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "确认常开或常闭触点和有效电平。",
+  "activeLevel": null
+}

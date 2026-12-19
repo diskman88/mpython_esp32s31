@@ -1,0 +1,4 @@
+interface:
+  display_name: "Labplus Development"
+  short_description: "Find Labplus APIs, wiring and MicroPython examples"
+  default_prompt: "Use $labplus-development to find an example for my Labplus board."

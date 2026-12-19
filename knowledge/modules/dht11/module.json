@@ -1,0 +1,10 @@
+{
+  "id": "dht11",
+  "name": "DHT11 温湿度",
+  "provides": [
+    "sensing.temperature",
+    "sensing.humidity"
+  ],
+  "interface": "digital",
+  "signals": 1
+}

@@ -12,6 +12,7 @@ ESP-VISION 是面向乐鑫 SoC 的低代码端侧 AI 与计算机视觉框架，
 
    introduction/index
    target-support/index
+   labplus/index
    get-started/index
    concepts/index
    storage/index

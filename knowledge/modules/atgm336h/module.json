@@ -1,0 +1,9 @@
+{
+  "id": "atgm336h",
+  "name": "ATGM336H 定位",
+  "provides": [
+    "sensing.gps"
+  ],
+  "interface": "uart",
+  "signals": 2
+}

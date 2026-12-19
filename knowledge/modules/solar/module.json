@@ -1,0 +1,11 @@
+{
+  "id": "solar",
+  "name": "双舵机光照板",
+  "provides": [
+    "actuator.panel",
+    "sensing.light"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 18
+}

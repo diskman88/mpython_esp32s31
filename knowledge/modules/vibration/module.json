@@ -1,0 +1,16 @@
+{
+  "id": "vibration",
+  "name": "震动传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_input"
+  },
+  "provides": [
+    "sensing.vibration"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "短脉冲可能在轮询间隔内丢失。",
+  "activeLevel": null
+}

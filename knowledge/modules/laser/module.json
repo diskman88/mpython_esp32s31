@@ -1,0 +1,17 @@
+{
+  "id": "laser",
+  "name": "激光发射模块",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_output"
+  },
+  "provides": [
+    "lighting.laser"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "需人工确认安全条件。示例只演示关闭状态。",
+  "activeLevel": null,
+  "automaticActivation": false
+}

@@ -152,7 +152,7 @@ def board_info(board, target):
         modules = tuple(module for module in modules if module != 'uvc')
     if board in TARGET_CAPABILITIES[target]['barcode_boards']:
         modules = modules + ('barcode',)
-    image = BOARD_IMAGES[board]
+    image = BOARD_IMAGES.get(board) or metadata.get('thumbnail') or LOCAL_STATIC_PREFIX + 'ESP-VISION_logo.svg'
     return {
         'name': metadata['product'],
         'url': BOARD_URLS.get(board, metadata.get('url', '')),

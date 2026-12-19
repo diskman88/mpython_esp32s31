@@ -1,0 +1,10 @@
+{
+  "id": "pm25",
+  "name": "模拟粉尘模块",
+  "provides": [
+    "sensing.dust"
+  ],
+  "interface": "analog",
+  "signals": 2,
+  "note": "需要模拟输入和 LED 控制输出，先校准分压和基准。"
+}

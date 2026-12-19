@@ -1,0 +1,16 @@
+{
+  "id": "reed_switch",
+  "name": "磁控开关",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_input"
+  },
+  "provides": [
+    "input.reed"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "比较磁铁靠近和远离时的电平。",
+  "activeLevel": null
+}

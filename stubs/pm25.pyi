@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+# SPDX-License-Identifier: Apache-2.0
+
+"""采集光学粉尘传感器信号，结果取决于分压与基线校准。"""
+
+from typing import Any
+
+#: 采集光学粉尘传感器信号，结果取决于分压与基线校准。
+class PM25:
+    def __init__(self, analog: int = 42, led: int = 43, divider: float = 1, baseline: float = 0.6) -> None: ...
+    def calc_density(self, vo: Any, k: Any = 0.5) -> float: ...
+    def read(self) -> float: ...
+    def dustDensity_average(self, times: int = 3) -> float: ...

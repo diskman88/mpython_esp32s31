@@ -183,7 +183,9 @@ static mp_obj_t py_lvgl_init(void)
     s_port_started = true;
     const lvgl_port_display_cfg_t display_cfg = {
         .io_handle = io, .panel_handle = panel,
-        .buffer_size = 480 * 20, .hres = 480, .vres = 800,
+        .buffer_size = esp_vision_display_get_default_width() * 20,
+        .hres = esp_vision_display_get_default_width(),
+        .vres = esp_vision_display_get_default_height(),
         .color_format = LV_COLOR_FORMAT_RGB565,
         .flags = {.buff_spiram = true},
     };

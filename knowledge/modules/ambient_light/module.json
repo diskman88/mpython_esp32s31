@@ -1,0 +1,10 @@
+{
+  "id": "ambient_light",
+  "name": "外接光照传感器",
+  "provides": [
+    "sensing.light"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 35
+}

@@ -1,0 +1,15 @@
+{
+  "id": "analog_light",
+  "name": "模拟光线传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.light"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "比较遮挡前后的读数，未标定时不表示 lux。"
+}

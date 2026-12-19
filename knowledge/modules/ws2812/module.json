@@ -1,0 +1,10 @@
+{
+  "id": "ws2812",
+  "name": "WS2812 RGB 灯带 / 灯环",
+  "provides": [
+    "lighting.rgb"
+  ],
+  "interface": "digital",
+  "signals": 1,
+  "note": "单线时序。核对灯珠数量、电平和总电流，按需独立供电。"
+}

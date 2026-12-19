@@ -1,0 +1,9 @@
+{
+  "id": "xgo",
+  "name": "XGO 机器人遥测",
+  "provides": [
+    "sensing.telemetry"
+  ],
+  "interface": "uart",
+  "signals": 2
+}

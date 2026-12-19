@@ -15,6 +15,11 @@
 #include "boardconfig.h"
 #include "ev_memory.h"
 
+#if ESP_VISION_LCD_BOOT_LOGO
+#include "esp_log.h"
+#include "jpeg.h"
+#endif
+
 #ifdef ESP_VISION_USE_BOARD_MANAGER
 #ifdef CONFIG_ESP_BOARD_DEV_LEDC_CTRL_SUPPORT
 #include "driver/ledc.h"
@@ -234,6 +239,7 @@ typedef struct {
     bool ready;
     bool frame_valid;
     bool panel_leased;
+    bool boot_splash;
     uint32_t width;
     uint32_t height;
     uint32_t backlight;
@@ -314,6 +320,39 @@ void esp_vision_display_init0(void)
 {
     esp_vision_display_deinit();
     memset(&s_display, 0, sizeof(s_display));
+
+#if ESP_VISION_LCD_BOOT_LOGO
+    // Only hardware startup shows the splash. Soft resets retain lazy LCD allocation.
+    static bool first_boot = true;
+    if (!first_boot) {
+        return;
+    }
+    first_boot = false;
+
+    extern const uint8_t esp_vision_boot_logo_start[];
+    extern const uint8_t esp_vision_boot_logo_end[];
+    size_t size = (uintptr_t)esp_vision_boot_logo_end - (uintptr_t)esp_vision_boot_logo_start;
+    esp_err_t ret = esp_vision_display_init(0, 0, 0);
+    if (ret == ESP_OK) {
+        // Reuse the normal LCD framebuffer so capture and the first Display() share it.
+        image_t frame;
+        ret = esp_vision_display_get_frame(&frame);
+        if (ret == ESP_OK) {
+            ret = esp_vision_jpeg_decode(esp_vision_boot_logo_start, size, &frame);
+        }
+        if (ret == ESP_OK) {
+            ret = esp_vision_display_submit_frame();
+        }
+        if (ret == ESP_OK) {
+            ret = esp_vision_display_set_backlight(100);
+            s_display.boot_splash = ret == ESP_OK;
+        }
+    }
+    if (ret != ESP_OK) {
+        esp_vision_display_deinit();
+        ESP_LOGW("display", "Boot logo unavailable: %s", esp_err_to_name(ret));
+    }
+#endif
 }
 
 uint32_t esp_vision_display_get_default_width(void)
@@ -343,6 +382,7 @@ esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t back
 
     if (s_display.ready) {
         if ((s_display.width == width) && (s_display.height == height)) {
+            s_display.boot_splash = false;
             return esp_vision_display_set_backlight(backlight);
         }
         esp_vision_display_deinit();
@@ -389,6 +429,7 @@ void esp_vision_display_deinit(void)
     }
     esp_vision_display_release_framebuffer();
     s_display.ready = false;
+    s_display.boot_splash = false;
     s_display.width = 0;
     s_display.height = 0;
     s_display.backlight = 0;
@@ -403,6 +444,10 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
     }
     *io_handle = NULL;
     *panel_handle = NULL;
+    // Only the unclaimed boot splash can yield the panel automatically.
+    if (s_display.boot_splash) {
+        esp_vision_display_deinit();
+    }
     if (s_display.panel_leased || s_display.ready) {
         return ESP_ERR_INVALID_STATE;
     }

@@ -1,0 +1,15 @@
+{
+  "id": "soil_temperature",
+  "name": "土壤温度传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.soil_temperature"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "读取原始值。换算摄氏度需要具体探头的特性曲线。"
+}

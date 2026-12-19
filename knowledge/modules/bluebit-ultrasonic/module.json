@@ -1,0 +1,10 @@
+{
+  "id": "bluebit-ultrasonic",
+  "name": "Bluebit 超声波测距",
+  "provides": [
+    "sensing.distance"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 11
+}

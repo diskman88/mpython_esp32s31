@@ -11,10 +11,11 @@
 static mp_obj_t ledong_adc_read_mv(mp_obj_t pin_in)
 {
     int pin = mp_obj_get_int(pin_in);
-    if (pin < 42 || pin > 47) {
+    adc_unit_t id;
+    adc_channel_t channel;
+    if (pin < 42 || pin > 47 || adc_oneshot_io_to_channel(pin, &id, &channel) != ESP_OK || id != ADC_UNIT_1) {
         mp_raise_ValueError(MP_ERROR_TEXT("invalid ADC pin"));
     }
-    adc_channel_t channel = (adc_channel_t)(pin - 42);
     adc_oneshot_unit_handle_t unit = NULL;
     adc_cali_handle_t calibration = NULL;
     adc_oneshot_unit_init_cfg_t unit_cfg = {.unit_id = ADC_UNIT_1};

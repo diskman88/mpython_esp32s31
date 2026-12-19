@@ -8,3 +8,11 @@ ledong_icons_start:
 .incbin "@ESP_VISION_LEDONG_ICONS_PATH@"
 .global ledong_icons_end
 ledong_icons_end:
+
+.section .rodata.ledong_boot,"a"
+.balign 16
+.global esp_vision_boot_logo_start
+esp_vision_boot_logo_start:
+.incbin "@ESP_VISION_LEDONG_BOOT_PATH@"
+.global esp_vision_boot_logo_end
+esp_vision_boot_logo_end:

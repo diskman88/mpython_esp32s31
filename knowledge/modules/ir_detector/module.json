@@ -1,0 +1,15 @@
+{
+  "id": "ir_detector",
+  "name": "红外探测传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.infrared"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "比较遮挡前后的原始值，先确认变化方向。"
+}

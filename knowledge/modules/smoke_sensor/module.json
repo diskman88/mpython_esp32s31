@@ -1,0 +1,15 @@
+{
+  "id": "smoke_sensor",
+  "name": "烟雾传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.smoke"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "只用于观察原始值变化，不用于安全报警或推算浓度。"
+}

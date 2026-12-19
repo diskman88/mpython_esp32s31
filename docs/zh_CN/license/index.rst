@@ -232,3 +232,5 @@ OpenMV 上游并非所有可选算法都采用相同许可证。ESP-VISION 在 `
 #. 许可证不清楚或存在商业发布约束时，在合入前完成法律审查。
 
 二进制上传原生测试通过 PSA 测试替身使用系统 OpenSSL 3 libcrypto（Apache-2.0）作为 SHA-256 对照；仅用于主机测试，不链接到固件，也不随 npm 分发。固件使用 ESP-IDF PSA Crypto。
+
+Labplus 离线手册使用 Sphinx 和 ``sphinx-rtd-theme`` 3.1.1（MIT）。主题许可随生成的网站一同分发。

@@ -232,3 +232,5 @@ When adding a third-party package or source file to ESP-VISION:
 #. obtain legal review before merging when licensing is unclear or imposes commercial-distribution constraints.
 
 Native binary-upload tests use the system OpenSSL 3 libcrypto (Apache-2.0) as their SHA-256 oracle through a PSA test shim. This is a host-test dependency only; OpenSSL and the shim are not linked into firmware or distributed in the npm package. Firmware uses ESP-IDF PSA Crypto.
+
+The Labplus offline manual uses Sphinx and ``sphinx-rtd-theme`` 3.1.1 (MIT). The generated site includes the theme license.

@@ -1,0 +1,25 @@
+{% extends "!layout.html" %}
+{% block extrabody %}
+<header class="lab-header">
+  <div>
+    <a class="lab-brand" href="{{ pathto('index') }}">
+      <svg viewBox="0 0 36 36" width="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006f61"/><path stroke="#adf3d2" stroke-width="4" fill="none" d="M10 8v18h14M18 14h12m-6-6v12"/></svg>
+      Labplus<span>开发板手册</span>
+    </a>
+    <form action="{{ pathto('search') }}" role="search">
+      <input name="q" type="search" placeholder="搜索引脚、器件、API 或示例…" aria-label="搜索手册">
+    </form>
+    <a class="lab-model" href="{{ pathto('index') }}">{{ model|e }}</a>
+  </div>
+</header>
+{% endblock %}
+{% block sidebartitle %}开发指南{% endblock %}
+{% block navigation %}
+{{ super() }}
+<div class="lab-version">固件版本<br>{{ release|e }}</div>
+{% endblock %}
+{% block content %}
+<div class="{{ 'lab-home' if pagename == 'index' else 'lab-article' }}">
+  {{ super() }}
+</div>
+{% endblock %}

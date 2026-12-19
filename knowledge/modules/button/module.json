@@ -1,0 +1,16 @@
+{
+  "id": "button",
+  "name": "外接按键",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_input"
+  },
+  "provides": [
+    "input.button"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "核实上拉和按下时的电平，可按需消抖。",
+  "activeLevel": null
+}

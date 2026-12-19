@@ -1,0 +1,249 @@
+{
+  "pins": [
+    {
+      "gpio": 42,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 0
+    },
+    {
+      "gpio": 43,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 1
+    },
+    {
+      "gpio": 44,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 2
+    },
+    {
+      "gpio": 45,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 3
+    },
+    {
+      "gpio": 46,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 4
+    },
+    {
+      "gpio": 61,
+      "alternate": "板载按键 A",
+      "voltage": "板载保留",
+      "reserved": "button.a",
+      "capabilities": [
+        "button"
+      ]
+    },
+    {
+      "gpio": 47,
+      "alternate": "开漏输出 / 输入中断",
+      "voltage": "模拟校准 0–2 V，数字电平待核实",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "adc",
+        "pwm",
+        "uart"
+      ],
+      "adcChannel": 5
+    },
+    {
+      "gpio": 24,
+      "alternate": "I²C0 时钟 SCL",
+      "voltage": "板载保留",
+      "reserved": "I²C0 SCL",
+      "capabilities": [
+        "i2c"
+      ]
+    },
+    {
+      "gpio": 25,
+      "alternate": "I²C0 数据 SDA",
+      "voltage": "板载保留",
+      "reserved": "I²C0 SDA",
+      "capabilities": [
+        "i2c"
+      ]
+    }
+  ],
+  "connectors": {
+    "GPIO46/47": {
+      "pins": [
+        "GPIO46",
+        "GPIO47"
+      ],
+      "interfaces": [
+        "digital",
+        "analog",
+        "pwm",
+        "uart"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "按键 A 一侧",
+      "contacts": [
+        "GND",
+        "VCC",
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO42/43": {
+      "pins": [
+        "GPIO42",
+        "GPIO43"
+      ],
+      "interfaces": [
+        "digital",
+        "analog",
+        "pwm",
+        "uart"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "按键 A 一侧",
+      "contacts": [
+        "GND",
+        "VCC",
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO44/45": {
+      "pins": [
+        "GPIO44",
+        "GPIO45"
+      ],
+      "interfaces": [
+        "digital",
+        "analog",
+        "pwm",
+        "uart"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "按键 A 一侧",
+      "contacts": [
+        "GND",
+        "VCC",
+        "pin1",
+        "pin2"
+      ]
+    },
+    "I2C0-A": {
+      "bus": "I2C0",
+      "pins": [
+        "GPIO25",
+        "GPIO24"
+      ],
+      "interfaces": [
+        "i2c"
+      ],
+      "roles": [
+        "sda",
+        "scl"
+      ],
+      "side": "电源键一侧",
+      "contacts": [
+        "sda",
+        "scl",
+        "VCC",
+        "GND"
+      ]
+    },
+    "I2C0-B": {
+      "bus": "I2C0",
+      "pins": [
+        "GPIO25",
+        "GPIO24"
+      ],
+      "interfaces": [
+        "i2c"
+      ],
+      "roles": [
+        "sda",
+        "scl"
+      ],
+      "side": "电源键一侧",
+      "contacts": [
+        "sda",
+        "scl",
+        "VCC",
+        "GND"
+      ]
+    },
+    "I2C0-C": {
+      "bus": "I2C0",
+      "pins": [
+        "GPIO25",
+        "GPIO24"
+      ],
+      "interfaces": [
+        "i2c"
+      ],
+      "roles": [
+        "sda",
+        "scl"
+      ],
+      "side": "电源键一侧",
+      "contacts": [
+        "sda",
+        "scl",
+        "VCC",
+        "GND"
+      ]
+    }
+  }
+}

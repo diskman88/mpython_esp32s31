@@ -1,0 +1,10 @@
+{
+  "id": "hcsr04",
+  "name": "HC-SR04 超声波测距",
+  "provides": [
+    "sensing.distance"
+  ],
+  "interface": "digital",
+  "signals": 2,
+  "note": "TRIG 与 ECHO 需要两个不同的 GPIO。核对回波电平，按需做电平转换。原生驱动传入 GPIO 号。"
+}

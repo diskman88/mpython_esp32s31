@@ -1,0 +1,15 @@
+{
+  "id": "slide_potentiometer",
+  "name": "直滑电位器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "input.slide"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "记录滑块两端读数后可换算相对位置。"
+}

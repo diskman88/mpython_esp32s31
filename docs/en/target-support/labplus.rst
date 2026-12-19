@@ -3,18 +3,29 @@ Ledong Max S31 classroom extensions
 
 :link_to_translation:`zh_CN:[中文]`
 
+The Labplus Wiki groups API references by MicroPython, ESP-VISION, Labplus, third-party libraries and teaching libraries. Use ``machine`` or ``mpython`` for general programming and reserve ``educore`` for courses that require it. When build data is present, the full firmware API inventory lists static members and missing dependencies. Availability of upstream APIs varies by build.
+
 These modules are frozen for ``LABPLUS_LEDONG_MAX_S31``. Import only what you need. Keep ESP-VISION startup and storage initialization intact. This example shows light and pressure readings and a QR code on the LCD for five seconds.
+
+Power-on and hardware reset initialize the 480 × 854 LCD and show the embedded Ledong MAX splash before user scripts run. A default-size ``display.Display()`` reuses the framebuffer. The first draw or clear replaces the splash. The factory ``main.py`` switches to camera preview automatically. Use ``display.Display().deinit()`` to release an unused display. MicroPython soft resets skip the splash. Display errors do not block user scripts or the REPL.
+
+Shared protocols and algorithms live in ``drivers/labplus/``. Each board selects drivers in ``manifest.py`` and supplies bus and pin adapters. Import the temperature and humidity sensor with ``from sht20 import SHT20``. Existing ``from bluebit import SHT20`` imports resolve to the same class. Use ``ultrasonic.Ultrasonic`` for the I²C module and ``hcsr04.HCSR04`` for trigger and echo GPIOs. Check the module variant, signal levels and power before wiring.
+
+Use native ``machine.Pin`` GPIO numbers 42–47 for expansion IO. Use ``mpython.MPythonPin(42)`` for GPIO42. Replace old connector indices 0, 1, 2, 3, 4 and 6 with 42, 43, 44, 45, 46 and 47 respectively. Keep existing native GPIO calls unchanged.
+
+Use ``labplus_io.DualAnalogInput(42, 43)`` to read channels in argument order. Verify left/right or X/Y wiring. Use ``AnalogInput`` for a single ADC channel and ``DigitalInput`` for switches. Converting raw ADC values (0–4095) to physical quantities requires calibration.
+
+Use a ``with`` block or call ``deinit()`` for cleanup. Specify the active level for ``DigitalOutput``. Use ``PWMOutput`` only for active-high loads with an explicit frequency and a duty value of 0–1023. Output examples only define functions that keep outputs inactive.
 
 .. code-block:: python
 
    import time
-   import educore
    import gui
    import mpython
 
    try:
-       lux = educore.light().read()
-       hpa = educore.pressure().read()
+       lux = mpython.light.read()
+       hpa = mpython.barometer.read()[1] / 100
        text = "%.1f lx / %.1f hPa" % (lux, hpa)
        print(text)
        screen = mpython.screen
@@ -29,7 +40,7 @@ These modules are frozen for ``LABPLUS_LEDONG_MAX_S31``. Import only what you ne
 Pins and resources
 ------------------
 
-``educore.pin`` accepts P0–P4 and P6. P5 is button A. P19/P20 select I²C0 SCL/SDA (GPIO24/25). Analog inputs use the board's calibrated 0–2 V range. Read onboard devices with ``button().status()``, ``accelerometer().X()`` (g) and ``compass().direction()`` from educore. External sound sensors and PWM speakers require a pin. Call ``deinit()`` on pins, servos and speakers when done.
+Use ``educore`` only for courses or platforms that require EduCore. General examples use MicroPython and ``mpython``. In that teaching environment, ``educore.pin`` accepts GPIO42–47. GPIO61 is button A. GPIO24/25 are I²C0 SCL/SDA. Analog inputs use the board's calibrated 0–2 V range. Read onboard devices with ``button().status()``, ``accelerometer().X()`` (g) and ``compass().direction()`` from educore. External sound sensors and PWM speakers require a pin. Call ``deinit()`` on pins, servos and speakers when done.
 
 Use ``mpython.screen``, ``audio`` and ``mpython.rfid``. There are no ``button_b``, ``music``, ``lcd`` or ``rfid.rfid_522`` aliases. Callers own UART baud rate, timeout and cleanup. Validate external drivers with the actual module, power supply and firmware.
 
@@ -57,7 +68,7 @@ Licenses refer to explicit reference file notices. A question mark means no file
      - S31 interface and limits
    * - ``B/mpython``, ``B/servo``, ``C/Servo``, ``B/educore/_educore``
      - B/mpython, B/servo: MIT
-     - Reuse the board drivers. ``mpython.i2c`` supports both direct methods and calls. ``numberMap``, PWM ``servo.Servo`` and the ``educore`` subset below use connector numbers.
+     - Reuse the board drivers. ``mpython.i2c`` supports both direct methods and calls. ``numberMap``, PWM ``servo.Servo`` and the ``educore`` subset below use native GPIO numbers.
    * - ``mpython_i18n``
      - —
      - Absent in this branch. Local ``localized_text(zh, en)`` and ``print_i18n`` use ``firmware_language.IS_ENGLISH`` if present and default to Chinese.
@@ -66,7 +77,7 @@ Licenses refer to explicit reference file notices. A question mark means no file
      - I²C SHT20, AmbientLight, Ultrasonic, DelveBit and RFID scanning. Analog thresholds for gas, IR obstacles, water level and soil moisture. Use micropython-lib for DHT11, NeoPixel and DS18B20.
    * - ``M/hcsr04``
      - Apache-2.0
-     - ``HCSR04`` takes raw GPIOs. ``educore.ultrasonic(trig=0, echo=1)`` takes connector numbers. Omit both for Bluebit I²C ranging.
+     - ``HCSR04`` takes raw GPIOs. ``educore.ultrasonic(trig=42, echo=43)`` takes native GPIO numbers. Omit both for Bluebit I²C ranging.
    * - ``M/apds9960``, ``M/paj7620``
      - ?
      - ``Gesture`` exposes RGBC, proximity and gesture FIFO decoding. ``PAJ7620`` needs a configured module or a vendor register sequence passed as ``profile``.
@@ -113,18 +124,18 @@ Licenses refer to explicit reference file notices. A question mark means no file
 Networking and local rules
 --------------------------
 
-Connect Wi-Fi first and supply the broker, port and credentials explicitly. MQTT defaults to plaintext. Use a certificate-verifying TLS context and matching port for sensitive data. Supply credentials at runtime and keep them out of examples, firmware and logs. Poll ``educore.mqttclient.mqtt_check_msg()`` regularly and call ``disconnect()`` on exit. HTTP routes have no authentication. Keep the loopback binding.
+Connect Wi-Fi first and supply the broker, port and credentials explicitly. MQTT defaults to plaintext. Use a certificate-verifying TLS context and matching port for sensitive data. Supply credentials at runtime and keep them out of examples, firmware and logs. Poll ``mqtt_check_msg()`` on the ``siot.MqttClient`` instance regularly and call ``disconnect()`` on exit. HTTP routes have no authentication. Keep the loopback binding.
 
 Rules work offline. Call ``tick()`` in the main loop. A condition must stay true through debounce and fires once until it goes false again. Cooldown limits repeat triggers.
 
 .. code-block:: python
 
    import time
-   import educore
+   import mpython
    from smart_home_rules import SmartHomeRules
 
    rules = SmartHomeRules()
-   rules.add_event('press', educore.button().status, '==', 1,
+   rules.add_event('press', mpython.button_a.status, '==', 1,
                    lambda: print('A'), debounce_ms=40, cooldown_ms=250)
    while True:
        rules.tick()

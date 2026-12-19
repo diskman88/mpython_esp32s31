@@ -3,11 +3,14 @@
 
 """Analog dust sensor. Calibrate the ADC input divider and clean-air baseline."""
 import time
+from mpython import _gpio
 from mpython import MPythonPin, PinMode
 
 
 class PM25:
-    def __init__(self, analog=0, led=1, divider=1, baseline=0.6):
+    def __init__(self, analog=42, led=43, divider=1, baseline=0.6):
+        analog = _gpio(analog)
+        led = _gpio(led)
         if analog == led or divider <= 0:
             raise ValueError("invalid dust sensor configuration")
         self._adc = MPythonPin(analog, PinMode.ANALOG)

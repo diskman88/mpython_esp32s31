@@ -1,0 +1,3 @@
+-r ../../../../docs/requirements.txt
+jsonschema>=4,<5
+sphinx-rtd-theme==3.1.1

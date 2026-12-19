@@ -1,0 +1,17 @@
+{
+  "id": "relay",
+  "name": "继电器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_output"
+  },
+  "provides": [
+    "actuator.switch"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "确认触发电平与负载规格。示例只演示释放状态。",
+  "activeLevel": null,
+  "automaticActivation": false
+}

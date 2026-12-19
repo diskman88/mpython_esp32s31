@@ -1,0 +1,53 @@
+name: Labplus Wiki
+
+on:
+  workflow_dispatch:
+    inputs:
+      firmware_version:
+        description: Full firmware version reported by the device
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/labplus-wiki.yml'
+      - 'boards/**'
+      - 'drivers/labplus/**'
+      - 'knowledge/**'
+      - 'docs/**'
+      - 'example/**'
+      - 'stubs/**'
+      - 'host/knowledge-mcp/**'
+      - 'tools/ci/mcp/labplus/**'
+      - 'tools/tests/test_ledong_*.py'
+
+permissions:
+  contents: read
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install jsonschema==4.25.1
+      - run: npm --prefix host/knowledge-mcp ci --ignore-scripts --no-audit --no-fund
+      - name: Build and check the static site and catalog
+        env:
+          FIRMWARE_VERSION: ${{ inputs.firmware_version }}
+          ESP_VISION_WORK_DIR: ${{ runner.temp }}
+        run: |
+          site="$RUNNER_TEMP/labplus-wiki"
+          python -B tools/ci/mcp/labplus/build.py --version "${FIRMWARE_VERSION:-dev-$GITHUB_SHA}" --out "$site"
+          python -B -m unittest tools.tests.test_ledong_mpython tools.tests.test_ledong_extensions
+          python -B tools/ci/mcp/labplus/test_build.py
+          node host/knowledge-mcp/scripts/check-labplus.mjs "$site/labplus.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labplus-wiki
+          path: ${{ runner.temp }}/labplus-wiki/
+          if-no-files-found: error

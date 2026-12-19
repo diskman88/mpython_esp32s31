@@ -1,0 +1,11 @@
+{
+  "id": "sht20",
+  "name": "SHT20 温湿度",
+  "provides": [
+    "sensing.temperature",
+    "sensing.humidity"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 64
+}

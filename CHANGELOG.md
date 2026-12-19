@@ -6,6 +6,22 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Document Labplus workspace setup and add a Codex skill for maintaining board knowledge, MCP exports and product manuals.
+
+- Restore the Labplus product banner, collapsible navigation and example copy controls in the offline manual.
+- Generate a board-specific Labplus Sphinx manual and ESP-VISION MCP pack from the shared API references, board hardware and compiled exports.
+
+- Enable native LVGL and its touch port by default on Ledong Max S31, use the board resolution and let the boot splash yield to LVGL.
+- Reuse Chinese ESP-VISION chapters in the Labplus programming manual, add board experiments and expose API categories and upstream links in Labplus MCP queries.
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
+- Use native machine.Pin GPIO numbers across Ledong MAX S31 drivers and factory tests, remove logical pin and port aliases, and describe 20 external modules with reusable IO profiles and examples.
+- Separate reusable Labplus protocols from Ledong board adapters, preserve Bluebit imports and expose board capabilities, external modules and static connector checks in the wiki and MCP.
+- Include the Ledong MAX product image, connector diagram and port assignments in the Labplus wiki and local MCP catalog.
+- Initialize the LABPLUS_LEDONG_MAX_S31 display on hardware startup and show an embedded Ledong MAX splash until the first application draw.
+- Generate a board-aware Labplus static wiki and read-only MCP catalog with Ledong Max S31 guides, API references, examples and hardware resources.
 - Add a Device Core station test for LABPLUS_LEDONG_MAX_S31 with paired GPIO loopback, operator-confirmed motor checks and per-device JSON results.
 - Add Ledong Max S31 classroom APIs, external sensor and UART adapters, QR generation, display helpers, MQTT clients, local rules and loopback HTTP routes.
 - Add Ledong Max S31 number mapping, object-style I²C access, servo output and HC-SR04 ranging.
@@ -91,6 +107,10 @@ This firmware release adds Mosaico Iris distribution with retained Vibe Mode, sh
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Support repository-root `idf.py app` and `app-flash` for all supported board/IDF combinations, including ordinary firmware. Write only the application at the configured partition offset. Iris builds additionally route `flash` to the application-only IDF target, including cached builds, to retain Vibe Mode, partition/OTA metadata and data; ordinary builds keep full-flash behavior. Document the general commands, complete Iris 16 MiB map and reusable ROM flashing procedure, with entry points in the agent guide.
 
 - Add owner-scoped, read-only EV-MUX `firmware.status` evidence for Mosaico Iris packages: exact BIN and ELF hashes, partition-table hash, confirmed OTA state, hardware-boot token, reset cause and retained installer receipt. Preserve manual Vibe Mode entry.
@@ -155,6 +175,10 @@ This release adds S31 USB-OTG automatic ROM entry, verified complete installatio
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Added a maintainer-triggered GitHub PR to GitLab MR synchronization workflow adapted from Espressif's sync action, with bilingual contribution and review guides.
 - Exercise P4/S31 production download control handling with the Core serial opening policy and the complete official USB-JTAG sequence, including repeated/coalesced requests and the final 50 ms deferral; separately model why a Linux opening with cached DTR/RTS both disabled can request a normal reset, without changing firmware policy or claiming measured kernel signals.
 
@@ -343,6 +367,10 @@ This release improves camera/LCD coexistence and live application control, and i
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Add mandatory P4 target regressions for camera/LCD coexistence, shutdown/restart, unsupported Image keywords, caller-owned snapshot buffers and the configured allocation policy.
 - Expose passive Node device inventory and adapter asset URLs through public Device Core APIs.
 - Add the standalone `@esp-vision/device-cli` package with Python execution, binary file operations, camera/screen capture, sequential batches and bounded observation; provide versioned JSON results, streamed events and cancellation.
@@ -382,6 +410,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Prepared Device Core 0.4.0 with immutable publication-manifest readers and verified application extraction from one complete firmware BIN, preserving layout checks, explicit installation, multi-file model groups and legacy feed compatibility. Immutable browser downloads reuse safe cache entries; model sources remain inside normalized commit-pinned paths.
 - Added the Device Core `/browser` ROM adapter using pinned tasmota 9.4.2, centralizing P4/S31 browser compatibility and verified install/update workflows, with browser bundle and package isolation checks and bilingual API documentation.
 - Added immutable per-version firmware manifests with hash-bound current/history pointers, actual board membership, commit-pinned website/model/MCP snapshots and compiler-derived Wi-Fi capabilities. Compatibility full/app/per-board images remain the default; explicitly enabled single-bin mode extracts qualified application slices from the complete BIN. All compiler contexts for repeated network-service sources must agree on Wi-Fi capability, and upload waits for the complete firmware/HIL/SDK/package qualification contract.
@@ -433,6 +465,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Added the shared ESP-DL PicoDet pedestrian model, an `espdl.PedestrianDetect` wrapper with model-specific preprocessing and post-processing, Python stubs, and a camera example for ESP32-P4/S31/S3 boards.
 - Added a button-triggered PP-OCRv6 pipeline with separate INT8 text detection and recognition stages, Python detection/CTC post-processing, and generic BGR preprocessing through `espdl.Model`.
 - Added ESP32-S3 USB-OTG CDC automatic download-mode entry using the esptool USB-Serial/JTAG DTR/RTS sequence, controlled per board from `mpconfigboard.h` and handled outside the MicroPython VM. The existing EV-MUX CDC stack now starts before camera initialization, filesystem recovery, and `boot.py`; its transport task keeps the download path responsive while the VM is busy without introducing a second USB driver or descriptor owner.
@@ -477,6 +513,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Added Windows host support for repository-root `idf.py --board <BOARD> ...` firmware builds.
 - Added an agent-oriented MCP knowledge guide that requires ESP-VISION code to target the supported MicroPython runtime, defaults generated applications to an all-in-one script, rejects unprovisioned `requirements.txt` dependencies, and provides a copyable USB-OTG CDC/USJ EV-MUX closed-loop test.
 
@@ -508,6 +548,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Added ESP-IDF release/v6.1 support for all supported boards, including `ESP32_S31_KORVO`.
 - Replaced the root `CLAUDE.md` with `AGENTS.md` to provide shared project guidance for AI coding agents.
 - Added quick-access links to the ESP-VISION website and Web IDE in the English and Chinese introduction pages, including guidance to the website's MCP setup resources.
@@ -527,6 +571,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - Added `sensor.VGA` framesize support for camera output on supported P4 and S31 boards.
 - Added an ESPDet Pico hardhat model and English/Chinese documentation for training ESPDet Pico models.
 - Added a generic `espdl.Model` runner that exposes ESP-DL input/output tensor metadata and raw output bytes for Python-side post-processing, plus `example/03-Machine-Learning/00-ESP-DL/espdet_pico_python.py` as an ESPDet Pico reference using Python decode and NMS.
@@ -547,6 +595,10 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
+- Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
+- Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
+- Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
 - TensorFlow Lite Micro support via a new `tflite` module (`tflite.Model`) on ESP32-P4/S3/S31: run `.tflite` models with ulab ndarray input/output, exposed quantization metadata, and an optional post-processing callback. Ships two bundled models under `models/tflite/` (`person_detect`, `sine`) and examples under `example/03-Machine-Learning/01-TFLite/` (`person_detection.py`, `sine.py`).
 - New board `ESP32_P4X_VISION` (ESP32-P4, 16 MiB flash layout): SC101IOT DVP camera backend, SDMMC slot 0, and flash MSC. Display is a board-level placeholder until the LCD hardware is enabled.
 - New example `example/.../01-Cloud-AI/openai_compatible_vision.py`: send camera frames to an OpenAI-compatible vision API from the board.

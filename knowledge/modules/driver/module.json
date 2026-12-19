@@ -1,0 +1,18 @@
+{
+  "id": "driver",
+  "name": "驱动器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_pwm_output"
+  },
+  "provides": [
+    "actuator.driver",
+    "actuator.modulation"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "核对使能逻辑、负载和 PWM 频率。示例不会启动负载。",
+  "activeLevel": null,
+  "automaticActivation": false
+}

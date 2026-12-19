@@ -1,0 +1,112 @@
+{
+  "mpython": [
+    {
+      "text": "mpython 把主控板上的按键、传感器、屏幕和电机接口组织为可直接调用的对象。先选择需要的对象，再调用它的方法。读取板载器件时无需填写芯片引脚号。"
+    },
+    {
+      "text": "连接外部信号时，请先查引脚功能表。传给 MPythonPin 的整数是芯片 GPIO 编号。电机接口使用独立的通道编号 1 和 2，切勿将其作为 GPIO 编号。"
+    }
+  ],
+  "machine": [
+    {
+      "text": "machine 提供芯片级硬件控制。Pin 用于读写高低电平，PWM 用于输出可调占空比的脉冲，I2C 用于与同一总线上的多个器件通信。先查开发板引脚表，确认目标 GPIO 空闲且支持所需功能。"
+    },
+    {
+      "code": "from machine import Pin\n\ndef read_level(gpio):\n    pin = Pin(gpio, Pin.IN)\n    return pin.value()"
+    },
+    {
+      "text": "gpio 为芯片 GPIO 整数编号。调用 read_level(gpio) 读取已接好电路的信号，返回 0 或 1。输入悬空时读数可能波动。开关按下对应哪个值取决于接线和上拉、下拉方式。"
+    }
+  ],
+  "builtins": [
+    {
+      "text": "内置函数无需导入。先用 len 查看容器长度，再用 sum 计算一组采样值的总和。"
+    },
+    {
+      "code": "samples = [21, 23, 22]\nif samples:\n    print(sum(samples) / len(samples))"
+    },
+    {
+      "text": "输出 22.0。先检查列表是否为空可以避免除以零。"
+    }
+  ],
+  "time": [
+    {
+      "text": "用 sleep_ms 暂停一段时间。测量两次采样的间隔时，使用 ticks_diff 计算差值，以处理计数器回绕。"
+    },
+    {
+      "code": "import time\nstart = time.ticks_ms()\ntime.sleep_ms(100)\nprint(time.ticks_diff(time.ticks_ms(), start))"
+    },
+    {
+      "text": "结果以毫秒为单位，调度和其他任务会使实际间隔略有变化。"
+    }
+  ],
+  "json": [
+    {
+      "text": "用 dumps 将读数编码为字符串，便于存储或发送。用 loads 将收到的 JSON 字符串还原成 Python 对象。"
+    },
+    {
+      "code": "import json\nmessage = json.dumps({\"temperature\": 23.5})\nprint(json.loads(message)[\"temperature\"])"
+    },
+    {
+      "text": "接收外部数据时先捕获 ValueError，再检查字段和单位。"
+    }
+  ],
+  "network": [
+    {
+      "text": "先启用无线网络接口，再检查连接状态。下面的示例只检查状态，不会发起连接。"
+    },
+    {
+      "code": "import network\nwlan = network.WLAN(network.STA_IF)\nprint(wlan.active(), wlan.isconnected())"
+    },
+    {
+      "text": "接口已启用不代表已经连上网络。连接时设置超时，并避免把密码写到串口日志。"
+    }
+  ],
+  "umqtt.simple": [
+    {
+      "text": "MQTT 客户端通过消息服务器转发主题消息。先让主控联网，再提供服务器地址和当前设备独有的客户端 ID。"
+    },
+    {
+      "code": "from umqtt.simple import MQTTClient\n\ndef publish_reading(host, client_id, value):\n    client = MQTTClient(client_id, host)\n    client.connect()\n    try:\n        client.publish(b\"classroom/light\", str(value).encode())\n    finally:\n        client.disconnect()"
+    },
+    {
+      "text": "host 是服务器地址，client_id 使用字节串。示例适用于允许匿名接入的隔离实验网络。该连接未加密，请勿传输密码或敏感数据。"
+    }
+  ],
+  "umqtt.robust": [
+    {
+      "text": "在网络容易中断时，可使用此客户端处理部分通信失败并重连。请先了解 umqtt.simple 的连接、主题和消息格式。重连可能阻塞调用，避免在界面刷新或电机控制循环中直接等待。"
+    }
+  ],
+  "sht20": [
+    {
+      "text": "SHT20 是通过 I²C 读取温湿度的外接传感器。构造 SHT20 时可传入已有的 I²C 总线对象。使用默认总线前，先核对电源、SDA、SCL 和同一总线上其他器件的地址。"
+    }
+  ],
+  "lv_gui": [
+    {
+      "text": "CANVAS 把图形绘制到普通屏幕缓冲区，调用 update() 后显示。创建原生控件时使用 LV_GUI，它在没有传入屏幕时会初始化 lvgl_port。"
+    },
+    {
+      "code": "from lv_gui import LV_GUI\nimport time\nimport lvgl as lv\n\nui = LV_GUI()\ntry:\n    title = lv.label(ui.scr)\n    title.set_text(\"Labplus\")\n    title.center()\n    time.sleep(3)\nfinally:\n    ui.deinit()"
+    },
+    {
+      "text": "使用前确认固件同时包含 lvgl 和 lvgl_port。不要同时使用普通显示对象和 LVGL。"
+    }
+  ],
+  "lvgl_port": [
+    {
+      "text": "lvgl_port 负责把 LVGL 控件连接到屏幕和触摸输入。调用 init() 获取设备，完成后通过 deinit() 释放。两次初始化之间必须先释放资源。请从主循环退出时清理，不要在触摸回调里释放显示设备。"
+    }
+  ],
+  "educore": [
+    {
+      "text": "此库用于明确要求 EduCore 的课程和配套平台。复现课程项目时，请核对课程使用的对象名称、外接模块和主控型号。通用硬件编程可从 machine 与 mpython 入手。"
+    }
+  ],
+  "audio": [
+    {
+      "text": "音频模块用于录音、播放和处理语音。先区分语音识别和合成。识别将声音转换为指令，合成把文本转换为声音。运行示例前核对模型文件路径，缺失的模型需要单独部署。"
+    }
+  ]
+}

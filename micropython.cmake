@@ -206,9 +206,10 @@ add_library(usermod_esp_vision_platform INTERFACE)
 
 if(ESP_VISION_BOARD STREQUAL "LABPLUS_LEDONG_MAX_S31")
     set(ESP_VISION_LEDONG_ICONS_PATH "${ESP_VISION_ROOT}/assets/ledong_icons.dat")
+    set(ESP_VISION_LEDONG_BOOT_PATH "${ESP_VISION_ROOT}/assets/ledong_boot.jpg")
     set(ESP_VISION_LEDONG_ICONS_ASM "${CMAKE_BINARY_DIR}/ledong_icons.S")
     configure_file("${ESP_VISION_BOARD_DIR}/ledong_icons.S.in" "${ESP_VISION_LEDONG_ICONS_ASM}" @ONLY)
-    set_source_files_properties("${ESP_VISION_LEDONG_ICONS_ASM}" PROPERTIES OBJECT_DEPENDS "${ESP_VISION_LEDONG_ICONS_PATH}")
+    set_source_files_properties("${ESP_VISION_LEDONG_ICONS_ASM}" PROPERTIES OBJECT_DEPENDS "${ESP_VISION_LEDONG_ICONS_PATH};${ESP_VISION_LEDONG_BOOT_PATH}")
     target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_LEDONG_ICONS_ASM}")
     set(ESP_VISION_HEITI_SOURCE "${CMAKE_BINARY_DIR}/esp_vision_heiti.c")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Labplus 知识库维护"
+  short_description: "维护 ESP-VISION 板级能力、MicroPython API、MCP 和产品 Wiki"
+  default_prompt: "使用 $labplus-knowledge-maintainer 检查本仓库的板级知识库，并生成和验证中文产品手册。"

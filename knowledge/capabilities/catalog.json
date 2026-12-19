@@ -1,0 +1,378 @@
+{
+  "camera": {
+    "name": "摄像头",
+    "category": "板载硬件"
+  },
+  "display.lcd": {
+    "name": "LCD 显示",
+    "category": "板载硬件"
+  },
+  "display.touch": {
+    "name": "电容触控",
+    "category": "板载硬件"
+  },
+  "motor.dc": {
+    "name": "直流电机驱动",
+    "category": "板载硬件"
+  },
+  "rfid.mfrc522": {
+    "name": "板载 RFID",
+    "category": "板载硬件"
+  },
+  "sensor.accelerometer": {
+    "name": "加速度计",
+    "category": "板载硬件"
+  },
+  "sensor.gyroscope": {
+    "name": "陀螺仪",
+    "category": "板载硬件"
+  },
+  "sensor.light": {
+    "name": "光照",
+    "category": "板载硬件"
+  },
+  "sensor.barometer": {
+    "name": "气压",
+    "category": "板载硬件"
+  },
+  "sensor.magnetometer": {
+    "name": "磁力计",
+    "category": "板载硬件"
+  },
+  "button.a": {
+    "name": "按键 A",
+    "category": "板载硬件"
+  },
+  "button.b": {
+    "name": "按键 B",
+    "category": "板载硬件"
+  },
+  "storage.flash": {
+    "name": "板载闪存",
+    "category": "板载硬件"
+  },
+  "storage.sd": {
+    "name": "SD 卡",
+    "category": "板载硬件"
+  },
+  "pin.digital": {
+    "name": "数字输入输出",
+    "category": "扩展接口"
+  },
+  "pin.analog": {
+    "name": "模拟输入",
+    "category": "扩展接口"
+  },
+  "pin.pwm": {
+    "name": "PWM 输出",
+    "category": "扩展接口"
+  },
+  "bus.i2c": {
+    "name": "I²C 扩展总线",
+    "category": "扩展接口"
+  },
+  "bus.uart": {
+    "name": "扩展 UART",
+    "category": "扩展接口"
+  },
+  "display.lvgl": {
+    "name": "原生 LVGL 控件",
+    "category": "软件与图形"
+  },
+  "graphics.canvas": {
+    "name": "画布绘图",
+    "category": "软件与图形"
+  },
+  "graphics.qrcode": {
+    "name": "二维码生成",
+    "category": "软件与图形"
+  },
+  "education.mpython": {
+    "name": "mPython 教育接口",
+    "category": "软件与图形"
+  },
+  "education.educore": {
+    "name": "EduCore 教学环境接口",
+    "category": "特定教学环境"
+  },
+  "network.wifi": {
+    "name": "Wi-Fi",
+    "category": "网络与服务"
+  },
+  "network.ble": {
+    "name": "蓝牙 BLE",
+    "category": "网络与服务"
+  },
+  "network.espnow": {
+    "name": "ESP-NOW",
+    "category": "网络与服务"
+  },
+  "network.mqtt.client": {
+    "name": "MQTT 客户端",
+    "category": "网络与服务"
+  },
+  "network.mqtt.broker": {
+    "name": "MQTT 消息代理",
+    "category": "网络与服务"
+  },
+  "network.http.local": {
+    "name": "本机 HTTP 路由",
+    "category": "网络与服务"
+  },
+  "audio.playback": {
+    "name": "音频播放",
+    "category": "音频与语音"
+  },
+  "audio.record": {
+    "name": "录音",
+    "category": "音频与语音"
+  },
+  "audio.tts": {
+    "name": "语音合成",
+    "category": "音频与语音"
+  },
+  "audio.sr": {
+    "name": "语音识别",
+    "category": "音频与语音"
+  },
+  "sensing.distance": {
+    "name": "距离测量",
+    "category": "外接功能"
+  },
+  "sensing.temperature": {
+    "name": "温度测量",
+    "category": "外接功能"
+  },
+  "sensing.humidity": {
+    "name": "湿度测量",
+    "category": "外接功能"
+  },
+  "lighting.rgb": {
+    "name": "可编程 RGB 灯光",
+    "category": "外接功能"
+  },
+  "actuator.servo": {
+    "name": "舵机控制",
+    "category": "外接功能"
+  },
+  "sensing.light": {
+    "name": "外接光照",
+    "category": "外接功能"
+  },
+  "sensing.gas": {
+    "name": "气体阈值检测",
+    "category": "外接功能"
+  },
+  "sensing.ir": {
+    "name": "红外避障",
+    "category": "外接功能"
+  },
+  "sensing.water": {
+    "name": "水位检测",
+    "category": "外接功能"
+  },
+  "sensing.soil": {
+    "name": "土壤湿度检测",
+    "category": "外接功能"
+  },
+  "sensing.force": {
+    "name": "力测量",
+    "category": "外接功能"
+  },
+  "sensing.gesture": {
+    "name": "手势识别",
+    "category": "外接功能"
+  },
+  "sensing.optical": {
+    "name": "红光与红外采样",
+    "category": "外接功能"
+  },
+  "sensing.dust": {
+    "name": "粉尘采样",
+    "category": "外接功能"
+  },
+  "sensing.gps": {
+    "name": "卫星定位",
+    "category": "外接功能"
+  },
+  "sensing.weather": {
+    "name": "气象站读数",
+    "category": "外接功能"
+  },
+  "actuator.panel": {
+    "name": "双舵机光照板",
+    "category": "外接功能"
+  },
+  "actuator.motor": {
+    "name": "外置电机控制",
+    "category": "外接功能"
+  },
+  "sensing.telemetry": {
+    "name": "机器人遥测",
+    "category": "外接功能"
+  },
+  "sensing.vision": {
+    "name": "串口视觉通信",
+    "category": "外接功能"
+  },
+  "sensing.ir_remote": {
+    "name": "红外遥控接收",
+    "category": "外接功能"
+  },
+  "sensing.magnetic": {
+    "name": "磁传感器",
+    "category": "外接功能"
+  },
+  "sensing.soil_temperature": {
+    "name": "土壤温度传感器",
+    "category": "外接功能"
+  },
+  "sensing.infrared": {
+    "name": "红外探测传感器",
+    "category": "外接功能"
+  },
+  "sensing.sound": {
+    "name": "声音传感器",
+    "category": "外接功能"
+  },
+  "input.slide": {
+    "name": "直滑电位器",
+    "category": "外接功能"
+  },
+  "input.rotation": {
+    "name": "旋钮电位器",
+    "category": "外接功能"
+  },
+  "sensing.smoke": {
+    "name": "烟雾传感器",
+    "category": "外接功能"
+  },
+  "sensing.tracking": {
+    "name": "双路循迹传感器",
+    "category": "外接功能"
+  },
+  "input.joystick": {
+    "name": "摇杆",
+    "category": "外接功能"
+  },
+  "input.button": {
+    "name": "外接按键",
+    "category": "外接功能"
+  },
+  "sensing.vibration": {
+    "name": "震动传感器",
+    "category": "外接功能"
+  },
+  "sensing.motion": {
+    "name": "人体感应模块",
+    "category": "外接功能"
+  },
+  "input.reed": {
+    "name": "磁控开关",
+    "category": "外接功能"
+  },
+  "input.limit": {
+    "name": "限位开关",
+    "category": "外接功能"
+  },
+  "actuator.switch": {
+    "name": "继电器",
+    "category": "外接功能"
+  },
+  "lighting.laser": {
+    "name": "激光发射模块",
+    "category": "外接功能"
+  },
+  "lighting.led": {
+    "name": "LED 模块",
+    "category": "外接功能"
+  },
+  "lighting.dimming": {
+    "name": "LED 调光",
+    "category": "外接功能"
+  },
+  "actuator.driver": {
+    "name": "驱动器",
+    "category": "外接功能"
+  },
+  "actuator.modulation": {
+    "name": "驱动器 PWM 调节",
+    "category": "外接功能"
+  },
+  "python.builtins": {
+    "name": "内置函数与容器",
+    "category": "Python 基础"
+  },
+  "python.math": {
+    "name": "数学运算",
+    "category": "Python 基础"
+  },
+  "python.random": {
+    "name": "随机数",
+    "category": "Python 基础"
+  },
+  "python.time": {
+    "name": "时间与延时",
+    "category": "Python 基础"
+  },
+  "python.regex": {
+    "name": "正则表达式",
+    "category": "Python 基础"
+  },
+  "data.json": {
+    "name": "JSON 编解码",
+    "category": "数据处理"
+  },
+  "data.binary": {
+    "name": "二进制打包",
+    "category": "数据处理"
+  },
+  "data.base64": {
+    "name": "Base64 编解码",
+    "category": "数据处理"
+  },
+  "runtime.gc": {
+    "name": "垃圾回收",
+    "category": "运行时"
+  },
+  "runtime.thread": {
+    "name": "多线程",
+    "category": "运行时"
+  },
+  "runtime.asyncio": {
+    "name": "异步任务",
+    "category": "运行时"
+  },
+  "storage.files": {
+    "name": "文件与目录",
+    "category": "文件与存储"
+  },
+  "network.socket": {
+    "name": "网络套接字",
+    "category": "网络与服务"
+  },
+  "network.tls": {
+    "name": "TLS 加密连接",
+    "category": "网络与服务"
+  },
+  "vision.blobs": {
+    "name": "色块检测",
+    "category": "机器视觉"
+  },
+  "vision.qrcode": {
+    "name": "二维码识别",
+    "category": "机器视觉"
+  },
+  "ai.espdl": {
+    "name": "ESP-DL 模型推理",
+    "category": "AI 与数值计算"
+  },
+  "ai.tflite": {
+    "name": "TFLite 模型推理",
+    "category": "AI 与数值计算"
+  },
+  "data.numpy": {
+    "name": "数组计算",
+    "category": "AI 与数值计算"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "camera-uart",
+  "name": "串口视觉模块",
+  "provides": [
+    "sensing.vision"
+  ],
+  "interface": "uart",
+  "signals": 2
+}

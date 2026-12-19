@@ -1,0 +1,15 @@
+{
+  "id": "rotary_potentiometer",
+  "name": "旋钮电位器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "input.rotation"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "记录旋钮两端读数后可换算百分比。"
+}

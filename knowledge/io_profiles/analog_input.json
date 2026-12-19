@@ -1,0 +1,12 @@
+{
+  "id": "analog_input",
+  "options": [
+    {
+      "modes": [
+        "adc"
+      ],
+      "interface": "analog",
+      "api": "labplus_io.AnalogInput.read"
+    }
+  ]
+}

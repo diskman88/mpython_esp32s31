@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import time
-import educore
 import gui
 import mpython
 
 try:
-    lux = educore.light().read()
-    hpa = educore.pressure().read()
+    lux = mpython.light.read()
+    hpa = mpython.barometer.read()[1] / 100
     text = "%.1f lx / %.1f hPa" % (lux, hpa)
     print(text)
     screen = mpython.screen

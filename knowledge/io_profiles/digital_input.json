@@ -1,0 +1,12 @@
+{
+  "id": "digital_input",
+  "options": [
+    {
+      "modes": [
+        "digital_in"
+      ],
+      "interface": "digital",
+      "api": "labplus_io.DigitalInput.read"
+    }
+  ]
+}

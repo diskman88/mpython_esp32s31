@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class FactoryTest(unittest.TestCase):
     def setUp(self):
-        self.board = SimpleNamespace(pins_remap_esp32=(42, 43, 44, 45, 46, 61, 47), motor=Mock())
+        self.board = SimpleNamespace(motor=Mock())
         self.pins = {}
         self.nets = [{42, 43}, {44, 45}, {46, 47}]
         fixture = self

@@ -1,0 +1,9 @@
+{
+  "id": "weather",
+  "name": "串口气象站",
+  "provides": [
+    "sensing.weather"
+  ],
+  "interface": "uart",
+  "signals": 2
+}

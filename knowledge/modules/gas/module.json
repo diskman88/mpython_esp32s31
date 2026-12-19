@@ -1,0 +1,10 @@
+{
+  "id": "gas",
+  "name": "气体传感器",
+  "provides": [
+    "sensing.gas"
+  ],
+  "interface": "analog",
+  "signals": 1,
+  "note": "使用主控校准后的 0–4095 读数，阈值需按环境调整。"
+}

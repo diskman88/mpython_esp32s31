@@ -146,3 +146,45 @@ int main(void) {
     return 0;
 }
 ''')
+
+    def test_lcd_boot_logo_once_and_failure_cleanup(self):
+        source = (ROOT / 'platform/display.c').read_text()
+        init = source[source.index('void esp_vision_display_init0(void)'):
+                      source.index('uint32_t esp_vision_display_get_default_width(void)')]
+        # Run each failure in a fresh process to model independent hardware resets.
+        for fail in range(6):
+            with self.subTest(fail=fail):
+                self.compile_run('#define FAIL %d\n' % fail + r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+#define ESP_VISION_LCD_BOOT_LOGO 1
+#define ESP_OK 0
+#define ESP_LOGW(...) ((void)0)
+typedef int esp_err_t;
+typedef int image_t;
+const uint8_t esp_vision_boot_logo_start[1]={0},esp_vision_boot_logo_end[1]={0};
+static struct { bool ready,boot_splash; } s_display;
+static int stage,lit;
+static int step(int n) { assert(++stage==n); return FAIL==n; }
+static void esp_vision_display_deinit(void) { s_display.ready=false; s_display.boot_splash=false; lit=0; }
+static int esp_vision_display_init(int w,int h,int bl) {
+    assert(!w && !h && !bl); s_display.ready=true; return step(1);
+}
+static int esp_vision_display_get_frame(image_t *p) { *p=7; return step(2); }
+static int esp_vision_jpeg_decode(const uint8_t *buf,size_t len,image_t *p) {
+    (void)len; assert(buf==esp_vision_boot_logo_start && *p==7); return step(3);
+}
+static int esp_vision_display_submit_frame(void) { return step(4); }
+static int esp_vision_display_set_backlight(int bl) { lit=bl; return step(5); }
+''' + init + r'''
+int main(void) {
+    esp_vision_display_init0();
+    assert(stage==(FAIL ? FAIL : 5));
+    assert(s_display.ready==!FAIL && s_display.boot_splash==!FAIL && lit==(FAIL ? 0 : 100));
+    esp_vision_display_init0();
+    assert(!s_display.ready && !s_display.boot_splash && !lit && stage==(FAIL ? FAIL : 5));
+    return 0;
+}
+''')

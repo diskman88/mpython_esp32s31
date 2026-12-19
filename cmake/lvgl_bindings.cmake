@@ -11,6 +11,13 @@ if(NOT EXISTS "${ESP_VISION_LV_BINDINGS}/pycparser/pycparser/__init__.py")
 endif()
 idf_component_get_property(ESP_VISION_LVGL_DIR lvgl__lvgl COMPONENT_DIR)
 idf_component_get_property(ESP_VISION_LVGL_LIB lvgl__lvgl COMPONENT_LIB)
+# Keep the generated widget bindings and inference runtime in the existing
+# factory partition. Leave the rest of the platform at its board optimization.
+target_compile_options(${ESP_VISION_LVGL_LIB} PRIVATE -Os)
+if(TARGET idf::espressif__esp-dl)
+    idf_component_get_property(esp_vision_dl_lib espressif__esp-dl COMPONENT_LIB)
+    target_compile_options(${esp_vision_dl_lib} PRIVATE -Os)
+endif()
 set(ESP_VISION_LV_CONF_TEMPLATE "${ESP_VISION_LV_BINDINGS}/lv_conf.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ESP_VISION_LV_CONF_TEMPLATE}")
 file(READ "${ESP_VISION_LV_CONF_TEMPLATE}" ESP_VISION_LV_CONF)
@@ -36,20 +43,41 @@ set(ESP_VISION_LV_RAW "${CMAKE_BINARY_DIR}/esp_vision_lv_mpy_raw.c")
 if(NOT EXISTS "${ESP_VISION_LV_MPY}")
     file(WRITE "${ESP_VISION_LV_MPY}" "")
 endif()
-lv_bindings(
-    OUTPUT "${ESP_VISION_LV_RAW}"
-    INPUT "${ESP_VISION_LVGL_DIR}/lvgl.h"
-    DEPENDS ${ESP_VISION_LVGL_HEADERS} "${LV_CONF_PATH}"
-    COMPILE_OPTIONS "-I${ESP_VISION_LV_BINDINGS}" "-I${MICROPY_DIR}"
-    GEN_OPTIONS -M lvgl -MP lv
-    FILTER ${LV_INTERNAL_HEADERS}
-)
+if(CMAKE_HOST_WIN32)
+    # The upstream filter uses awk and POSIX shell cleanup. Keep the same
+    # preprocessor flags and generator, without requiring a Unix shell.
+    set(lv_header "${ESP_VISION_LVGL_DIR}/lvgl.h")
+    set(lv_preprocessed "${ESP_VISION_LV_RAW}.pp")
+    add_custom_command(OUTPUT "${lv_preprocessed}"
+        COMMAND "${CMAKE_C_COMPILER}" -E -DPYCPARSER "-DLV_CONF_PATH=\"${LV_CONF_PATH}\""
+            "-I${ESP_VISION_LV_BINDINGS}" "-I${MICROPY_DIR}"
+            "-I${ESP_VISION_LV_BINDINGS}/pycparser/utils/fake_libc_include"
+            ${MICROPY_CPP_FLAGS} "${lv_header}" -o "${lv_preprocessed}"
+        DEPENDS "${lv_header}" ${ESP_VISION_LVGL_HEADERS} "${LV_CONF_PATH}"
+        VERBATIM)
+    add_custom_command(OUTPUT "${ESP_VISION_LV_RAW}"
+        COMMAND "${Python3_EXECUTABLE}" "${ESP_VISION_ROOT}/tools/prepare_lvgl_bindings.py"
+            --generate "${ESP_VISION_LV_BINDINGS}/gen/gen_mpy.py" "${lv_preprocessed}"
+            "${LV_CONF_PATH}" "${lv_header}" "${ESP_VISION_LV_RAW}" ${LV_INTERNAL_HEADERS}
+        DEPENDS "${lv_preprocessed}" "${ESP_VISION_LV_BINDINGS}/gen/gen_mpy.py"
+            "${ESP_VISION_ROOT}/tools/prepare_lvgl_bindings.py"
+        VERBATIM)
+else()
+    lv_bindings(
+        OUTPUT "${ESP_VISION_LV_RAW}"
+        INPUT "${ESP_VISION_LVGL_DIR}/lvgl.h"
+        DEPENDS ${ESP_VISION_LVGL_HEADERS} "${LV_CONF_PATH}"
+        COMPILE_OPTIONS "-I${ESP_VISION_LV_BINDINGS}" "-I${MICROPY_DIR}"
+        GEN_OPTIONS -M lvgl -MP lv
+        FILTER ${LV_INTERNAL_HEADERS}
+    )
+endif()
 add_custom_command(OUTPUT "${ESP_VISION_LV_MPY}"
     COMMAND "${Python3_EXECUTABLE}" "${ESP_VISION_ROOT}/tools/prepare_lvgl_bindings.py"
         "${ESP_VISION_LV_RAW}" "${ESP_VISION_LV_MPY}"
     DEPENDS "${ESP_VISION_LV_RAW}" "${ESP_VISION_ROOT}/tools/prepare_lvgl_bindings.py"
     VERBATIM)
-set_source_files_properties("${ESP_VISION_LV_MPY}" PROPERTIES GENERATED TRUE)
+set_source_files_properties("${ESP_VISION_LV_MPY}" PROPERTIES GENERATED TRUE COMPILE_OPTIONS "-Os")
 
 target_compile_definitions(${ESP_VISION_LVGL_LIB} PUBLIC "LV_CONF_PATH=\"${LV_CONF_PATH}\"")
 target_include_directories(${ESP_VISION_LVGL_LIB} PRIVATE

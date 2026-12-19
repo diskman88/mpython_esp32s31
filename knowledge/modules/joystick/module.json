@@ -1,0 +1,16 @@
+{
+  "id": "joystick",
+  "name": "摇杆",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "dual_analog_input"
+  },
+  "provides": [
+    "input.joystick"
+  ],
+  "signals": [
+    "X",
+    "Y"
+  ],
+  "note": "确认 X、Y 线序，测量松手时的中心值并设置死区。"
+}

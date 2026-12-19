@@ -1,0 +1,10 @@
+{
+  "id": "mddrv8837",
+  "name": "四路电机驱动板",
+  "provides": [
+    "actuator.motor"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 32
+}

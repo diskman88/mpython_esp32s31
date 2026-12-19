@@ -1,0 +1,15 @@
+{
+  "id": "water_level",
+  "name": "水位传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.water"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "记录不同水位的原始值，按实际容器标定。"
+}

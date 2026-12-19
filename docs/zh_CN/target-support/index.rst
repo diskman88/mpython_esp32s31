@@ -221,3 +221,4 @@ EV-MUX 的 Python 输入、输出与文件操作受唯一 owner 的连接、租�
    :maxdepth: 1
 
    labplus
+   labplus-wiki

@@ -1,0 +1,9 @@
+{
+  "id": "ir-remote",
+  "name": "红外遥控接收",
+  "provides": [
+    "sensing.ir_remote"
+  ],
+  "interface": "digital",
+  "signals": 1
+}

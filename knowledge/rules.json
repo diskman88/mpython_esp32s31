@@ -1,0 +1,812 @@
+{
+  "symbols": {
+    "mpython.motor": {
+      "capabilities": [
+        "motor.dc"
+      ],
+      "external": [
+        "直流电机"
+      ]
+    },
+    "mpython.button_a": {
+      "capabilities": [
+        "button.a"
+      ]
+    },
+    "mpython.rfid": {
+      "capabilities": [
+        "rfid.mfrc522"
+      ]
+    },
+    "mpython.accelerometer": {
+      "capabilities": [
+        "sensor.accelerometer"
+      ]
+    },
+    "mpython.gyroscope": {
+      "capabilities": [
+        "sensor.gyroscope"
+      ]
+    },
+    "mpython.magnetic": {
+      "capabilities": [
+        "sensor.magnetometer"
+      ]
+    },
+    "mpython.light": {
+      "capabilities": [
+        "sensor.light"
+      ]
+    },
+    "mpython.barometer": {
+      "capabilities": [
+        "sensor.barometer"
+      ]
+    },
+    "mpython.screen": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "mpython.wifi": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
+    "educore.parrot": {
+      "capabilities": [
+        "motor.dc"
+      ]
+    },
+    "educore.button": {
+      "capabilities": [
+        "button.a"
+      ]
+    },
+    "educore.rfid": {
+      "capabilities": [
+        "rfid.mfrc522"
+      ]
+    },
+    "educore.compass": {
+      "capabilities": [
+        "sensor.magnetometer"
+      ]
+    },
+    "educore.pressure": {
+      "capabilities": [
+        "sensor.barometer"
+      ]
+    },
+    "lcd_touch": {
+      "capabilities": [
+        "display.touch"
+      ]
+    },
+    "rfid": {
+      "capabilities": [
+        "rfid.mfrc522"
+      ]
+    },
+    "audio.tts": {
+      "capabilities": [
+        "audio.tts"
+      ],
+      "files": [
+        "/flash/models/esp_tts_voice_data_xiaole.dat"
+      ]
+    },
+    "audio.sr": {
+      "capabilities": [
+        "audio.sr"
+      ],
+      "files": [
+        "/flash/models/srmodels.bin"
+      ]
+    },
+    "audio.play": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.record": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "sensor": {
+      "capabilities": [
+        "camera"
+      ]
+    },
+    "display": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "servo": {
+      "capabilities": [
+        "pin.pwm"
+      ],
+      "external": [
+        "PWM 舵机"
+      ]
+    },
+    "hcsr04": {
+      "capabilities": [
+        "pin.digital"
+      ],
+      "external": [
+        "HC-SR04 · Echo 需兼容 3.3 V"
+      ]
+    },
+    "gui": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "lv_oled": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "lv_gui": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "imu": {
+      "anyCapabilities": [
+        "sensor.accelerometer",
+        "sensor.gyroscope"
+      ]
+    },
+    "barometer": {
+      "capabilities": [
+        "sensor.barometer"
+      ]
+    },
+    "magnetometer": {
+      "capabilities": [
+        "sensor.magnetometer"
+      ]
+    },
+    "light": {
+      "capabilities": [
+        "sensor.light"
+      ]
+    },
+    "shield.set_motor": {
+      "capabilities": [
+        "motor.dc"
+      ]
+    },
+    "camera_uart": {
+      "external": [
+        "K210 / K230 / V831"
+      ]
+    },
+    "lv_gui.LV_GUI": {
+      "capabilities": [
+        "display.lvgl"
+      ]
+    },
+    "lv_gui.GUI_Widget": {
+      "capabilities": [
+        "display.lvgl"
+      ]
+    },
+    "lv_gui.CANVAS": {
+      "capabilities": [
+        "graphics.canvas"
+      ]
+    },
+    "lv_gui.CANVAS.draw_qrcode": {
+      "capabilities": [
+        "graphics.qrcode"
+      ]
+    },
+    "educore.mqttclient": {
+      "capabilities": [
+        "network.mqtt.client"
+      ]
+    },
+    "siot": {
+      "capabilities": [
+        "network.mqtt.client"
+      ]
+    },
+    "smart_home_mqtt": {
+      "capabilities": [
+        "network.mqtt.client"
+      ]
+    },
+    "tinywebio": {
+      "capabilities": [
+        "network.http.local"
+      ]
+    },
+    "educore": {
+      "capabilities": [
+        "education.educore"
+      ]
+    },
+    "mpython": {
+      "capabilities": [
+        "education.mpython"
+      ]
+    },
+    "educore.WiFi": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
+    "educore.servo": {
+      "capabilities": [
+        "pin.pwm"
+      ],
+      "external": [
+        "PWM 舵机"
+      ]
+    },
+    "labplus_io.AnalogInput": {
+      "capabilities": [
+        "pin.analog"
+      ]
+    },
+    "labplus_io.DualAnalogInput": {
+      "capabilities": [
+        "pin.analog"
+      ]
+    },
+    "labplus_io.DigitalInput": {
+      "capabilities": [
+        "pin.digital"
+      ]
+    },
+    "labplus_io.DigitalOutput": {
+      "capabilities": [
+        "pin.digital"
+      ]
+    },
+    "labplus_io.PWMOutput": {
+      "capabilities": [
+        "pin.pwm"
+      ]
+    },
+    "water_level": {
+      "capabilities": [
+        "pin.analog"
+      ],
+      "external": [
+        "水位传感器"
+      ]
+    },
+    "mpython.TFT_displayer": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "mpython.screen_deinit": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "educore.OLED": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
+    "lvgl": {
+      "capabilities": [
+        "display.lvgl"
+      ]
+    },
+    "lvgl_port": {
+      "capabilities": [
+        "display.lvgl"
+      ]
+    },
+    "mpython.LTR_308ALS": {
+      "capabilities": [
+        "sensor.light"
+      ]
+    },
+    "educore.light": {
+      "capabilities": [
+        "sensor.light"
+      ]
+    },
+    "mpython.Magnetic": {
+      "capabilities": [
+        "sensor.magnetometer"
+      ]
+    },
+    "mpython.MOTION.Accelerometer": {
+      "capabilities": [
+        "sensor.accelerometer"
+      ]
+    },
+    "educore.accelerometer": {
+      "capabilities": [
+        "sensor.accelerometer"
+      ]
+    },
+    "educore.Accelerometer": {
+      "capabilities": [
+        "sensor.accelerometer"
+      ]
+    },
+    "mpython.MOTION.Gyroscope": {
+      "capabilities": [
+        "sensor.gyroscope"
+      ]
+    },
+    "mpython.try_connect_wifi": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
+    "mpython.sync_ntp": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
+    "network.WLAN": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
+    "audio.write": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.volume": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.player_init": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.player_deinit": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.player_status": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.set_volume": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.pause": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.resume": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.stop": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "educore.speaker": {
+      "capabilities": [
+        "audio.playback"
+      ]
+    },
+    "audio.readinto": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "audio.recorder_init": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "audio.recorder_deinit": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "audio.loudness": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "audio.loudness_stop": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "educore.sound": {
+      "capabilities": [
+        "audio.record"
+      ]
+    },
+    "espdl": {
+      "capabilities": [
+        "ai.espdl"
+      ]
+    },
+    "tflite": {
+      "capabilities": [
+        "ai.tflite"
+      ]
+    },
+    "mpython.MOTION": {
+      "anyCapabilities": [
+        "sensor.accelerometer",
+        "sensor.gyroscope"
+      ]
+    },
+    "audio": {
+      "anyCapabilities": [
+        "audio.record",
+        "audio.playback"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "light",
+      "path": "example/06-Peripherals/Sensors/light_sensor.py",
+      "title": "读取光照",
+      "description": "遮住传感器，观察 lux 与原始读数变化。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.light.read"
+        ]
+      }
+    },
+    {
+      "id": "button",
+      "path": "example/06-Peripherals/Sensors/button_polling.py",
+      "title": "按键 A",
+      "description": "按下再松开 A，观察计数变化。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.button_a.status"
+        ]
+      }
+    },
+    {
+      "id": "led",
+      "path": "example/06-Peripherals/07-MPythonPin/digital_output.py",
+      "title": "点亮外接 LED",
+      "description": "GPIO42 经限流电阻接 LED，观察每半秒切换。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.MPythonPin.write_digital"
+        ],
+        "capabilities": [
+          "pin.digital"
+        ],
+        "external": [
+          "LED + 330 Ω"
+        ]
+      }
+    },
+    {
+      "id": "qr",
+      "path": "example/06-Peripherals/Sensors/ledong_classroom_qr.py",
+      "title": "把读数画成二维码",
+      "description": "读取照度和气压，屏幕展示 5 秒。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "gui.UI.qr_code"
+        ],
+        "capabilities": [
+          "sensor.light",
+          "sensor.barometer",
+          "display.lcd"
+        ]
+      }
+    },
+    {
+      "id": "imu",
+      "path": "example/06-Peripherals/Sensors/accelerometer.py",
+      "title": "加速度和倾角",
+      "description": "倾斜开发板，观察三轴读数。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.accelerometer.get_x"
+        ]
+      }
+    },
+    {
+      "id": "gyro",
+      "path": "example/06-Peripherals/Sensors/gyroscope.py",
+      "title": "测量角速度",
+      "description": "轻轻旋转开发板，观察角速度。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.gyroscope.get_x"
+        ]
+      }
+    },
+    {
+      "id": "pressure",
+      "path": "example/06-Peripherals/Sensors/barometer_sensor.py",
+      "title": "气温和气压",
+      "description": "静置后读取温度和气压。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.barometer.read"
+        ]
+      }
+    },
+    {
+      "id": "battery",
+      "path": "example/06-Peripherals/Sensors/battery.py",
+      "title": "电池电压",
+      "description": "单位为毫伏，读数不代表剩余容量。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.battery.voltage"
+        ]
+      }
+    },
+    {
+      "id": "motor",
+      "path": "example/06-Peripherals/02-Servo/dc_motor.py",
+      "title": "控制直流电机",
+      "description": "M1 正反转各一秒。先检查接线并固定电机。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.motor.set_speed"
+        ],
+        "external": [
+          "M1 电机"
+        ]
+      }
+    },
+    {
+      "id": "card",
+      "path": "example/06-Peripherals/Sensors/rfid_uid.py",
+      "title": "读取卡片 UID",
+      "description": "贴近测试卡，只读 UID。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "mpython.rfid.uid"
+        ],
+        "external": [
+          "测试卡"
+        ]
+      }
+    },
+    {
+      "id": "camera",
+      "path": "example/06-Peripherals/01-Display/lcd_preview.py",
+      "title": "相机实时预览",
+      "description": "将镜头对准测试物体，画面显示在板载屏幕上。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "sensor.snapshot"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "camera"
+        ]
+      }
+    },
+    {
+      "id": "touch",
+      "path": "example/06-Peripherals/03-Touch/touch_lcd.py",
+      "title": "触摸绘图",
+      "description": "单指划过屏幕，观察白色轨迹。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "lcd_touch.Touch.read"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "display.touch"
+        ]
+      }
+    },
+    {
+      "id": "tts",
+      "path": "example/06-Peripherals/09-Audio/tts.py",
+      "title": "离线语音合成",
+      "description": "先将语音文件复制到板上，注意音量。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "audio.tts.generate"
+        ],
+        "capabilities": [
+          "audio.playback"
+        ],
+        "files": [
+          "/flash/models/esp_tts_voice_data_xiaole.dat"
+        ]
+      }
+    },
+    {
+      "id": "sr",
+      "path": "example/06-Peripherals/09-Audio/speech_recognize.py",
+      "title": "离线命令词",
+      "description": "此示例含唤醒应答，需两个模型文件。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "audio.sr.init"
+        ],
+        "capabilities": [
+          "audio.record",
+          "audio.tts"
+        ],
+        "files": [
+          "/flash/models/srmodels.bin",
+          "/flash/models/esp_tts_voice_data_xiaole.dat"
+        ]
+      }
+    },
+    {
+      "id": "bluebit_ultrasonic",
+      "title": "I²C 超声波测距",
+      "path": "example/06-Peripherals/Sensors/ledong_bluebit_ultrasonic.py",
+      "description": "读取地址 0x0B 的测距模块。请勿用于 TRIG / ECHO 型号。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "ultrasonic.Ultrasonic.distance"
+        ],
+        "external": [
+          "bluebit-ultrasonic",
+          "已核实供电和信号电平"
+        ]
+      }
+    },
+    {
+      "id": "hcsr04_pulse",
+      "title": "双 GPIO 超声波测距",
+      "path": "example/06-Peripherals/Sensors/ledong_hcsr04_pulse.py",
+      "description": "示例用 GPIO42 触发、GPIO43 接收。先核对 ECHO 电平，按需加电平转换。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "hcsr04.HCSR04.distance_cm"
+        ],
+        "external": [
+          "hcsr04",
+          "已核实供电和信号电平"
+        ]
+      }
+    },
+    {
+      "id": "sht20_environment",
+      "title": "SHT20 温湿度",
+      "path": "example/06-Peripherals/Sensors/ledong_sht20_environment.py",
+      "description": "读取共享 I²C 总线上的 SHT20，确认地址 0x40 没有冲突。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "sht20.SHT20.temperature"
+        ],
+        "external": [
+          "sht20",
+          "已核实供电和信号电平"
+        ]
+      }
+    },
+    {
+      "id": "dht11_environment",
+      "title": "DHT11 温湿度",
+      "path": "example/06-Peripherals/Sensors/ledong_dht11_environment.py",
+      "description": "数据线使用 GPIO42。请核对模块型号与上拉电压。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "dht.DHT11.measure"
+        ],
+        "external": [
+          "dht11",
+          "已核实供电和信号电平"
+        ]
+      }
+    },
+    {
+      "id": "ws2812_pixel",
+      "title": "点亮第一颗 RGB 灯珠",
+      "path": "example/06-Peripherals/Sensors/ledong_ws2812_pixel.py",
+      "description": "示例按 10 颗灯珠、GPIO42 数据输出编写。按实际长度调整，先核对电平与供电。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "neopixel.NeoPixel.write"
+        ],
+        "external": [
+          "ws2812",
+          "已核实供电和信号电平"
+        ]
+      }
+    }
+  ],
+  "chapters": {
+    "display": [
+      "camera",
+      "display.lcd"
+    ],
+    "image": [
+      "camera"
+    ],
+    "imageio": [
+      "camera"
+    ],
+    "lvgl": [
+      "display.lvgl",
+      "display.lcd"
+    ],
+    "mpython": [
+      "sensor.light",
+      "motor.dc",
+      "display.lcd",
+      "button.a"
+    ]
+  }
+}

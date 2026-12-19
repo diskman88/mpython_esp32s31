@@ -1,0 +1,138 @@
+{
+  "peripherals": [
+    {
+      "name": "显示屏",
+      "part": "ST7102",
+      "bus": "RGB565",
+      "capability": "display.lcd",
+      "api": "mpython.screen.show"
+    },
+    {
+      "name": "触摸",
+      "part": "ST7123",
+      "bus": "I²C · 0x55",
+      "capability": "display.touch",
+      "api": "lcd_touch.Touch.read"
+    },
+    {
+      "name": "摄像头",
+      "part": "DVP",
+      "bus": "支持 GC0328 / OV3660 / SC101IOT，实装型号用 sensor.get_id() 查询",
+      "capability": "camera",
+      "api": "sensor.snapshot"
+    },
+    {
+      "name": "光照",
+      "part": "LTR-308ALS",
+      "bus": "I²C · 0x53 · lx",
+      "capability": "sensor.light",
+      "api": "mpython.light.read"
+    },
+    {
+      "name": "气压",
+      "part": "SPL06",
+      "bus": "I²C · 0x76 · °C / Pa",
+      "capability": "sensor.barometer",
+      "api": "mpython.barometer.read"
+    },
+    {
+      "name": "加速度计",
+      "part": "QMI8658",
+      "bus": "I²C · 0x6B · g",
+      "capability": "sensor.accelerometer",
+      "api": "mpython.accelerometer.get_x"
+    },
+    {
+      "name": "陀螺仪",
+      "part": "QMI8658",
+      "bus": "I²C · 0x6B · °/s",
+      "capability": "sensor.gyroscope",
+      "api": "mpython.gyroscope.get_x"
+    },
+    {
+      "name": "磁力计",
+      "part": "三轴磁场",
+      "bus": "I²C · 0x30 · mG",
+      "capability": "sensor.magnetometer",
+      "api": "mpython.magnetic.get_field_strength"
+    },
+    {
+      "name": "读卡器",
+      "part": "MFRC522",
+      "bus": "I²C · 0x2F · UID",
+      "capability": "rfid.mfrc522",
+      "api": "mpython.rfid.uid"
+    },
+    {
+      "name": "电机与电池",
+      "part": "STM8",
+      "bus": "I²C · 0x11 · M1 / M2",
+      "capability": "motor.dc",
+      "api": "mpython.motor.set_speed"
+    },
+    {
+      "name": "音频播放",
+      "part": "ES8390",
+      "bus": "ES8389 驱动 · I²S",
+      "capability": "audio.playback",
+      "api": "audio.play"
+    },
+    {
+      "name": "麦克风",
+      "part": "ES8390",
+      "bus": "16 kHz · 双声道 PCM",
+      "capability": "audio.record",
+      "api": "audio.readinto"
+    },
+    {
+      "name": "按键 A",
+      "part": "板载按键",
+      "bus": "GPIO61",
+      "capability": "button.a",
+      "api": "mpython.button_a.status"
+    }
+  ],
+  "hardware": {
+    "storage.flash": {
+      "api": "storage.status",
+      "note": "板载 Flash，挂载状态需在设备上查询。"
+    },
+    "network.wifi": {
+      "api": "mpython.wifi.connectWiFi",
+      "buildApi": [
+        "network.WLAN.connect"
+      ]
+    },
+    "ledong.shield": {
+      "api": "mpython.battery.voltage",
+      "note": "由板载控制器读取电池电压。"
+    }
+  },
+  "private": {
+    "ledong.shield": {
+      "name": "乐动扩展控制器",
+      "category": "板级专用"
+    }
+  },
+  "unsupported": [
+    "network.mqtt.broker"
+  ],
+  "absent": [
+    "button.b",
+    "storage.sd"
+  ],
+  "overrides": {
+    "pin.analog": {
+      "buildApi": [
+        "mpython.MPythonPin.read_analog",
+        "_ledong_adc.read_mv"
+      ]
+    },
+    "bus.i2c": {
+      "note": "多个插座共用 I²C0，需核对地址。"
+    },
+    "bus.uart": {
+      "note": "需分配可用的 UART、TX 和 RX。"
+    }
+  }
+}

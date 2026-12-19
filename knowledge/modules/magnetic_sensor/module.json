@@ -1,0 +1,15 @@
+{
+  "id": "magnetic_sensor",
+  "name": "磁传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.magnetic"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "观察磁场变化，不直接表示磁场强度。"
+}

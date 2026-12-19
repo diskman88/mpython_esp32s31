@@ -1,0 +1,10 @@
+{
+  "id": "max30102",
+  "name": "MAX30102 光学采样",
+  "provides": [
+    "sensing.optical"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 87
+}

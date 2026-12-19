@@ -1,0 +1,16 @@
+{
+  "id": "pir",
+  "name": "人体感应模块",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_input"
+  },
+  "provides": [
+    "sensing.motion"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "考虑模块预热和保持时间。",
+  "activeLevel": null
+}

@@ -1,0 +1,215 @@
+{
+  "network.mqtt.client": {
+    "api": "siot.MqttClient.connect",
+    "libraries": [
+      "umqtt.simple"
+    ],
+    "note": "需联网并提供外部 MQTT Broker。",
+    "requires": [
+      "network.wifi"
+    ],
+    "buildApi": [
+      "umqtt.simple.MQTTClient.connect"
+    ]
+  },
+  "network.http.local": {
+    "api": "tinywebio.Server.start",
+    "note": "仅绑定本机回环地址。"
+  },
+  "graphics.canvas": {
+    "api": "lv_gui.CANVAS.draw_label",
+    "requires": [
+      "display.lcd"
+    ]
+  },
+  "graphics.qrcode": {
+    "api": "lv_gui.CANVAS.draw_qrcode",
+    "requires": [
+      "graphics.canvas"
+    ],
+    "libraries": [
+      "adafruit_miniqr"
+    ]
+  },
+  "display.lvgl": {
+    "api": "lv_gui.LV_GUI",
+    "note": "画布 API 与原生 LVGL 控件分别判断。",
+    "libraries": [
+      "lvgl",
+      "lvgl_port"
+    ],
+    "buildApi": [
+      "lvgl.screen_active",
+      "lvgl.label",
+      "lvgl_port.init",
+      "lvgl_port.deinit"
+    ]
+  },
+  "audio.sr": {
+    "api": "audio.sr.init",
+    "note": "需要另行部署识别模型。",
+    "requires": [
+      "audio.record"
+    ]
+  },
+  "audio.tts": {
+    "api": "audio.tts.generate",
+    "note": "需要另行部署合成资源。",
+    "requires": [
+      "audio.playback"
+    ]
+  },
+  "education.educore": {
+    "note": "仅供使用 EduCore 的课程或教学平台选用，普通编程无需导入。",
+    "requires": [
+      "education.mpython"
+    ],
+    "api": "educore.pin"
+  },
+  "education.mpython": {
+    "api": "mpython.MPythonPin"
+  },
+  "pin.digital": {
+    "interface": "digital",
+    "buildApi": [
+      "machine.Pin.value"
+    ]
+  },
+  "pin.pwm": {
+    "interface": "pwm",
+    "buildApi": [
+      "machine.PWM"
+    ]
+  },
+  "pin.analog": {
+    "interface": "adc",
+    "buildApi": [
+      "machine.ADC.read_u16"
+    ]
+  },
+  "bus.uart": {
+    "interface": "uart",
+    "buildApi": [
+      "machine.UART"
+    ]
+  },
+  "bus.i2c": {
+    "interface": "i2c",
+    "buildApi": [
+      "machine.I2C"
+    ]
+  },
+  "network.ble": {
+    "buildApi": [
+      "bluetooth.BLE"
+    ]
+  },
+  "network.espnow": {
+    "buildApi": [
+      "espnow.ESPNow"
+    ]
+  },
+  "python.builtins": {
+    "buildApi": [
+      "builtins.len",
+      "builtins.list.append"
+    ]
+  },
+  "python.math": {
+    "buildApi": [
+      "math.sqrt"
+    ]
+  },
+  "python.random": {
+    "buildApi": [
+      "random.getrandbits"
+    ]
+  },
+  "python.time": {
+    "buildApi": [
+      "time.sleep_ms"
+    ]
+  },
+  "python.regex": {
+    "buildApi": [
+      "re.compile"
+    ]
+  },
+  "data.json": {
+    "buildApi": [
+      "json.loads",
+      "json.dumps"
+    ]
+  },
+  "data.binary": {
+    "buildApi": [
+      "struct.pack",
+      "struct.unpack"
+    ]
+  },
+  "data.base64": {
+    "buildApi": [
+      "binascii.a2b_base64",
+      "binascii.b2a_base64"
+    ]
+  },
+  "runtime.gc": {
+    "buildApi": [
+      "gc.collect"
+    ]
+  },
+  "runtime.thread": {
+    "buildApi": [
+      "_thread.start_new_thread"
+    ]
+  },
+  "runtime.asyncio": {
+    "buildApi": [
+      "asyncio.run",
+      "asyncio.create_task"
+    ]
+  },
+  "storage.files": {
+    "buildApi": [
+      "builtins.open",
+      "os.listdir"
+    ]
+  },
+  "network.socket": {
+    "buildApi": [
+      "socket.socket"
+    ]
+  },
+  "network.tls": {
+    "buildApi": [
+      "ssl.SSLContext"
+    ]
+  },
+  "vision.blobs": {
+    "buildApi": [
+      "image.Image.find_blobs"
+    ]
+  },
+  "vision.qrcode": {
+    "buildApi": [
+      "image.Image.find_qrcodes"
+    ]
+  },
+  "ai.espdl": {
+    "buildApi": [
+      "espdl.Model.predict"
+    ],
+    "note": "运行前需部署适配的模型。"
+  },
+  "ai.tflite": {
+    "buildApi": [
+      "tflite.Model.predict"
+    ],
+    "note": "运行前需部署适配的模型。"
+  },
+  "data.numpy": {
+    "buildApi": [
+      "ulab.numpy.array"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "servo",
+  "name": "PWM 舵机",
+  "provides": [
+    "actuator.servo"
+  ],
+  "interface": "pwm",
+  "signals": 1,
+  "note": "核对供电、脉宽和活动范围。"
+}

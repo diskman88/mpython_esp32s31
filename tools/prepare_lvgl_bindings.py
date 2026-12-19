@@ -4,6 +4,7 @@
 """Apply lifecycle guards to generated LVGL MicroPython bindings."""
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -65,7 +66,25 @@ extern void esp_vision_lvgl_indev_delete(lv_indev_t *indev);
     return source
 
 
+def generate(generator, preprocessed, config, header, output, *excluded):
+    filtered = Path(preprocessed + '.filtered')
+    keep = False
+    with Path(preprocessed).open(encoding='utf-8') as source, filtered.open('w', encoding='utf-8') as target:
+        for line in source:
+            if line.startswith('# '):
+                keep = not any(name in line for name in excluded)
+            if keep:
+                target.write(line)
+    command = [sys.executable, generator, '-M', 'lvgl', '-MP', 'lv', f'-DLV_CONF_PATH="{config}"',
+               '-MD', output + '.json', '-E', str(filtered), header]
+    result = subprocess.run(command, stdout=subprocess.PIPE, check=True)
+    Path(output).write_bytes(result.stdout)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--generate']:
+        generate(*sys.argv[2:])
+        sys.exit(0)
     try:
         original, output = map(Path, sys.argv[1:])
         output.write_text(prepare(original.read_text(encoding='utf-8')), encoding='utf-8')

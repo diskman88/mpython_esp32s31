@@ -84,7 +84,12 @@ typedef void *esp_lcd_panel_handle_t;
 #define ESP_ERR_NOT_SUPPORTED 3
 #define ESP_VISION_LCD_WIDTH 480
 #define ESP_VISION_LCD_HEIGHT 800
-static struct { bool ready,panel_leased; unsigned width,height,backlight; void *io_handle,*panel_handle; } s_display;
+static struct { bool ready,panel_leased,boot_splash; unsigned width,height,backlight; void *io_handle,*panel_handle; } s_display;
+static void esp_vision_display_deinit(void) {
+    assert(s_display.boot_splash && s_display.ready);
+    s_display.ready=false;
+    s_display.boot_splash=false;
+}
 static int init_error, on_error, release_error, initialized, released, lit;
 static int esp_vision_board_display_backlight_init(void) { return 0; }
 static int esp_vision_board_display_init_panel(unsigned w,unsigned h,void **io,void **panel) {
@@ -113,7 +118,9 @@ int main(void) {
     assert(esp_vision_display_acquire_panel(100,&io,&panel)==8 && released==1);
     assert(!s_display.io_handle && !s_display.panel_handle && !s_display.panel_leased);
     on_error=0;
+    s_display.ready=s_display.boot_splash=true;
     assert(esp_vision_display_acquire_panel(120,&io,&panel)==0 && lit==100);
+    assert(!s_display.boot_splash && !s_display.ready);
     assert(io==(void *)1 && panel==(void *)2 && s_display.panel_leased);
     assert(esp_vision_display_acquire_panel(100,&io,&panel)==ESP_ERR_INVALID_STATE);
     release_error=7;
@@ -242,7 +249,7 @@ typedef int esp_err_t;
 #define ESP_ERR_INVALID_STATE 2
 #define ESP_VISION_LCD_WIDTH 240
 #define ESP_VISION_LCD_HEIGHT 240
-static struct { bool ready, panel_leased; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
+static struct { bool ready, panel_leased, boot_splash; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
 static int allocations, releases, clear_result;
 static int esp_vision_display_alloc_framebuffer(uint32_t w,uint32_t h) { assert(w==240 && h==240); allocations++; return 0; }
 static void esp_vision_display_release_framebuffer(void) { releases++; }
@@ -267,7 +274,9 @@ int main(void) {
     clear_result=0;
     assert(esp_vision_display_init(0,0,100)==0);
     assert(s_display.ready && allocations==2 && releases==1);
+    s_display.boot_splash=true;
     assert(esp_vision_display_init(0,0,40)==0);
+    assert(!s_display.boot_splash);
     assert(allocations==2 && s_display.backlight==40);
     return 0;
 }

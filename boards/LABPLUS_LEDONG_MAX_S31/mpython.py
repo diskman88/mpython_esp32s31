@@ -358,10 +358,18 @@ magnetic = _LazyPeripheral(Magnetic)
 light = LTR_308ALS()
 
 
-# P5: button A
-#                   P0  P1  P2  P3  P4  P5  P6  P7  P8  P9 P10  P11 P12 P13 P14 P15 P16         P19  P20
-#                                                                                               scl  sda
-pins_remap_esp32 = (42, 43, 44, 45, 46, 61, 47, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 24, 25)
+def _gpio(pin):
+    """Accept expansion GPIO numbers or ESP32 machine.Pin singletons."""
+    if type(pin) is int:
+        if 42 <= pin <= 47:
+            return pin
+    else:
+        from machine import Pin
+        if type(pin) is Pin:
+            for gpio in range(42, 48):
+                if pin is Pin(gpio):
+                    return gpio
+    raise ValueError("expected expansion GPIO42..47")
 
 
 class PinMode:
@@ -373,25 +381,21 @@ class PinMode:
 
 
 class MPythonPin:
-    """mPython connector pin; the number is a P number, not a GPIO number."""
-    def __init__(self, pin, mode=PinMode.IN, pull=None):
+    """Expansion IO using native machine.Pin GPIO numbering."""
+    def __init__(self, pin, mode=PinMode.IN, pull=None, *, initial=None):
         from machine import Pin
-        if not isinstance(pin, int) or pin < 0 or pin >= len(pins_remap_esp32):
-            raise ValueError("invalid P pin number")
-        if mode not in (PinMode.IN, PinMode.OUT, PinMode.PWM, PinMode.ANALOG, PinMode.OUT_DRAIN):
+        if type(mode) is not int or not 1 <= mode <= PinMode.OUT_DRAIN:
             raise ValueError("invalid pin mode")
-        self.id = pins_remap_esp32[pin]
-        if self.id == -1:
-            raise ValueError("P%d is not connected to a GPIO" % pin)
-        if pin == 5:
-            raise ValueError("P5 is reserved for button_a")
-        if pin in (19, 20):
-            raise ValueError("P%d is reserved for board I2C" % pin)
+        self.id = _gpio(pin)
+        if initial is not None and (mode != PinMode.OUT or initial not in (0, 1) or pull is not None):
+            raise ValueError("initial requires digital output without pull")
         self.mode = mode
         self.Pin = None
         self.pwm = None
         self._closed = False
-        if mode != PinMode.ANALOG:
+        if initial is not None:
+            self.Pin = Pin(self.id, Pin.OUT, value=initial)
+        elif mode != PinMode.ANALOG:
             pin_mode = Pin.OUT if mode == PinMode.OUT else (Pin.OPEN_DRAIN if mode == PinMode.OUT_DRAIN else Pin.IN)
             self.Pin = Pin(self.id, pin_mode) if pull is None else Pin(self.id, pin_mode, pull)
         if mode == PinMode.PWM:
@@ -452,6 +456,8 @@ class Button:
             active_low = not reverse
         if pull is None:
             pull = Pin.PULL_UP
+        if type(pin_num) is not int or pin_num != 61:
+            pin_num = _gpio(pin_num)
         self._pin = Pin(pin_num, Pin.IN, pull)
         self._active_low = bool(active_low)
         self._stable_level = self._pin.value()

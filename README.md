@@ -66,6 +66,14 @@ Source builds also provide standalone WorkBuddy Expert, QoderWork and [Cursor Pl
 
 The official plugin uses `https://mcp.vision.espressif.com/mcp`; knowledge is maintained centrally. The Knowledge npm package also supports self-hosting.
 
+## Labplus knowledge and plugin
+
+Start in [knowledge/](knowledge/README.md) at the repository root for [cross-board rules](knowledge/rules.json), the [manifest schema](knowledge/schema.json) and [shared component resources](knowledge/parts/README.md). Product photos, interfaces and tutorials live in each board's own directory, such as [LABPLUS_LEDONG_MAX_S31](boards/LABPLUS_LEDONG_MAX_S31/knowledge/).
+
+The [generator](tools/ci/mcp/labplus/build.py) builds a static wiki and a local catalog. The [Labplus Skill](host/labplus-plugin/skills/labplus-development/SKILL.md) queries the catalog through the [local MCP service](host/knowledge-mcp/scripts/labplus.mjs). See the [maintenance guide](knowledge/README.md) for setup and cross-machine synchronization. Use the [knowledge maintenance skill](host/labplus-plugin/skills/labplus-knowledge-maintainer/SKILL.md) to update board data and rebuild the manual.
+
+See the [driver guide](drivers/labplus/README.md) for shared protocols and board adapters, the [capability catalog](knowledge/capabilities/catalog.json) for shared definitions and the [external modules](knowledge/modules/) for product requirements.
+
 ## Quickstart
 
 Prerequisites: ESP-IDF v5.5.6 for ESP32-P4/S3, or release/v6.1 for ESP32-S31 with the export script sourced (`idf.py` on `PATH`), and a [supported board](https://docs.espressif.com/projects/esp-vision/en/latest/esp32p4/target-support/index.html).

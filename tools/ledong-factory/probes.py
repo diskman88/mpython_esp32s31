@@ -187,12 +187,12 @@ def speaker():
 
 def loopback():
     from machine import Pin
-    pairs = {0: 1, 1: 0, 2: 3, 3: 2, 4: 6, 6: 4}
+    pairs = {42: 43, 43: 42, 44: 45, 45: 44, 46: 47, 47: 46}
     pins = {}
     errors = []
     try:
         for n in pairs:
-            pins[n] = Pin(board.pins_remap_esp32[n], Pin.IN, Pin.PULL_DOWN)
+            pins[n] = Pin(n, Pin.IN, Pin.PULL_DOWN)
         for n, partner in pairs.items():
             try:
                 pins[n].init(Pin.OUT, pull=None, value=0)

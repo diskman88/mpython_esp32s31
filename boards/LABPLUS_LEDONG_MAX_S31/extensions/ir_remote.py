@@ -3,11 +3,13 @@
 
 """Polling NEC infrared decoder. Each scan waits for at most one frame."""
 import machine
+from mpython import _gpio
 import time
 
 
 class IRReceiver:
     def __init__(self, pin):
+        pin = _gpio(pin)
         self.pin = machine.Pin(pin, machine.Pin.IN)
         self._callback = None
         self._last = None

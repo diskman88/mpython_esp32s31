@@ -12,6 +12,7 @@ This guide is organized as follows.
 
    introduction/index
    target-support/index
+   labplus/index
    get-started/index
    concepts/index
    storage/index

@@ -1,0 +1,19 @@
+{
+  "id": "digital_pwm_output",
+  "options": [
+    {
+      "modes": [
+        "digital_out"
+      ],
+      "interface": "digital",
+      "api": "labplus_io.DigitalOutput.off"
+    },
+    {
+      "modes": [
+        "pwm"
+      ],
+      "interface": "pwm",
+      "api": "labplus_io.PWMOutput.write"
+    }
+  ]
+}

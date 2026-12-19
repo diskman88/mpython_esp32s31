@@ -1,0 +1,10 @@
+{
+  "id": "ds18b20",
+  "name": "DS18B20 温度",
+  "provides": [
+    "sensing.temperature"
+  ],
+  "interface": "digital",
+  "signals": 1,
+  "note": "1-Wire 总线，需核对上拉与供电。"
+}

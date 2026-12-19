@@ -1,0 +1,18 @@
+{
+  "id": "led",
+  "name": "LED 模块",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_pwm_output"
+  },
+  "provides": [
+    "lighting.led",
+    "lighting.dimming"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "数字输出控制亮灭，支持 PWM 的型号可调光。",
+  "activeLevel": null,
+  "automaticActivation": false
+}

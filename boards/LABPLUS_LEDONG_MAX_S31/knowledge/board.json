@@ -1,0 +1,174 @@
+{
+  "id": "LABPLUS_LEDONG_MAX_S31",
+  "target": "esp32s31",
+  "name": "Ledong Max S31",
+  "summary": "一块面向课堂与创客项目的 MicroPython 开发板。用手遮住光照传感器，就能看到数据变化。再把读数画到屏幕上，让程序根据环境作出反应。",
+  "profiles": {
+    "standard": {
+      "exclude": []
+    }
+  },
+  "modules": [
+    "mpython",
+    "servo",
+    "hcsr04",
+    "audio",
+    "rfid",
+    "imu",
+    "barometer",
+    "magnetometer",
+    "light",
+    "shield"
+  ],
+  "extensions": true,
+  "resources": [
+    {
+      "kind": "pinout",
+      "name": "Ledong MAX 接口与器件位置图 · V1",
+      "source": "Labplus",
+      "file": "photos/Ledong-MAX-v1.png"
+    },
+    {
+      "name": "ESP32-S31",
+      "source": "Espressif",
+      "url": "https://documentation.espressif.com/esp32-s31_datasheet_en.pdf"
+    },
+    {
+      "name": "MFRC522",
+      "source": "NXP",
+      "url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf"
+    },
+    {
+      "name": "QMI8658C",
+      "source": "QST · 系列参考",
+      "url": "https://qstcorp.com/upload/pdf/202202/QMI8658C%20datasheet%20rev%200.9.pdf"
+    },
+    {
+      "name": "SPL06-001",
+      "source": "Goertek · 立创镜像 · 系列参考",
+      "url": "https://datasheet.lcsc.com/lcsc/21012019_14Goertek-SPL06-001_C2684428.pdf"
+    },
+    {
+      "name": "LTR-308ALS",
+      "source": "Lite-On · 立创镜像 · 系列参考",
+      "url": "https://atta.szlcsc.com/upload/public/pdf/source/20210917/F8DC14278A3DCBE200323AC1B76778B0.pdf"
+    }
+  ],
+  "guides": [
+    "target-support/labplus"
+  ],
+  "overrides": {
+    "mpython.motor.set_speed": {
+      "parameters": {
+        "number": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "speed": {
+          "minimum": -100,
+          "maximum": 100
+        }
+      },
+      "doc": "电机 / 马达。M1、M2 使用编号 1、2。速度为 -100 到 100 的整数，0 停止。换向前先停机，使用 finally 调用 mpython.deinit()。无转速反馈。"
+    },
+    "mpython.light.read": {
+      "doc": "板载光照传感器。返回照度，单位 lx。遮挡后读数应降低。"
+    },
+    "mpython.rfid.uid": {
+      "doc": "读取卡片 UID，返回 bytes 或 None。初始化、自检或 I²C 异常会抛出 OSError。"
+    },
+    "mpython.battery.voltage": {
+      "doc": "电池电压，单位 mV。",
+      "requires": {
+        "capabilities": [
+          "ledong.shield"
+        ]
+      }
+    },
+    "mpython.button_a.status": {
+      "doc": "按下为 1，松开为 0。"
+    },
+    "mpython.barometer.read": {
+      "doc": "返回 (温度 °C, 气压 Pa)，转换 hPa 时将气压除以 100。"
+    },
+    "mpython.MPythonPin": {
+      "doc": "使用与 machine.Pin 一致的 GPIO 编号 42–47。"
+    },
+    "educore.pin": {
+      "doc": "传入 GPIO 编号 42–47，使用完毕调用 deinit()。"
+    },
+    "audio.tts.generate": {
+      "doc": "先调用 audio.tts.model_init() 加载语音数据。"
+    }
+  },
+  "wiring": [
+    "扩展口接 LED 时，信号线经 330 Ω 串联电阻接 LED 正极，负极接 GND。断电后接线。",
+    "模拟输入按 0–2 V 校准，超出此范围的信号需要适配。GPIO24、GPIO25 与板载器件共享 I²C0，勿重新驱动。",
+    "电机接 M1 或 M2，先固定空载电机，确认供电和转轴周围安全再通电。若停机指令失败，请切断电源。"
+  ],
+  "start": [
+    "用数据线将 USB-OTG 接口连接到电脑，选择 ESP-VISION 支持的编辑器并连接运行时串口。USB Serial/JTAG 用于下载固件。",
+    "新建 Python 文件，复制下面的代码，点击运行。观察串口输出，按 Ctrl+C 可中断持续运行的示例。",
+    "用手遮住光照传感器，移开后再次运行。若照度始终不变，检查板型、固件版本以及传感器是否被外壳挡住。"
+  ],
+  "first": "light",
+  "native": {
+    "audio": "py_audio",
+    "rfid": "py_rfid",
+    "imu": "py_environment",
+    "barometer": "py_environment",
+    "magnetometer": "py_environment",
+    "light": "py_environment",
+    "shield": "py_shield"
+  },
+  "partition": "partitions-16MiB-esp-vision.csv",
+  "photos": [
+    {
+      "file": "photos/Ledong-MAX-product.png",
+      "alt": "Ledong MAX 产品外观与开机画面",
+      "credit": "Labplus"
+    }
+  ],
+  "product": {
+    "levels": {
+      "小学": "在老师指导下遮住光照传感器，比较明暗，认识输入和输出。",
+      "初中": "用条件判断制作光照提醒器，练习循环和阈值设置。",
+      "高中": "记录气压和温度，分析数据波动，讨论测量误差。",
+      "大学与创客": "把图像采集、联网和电机控制组合成原型，分别测试各个模块。"
+    },
+    "features": {
+      "开箱就能做实验": "光照、气压和运动传感器都在板上，第一节课只需连接电脑。",
+      "采集与显示在同一块板上": "用摄像头观察物体，在彩屏上查看画面，再用触摸操作切换功能。",
+      "从观察到控制": "读按键、调灯光、控制两路直流电机。需要更多输入时，可从三个通用扩展接口的六个信号引脚连接传感器。"
+    },
+    "lessons": {
+      "信息科技课": "给光照设一个阈值，让屏幕提示“太暗了”。",
+      "人工智能（AI）": "从采集图像开始，比较不同光照下的识别结果。推理实验需准备匹配的模型。",
+      "物联网": "通过 Wi-Fi 将气压数据发到自备的 MQTT 服务，记录一天的变化。",
+      "机器人": "接入两台直流电机，分别调节左右轮速度，让小车转弯。",
+      "竞赛实践": "为小车设置起停条件，记录每次测试结果，比较不同控制策略。"
+    },
+    "specs": {
+      "编程语言": "MicroPython · Labplus 板级接口 mpython",
+      "闪存": "16 MiB（固件分区配置）",
+      "无线通信": "Wi-Fi",
+      "音频": "录音、播放、语音识别与合成。语音功能需对应模型文件。",
+      "电机控制": "M1、M2 两路直流电机，无转速反馈",
+      "整板供电与功耗": "待补充整板电气规格"
+    },
+    "interfaces": {
+      "读图方向": "按 V1 图中各侧视图从上到下读线序，喇叭一端朝下。",
+      "Type-C 接口 1 / 2": "接口 1 靠近喇叭和充电指示灯，接口 2 与两个麦克风在同一端。",
+      "M1 / M2": "直流电机输出。电机电压与电流限值待确认。",
+      "USB-OTG": "连接电脑，在编辑器中运行程序、传输文件。",
+      "USB Serial/JTAG": "用于下载固件和调试。"
+    },
+    "mechanical": {
+      "板长 × 板宽 × 板厚": "待补 PCB 尺寸图（mm）",
+      "安装孔位": "背面四角有积木孔位，孔径、孔距和定位尺寸待确认。",
+      "外壳适配": "兼容型号待确认。设计时需为屏幕、摄像头、传感器和插头留出空间。"
+    }
+  }
+}

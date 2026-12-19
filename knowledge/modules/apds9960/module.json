@@ -1,0 +1,11 @@
+{
+  "id": "apds9960",
+  "name": "APDS9960 光照与手势",
+  "provides": [
+    "sensing.gesture",
+    "sensing.light"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 57
+}

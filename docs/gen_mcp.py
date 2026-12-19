@@ -53,6 +53,17 @@ def _symbol_targets(module: str, kind: str, name: str):
     return SYMBOL_TARGETS.get(module, {}).get(kind, {}).get(name)
 
 
+def parse_comments(comments, arg_names):
+    """Share stub prose and parameter parsing with board-specific extensions."""
+    prose, fields = gen_api._split_doc(comments, arg_names)
+    params = []
+    for field in fields:
+        match = re.match(r':param\s+([^:]+):\s*(.*)', field)
+        if match:
+            params.append({'name': match[1].strip(), 'doc': match[2].strip()})
+    return gen_api._join(prose), params
+
+
 def _extract_espvision_module(module: str) -> dict:
     """Parse one stub into structured symbols, reusing gen_api's helpers."""
     path = os.path.join(STUBS_DIR, module + '.pyi')
@@ -76,13 +87,7 @@ def _extract_espvision_module(module: str) -> dict:
             if c:
                 comments = c
                 break
-        prose, params = gen_api._split_doc(comments, arg_names)
-        structured = []
-        for p in params:
-            mp = re.match(r':param\s+([^:]+):\s*(.*)', p)
-            if mp:
-                structured.append({'name': mp.group(1).strip(),
-                                   'doc': mp.group(2).strip()})
+        prose, structured = parse_comments(comments, arg_names)
         name = nodes[0].name
         full = '{}.{}'.format(owner, name) if owner else name
         return {
@@ -90,7 +95,7 @@ def _extract_espvision_module(module: str) -> dict:
             'name': full,
             'signatures': signatures,
             'params': structured,
-            'doc': gen_api._join(prose),
+            'doc': prose,
         }
 
     # Constants (annotated module-level assignments, e.g. RGB565: int).
@@ -214,7 +219,8 @@ _RST_OPTION = re.compile(r'^\s*:[A-Za-z0-9_-]+:\s*')
 
 def _mp_version() -> str:
     try:
-        text = open(MP_MPCONFIG, encoding='utf-8').read()
+        with open(MP_MPCONFIG, encoding='utf-8') as stream:
+            text = stream.read()
         parts = []
         for key in ('MAJOR', 'MINOR', 'MICRO'):
             m = re.search(r'#define MICROPY_VERSION_{}\s+(\d+)'.format(key), text)
@@ -265,7 +271,8 @@ def _summary_from_body(body: List[str]) -> str:
 
 
 def _parse_rst(path: str, module_name: str) -> List[dict]:
-    lines = open(path, encoding='utf-8').read().splitlines()
+    with open(path, encoding='utf-8') as stream:
+        lines = stream.read().splitlines()
     symbols: List[dict] = []
     i = 0
     while i < len(lines):
@@ -395,7 +402,8 @@ def extract_examples() -> List[dict]:
             if not fn.endswith('.py'):
                 continue
             path = os.path.join(root, fn)
-            code = open(path, encoding='utf-8').read()
+            with open(path, encoding='utf-8') as stream:
+                code = stream.read()
             rel = os.path.relpath(path, REPO_ROOT)
             mods = sorted(set(_IMPORT_RE.findall(code)))
             out.append({
@@ -430,7 +438,8 @@ _UNDERLINE_RE = re.compile(r'^[=\-~^"\'`#*+.]{3,}\s*$')
 
 def _rst_prose(path: str) -> Tuple[str, str, List[str]]:
     """Heuristic RST -> markdown-ish text + python code blocks. Title returned."""
-    lines = open(path, encoding='utf-8').read().splitlines()
+    with open(path, encoding='utf-8') as stream:
+        lines = stream.read().splitlines()
     title: Optional[str] = None
     out: List[str] = []
     code_blocks: List[str] = []

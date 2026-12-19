@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labplus · 开发板手册</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#132f39;--ink:#152d37;--teal:#006f61;--muted:#526874;--line:#dae3e5;--tint:#e5f5ef;--paper:#f6f8f9}
+body{margin:0;color:var(--ink);font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif;background:var(--paper)}
+h1,h2,h3,p,pre{margin:0}h1,h2,h3{line-height:1.35}h1{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.04em}h2{font-size:24px;margin:30px 0 15px}h3{font-size:17px}p{margin:9px 0}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:white;min-width:0}
+button,select{cursor:pointer}button:hover,.link:hover{background:var(--tint);color:var(--teal);text-decoration:none}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.page{max-width:1380px;margin:auto;padding:0 4%;display:flex;gap:28px}
+.bar{align-items:center;min-height:74px;flex-wrap:wrap}
+.brand{font:bold 24px/1 system-ui;letter-spacing:-1px;display:flex;align-items:center;gap:10px}
+.brand svg{width:34px}.brand span{color:var(--muted);font-size:14px;letter-spacing:1px;border-left:1px solid var(--line);padding-left:14px;margin-left:5px}
+.bar input{flex:1;max-width:480px;margin-left:auto;background:var(--paper)}
+aside{flex:0 0 200px;padding-top:35px}aside strong,.eyebrow{display:block;font:600 12px/1.6 system-ui;letter-spacing:.12em;color:var(--muted)}
+nav{margin:14px 0 28px}nav a{display:block;color:#344c58;border-radius:9px;padding:10px 13px;margin-bottom:3px}
+nav a.active,nav a:hover{background:#dcefe9;color:#006356;text-decoration:none;font-weight:650}
+nav small{display:inline-block;width:34px;opacity:.65;font:12px monospace}
+aside footer{border-top:1px solid var(--line);padding-top:20px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+main{flex:1;min-width:0;padding:32px 0 60px}main:focus{outline:0}
+.crumb{color:var(--muted);font:13px/1.7 monospace;overflow-wrap:anywhere;margin-bottom:18px}
+.hero{background:radial-gradient(ellipse at 95% 90%,#125952,transparent 63%),var(--navy);padding:32px;border-radius:18px;display:grid;grid-template-columns:1.08fr 1fr;gap:26px;color:white;align-items:center}
+.hero p{color:#d3e7e5;margin:14px 0 23px;max-width:420px}.hero .eyebrow{color:#8de2c4;margin-bottom:8px}
+.link{display:inline-block;font-weight:600;padding:8px 15px;border-radius:8px;background:var(--tint)}
+.hero .link{background:#a3f1ce;color:#08382e}.hero .alt{color:white;margin-left:20px}
+figure{margin:0;text-align:center;min-width:0}figure img,figure svg{display:block;width:100%;max-height:280px;object-fit:contain}
+figcaption{color:#beded9;font-size:12px;margin-top:4px}
+.cards,.facts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.facts{grid-template-columns:repeat(4,1fr);margin-top:16px}
+.panel,.card,.fact,details,.table{background:white;border-radius:12px;border:1px solid var(--line);padding:20px;min-width:0;overflow-wrap:anywhere}
+.card{display:flex;flex-direction:column;align-items:start;gap:9px;color:var(--ink);transition:border-color .15s}
+.card:hover{border-color:var(--teal);text-decoration:none}.card p,.muted{color:var(--muted);margin:0}
+.card b{margin-top:auto;color:var(--teal);font-size:13px}.fact strong{display:block;font-size:21px;line-height:1.45;margin-top:5px}
+.tag{font:600 12px/1.6 monospace;background:var(--tint);color:#065a50;padding:3px 8px;border-radius:5px}
+.table{overflow:auto;padding:0}table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td,th{padding:12px 16px;border-bottom:1px solid var(--line)}th{font-size:13px;background:#edf3f4;color:var(--muted);white-space:nowrap}tr:last-child td{border:none}
+code,pre{font:14px/1.75 Consolas,monospace}code{color:var(--teal);overflow-wrap:anywhere}
+pre{overflow:auto;padding:18px 20px;background:#142e38;color:#e5f9f2;border-radius:0 0 12px 12px;tab-size:4}
+.actions{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:#203e48;color:white;border-radius:12px 12px 0 0}
+.actions span{flex:1;font:13px monospace}.actions a{color:#9ae6ca}.actions button{background:transparent;color:white;padding:4px 12px;border-color:#73928f}
+details{margin:10px 0;padding:14px 18px}summary{cursor:pointer;font-weight:600}details p{white-space:pre-wrap}
+.note{background:#fff6e4;padding:12px 18px;border-left:4px solid #d69738;margin:16px 0}
+li{margin:8px 0}.panel{margin:16px 0}.panel h3{margin-bottom:10px}
+@media(max-width:900px){.bar,.page{gap:12px}.bar{padding-block:12px}.bar input{order:3;max-width:none;flex-basis:100%}.page{display:block}aside{padding-top:12px}nav{display:flex;overflow:auto;gap:6px;margin:0}nav a{white-space:nowrap}aside strong,aside footer,nav small{display:none}main{padding-top:14px}.hero{padding:24px}.facts{grid-template-columns:repeat(2,1fr)}.fact{padding:14px}.bar select{max-width:100%;margin-left:auto}}
+@media(max-width:610px){.hero{grid-template-columns:1fr}.hero figure{max-width:340px;margin:auto}.brand{font-size:20px}.bar select{width:100%}.fact strong{font-size:17px}h2{font-size:21px}nav a{padding:7px 10px}}
+@media print{aside,header,.actions{display:none}pre{white-space:pre-wrap;color:black}.page{display:block}}
+#menu-toggle{display:none}
+aside{flex-basis:238px;align-self:flex-start;position:sticky;top:0;max-height:100vh;overflow:auto;padding-right:8px;scrollbar-width:thin}
+nav .parent{width:100%;display:flex;align-items:center;text-align:left;gap:10px;font-weight:650;color:var(--navy);background:none;border:0;padding:11px 9px}
+nav .parent::after,#menu-toggle::after{content:"";margin-left:auto;border:solid currentColor;border-width:0 1.6px 1.6px 0;width:7px;height:7px;transform:rotate(-45deg);margin-right:5px}
+nav .parent[aria-expanded=true]::after,#menu-toggle[aria-expanded=true]::after{transform:rotate(45deg)}
+nav .parent:hover,nav .parent.current{background:var(--tint);color:var(--teal)}
+nav .parent small{width:auto;font-size:12px;color:var(--teal)}
+.submenu{margin:4px 0 10px 16px;border-left:1px solid #c7dcd8;padding-left:9px}
+.submenu a{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:14px;padding:7px 10px;line-height:1.5;white-space:normal}
+.submenu a.active{box-shadow:inset 3px 0 var(--teal)}
+.submenu span{font:12px monospace;color:var(--muted)}
+.submenu[hidden]{display:none}
+@media(max-width:900px){
+ aside{position:static;max-height:none;padding-right:0}
+ #menu-toggle{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:10px 14px;color:var(--teal);font-weight:650}
+ #manual{display:none;margin-top:6px;padding:6px;background:white;border:1px solid var(--line);border-radius:10px;max-height:60vh;overflow:auto}
+ #menu-toggle[aria-expanded=true]+#manual{display:block}
+}
+.map{overflow:auto;border-radius:14px;margin:20px 0 12px}.map svg{display:block;width:100%;min-width:760px;height:auto}
+td:first-child{white-space:nowrap}
+.cover{border-radius:16px;max-width:280px;margin:auto}.picture{display:flex;flex-direction:column;gap:10px}.picture>a{display:grid;flex:1;align-items:center;cursor:zoom-in}.picture img{width:100%;display:block}.picture h3{margin:0}.picture div{font-size:14px;color:var(--muted)}.cards .picture:not(:only-child) img{height:240px;object-fit:contain}.table th:last-child{white-space:normal}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.filters select{max-width:100%;flex:auto;min-width:115px}.table .link{margin:2px;overflow-wrap:anywhere}.table .tag{white-space:nowrap}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}
+.topics a{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:6px 11px;font-size:14px}
+.topics small{font-variant-numeric:tabular-nums;opacity:.8}
+.topics a[aria-current],.topics a:hover{background:var(--teal);color:white;text-decoration:none;border-color:var(--teal)}
+.topic h2{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.topic p.lead{color:var(--muted);margin:0 0 12px}
+.topic h2 small{font-size:13px;color:var(--teal);background:var(--tint);border-radius:7px;padding:4px 8px}
+@media(max-width:600px){.topics{gap:6px}.topics a{font-size:13px;padding:5px 8px}}
+.reference{line-height:1.85;max-width:880px;overflow-wrap:anywhere}
+.reference h2{margin:32px 0 12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.reference h3{margin:24px 0 8px;font-size:18px}
+.reference .link{padding:0;background:none;border-radius:0;margin-right:10px}
+.reference .signature{border-left:3px solid var(--teal);padding:8px 12px;background:var(--tint)}
+.reference pre{white-space:pre;overflow:auto;max-width:100%}
+.reference li{margin:7px 0}
+.reference dt{font-weight:650;margin-top:17px}.reference dd{margin:4px 0 15px}
+.submenu a.child{padding-left:23px;font-size:13px;overflow-wrap:anywhere}
+.board-map{margin:24px 0}.board-map img{display:block;width:100%;max-height:660px;object-fit:contain}
+.board-map figcaption{text-align:center;color:var(--muted);font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006f61"/><path stroke="#adf3d2" stroke-width="4" fill="none" d="M10 8v18h14M18 14h12m-6-6v12"/></svg>Labplus<span>开发板手册</span></div>
+<input type="search" id="search" placeholder="搜索引脚、器件、API 或示例…" aria-label="搜索当前板型">
+<select id="board" aria-label="选择开发板和配置"></select>
+</div></header>
+<div class="page"><aside><strong>开发指南</strong><button id="menu-toggle" aria-expanded="false" aria-controls="manual">目录</button><nav id="manual" aria-label="开发指南"></nav><footer></footer></aside>
+<main tabindex="-1" data-directory="all"></main></div>
+<script type="application/json" id="reader"><!--MANUAL--></script>
+<script type="application/json" id="catalog"><!--CATALOG--></script>
+<script>
+'use strict'
+const el = s => document.querySelector(s)
+const reader=JSON.parse(el('#reader').textContent)
+const catalog = JSON.parse(el('#catalog').textContent)
+const main = el('main'), search = el('#search'), selector = el('#board')
+const intro={home:'产品概述',specs:'产品规格参数预览表',pins:'引脚与接口定义',mechanical:'机械信息'}
+const primary={start:'快速上手',features:'功能与能力',parts:'板载器件',external:'扩展模块',examples:'编程示例',guides:'使用教程',api:'API 参考',files:'产品资料'}
+const nav={...intro,...primary,inventory:'完整固件 API 清单'}
+const esc = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const text = t=>'<p>'+esc(t)+'</p>'
+const heading = t=>'<h2>'+esc(t)+'</h2>'
+const code = t=>'<code>'+esc(t)+'</code>'
+const tag = t=>'<span class="tag">'+esc(t)+'</span>'
+const cards = contents=>'<div class="cards">'+contents.join('')+'</div>'
+const link = (to,label)=>'<a class="link" href="#'+esc(to)+'">'+esc(label)+'</a>'
+const card = (to,title,desc,type,foot)=>'<a class="card" href="'+esc(to)+'">'+tag(type)+'<h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p><b>'+esc(foot)+'</b></a>'
+const table = (heads,rows)=>'<div class="table"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+let b, apis, first
+for(const d of catalog.boards) selector.add(new Option(d.name,d.id+'/'+d.profile))
+function selectBoard(){
+  b=catalog.boards[selector.selectedIndex]
+  apis=Object.values(b.modules).flat()
+  first=b.examples.find(e=>e.id===b.first)
+  el('footer').innerHTML='固件版本<br>'+esc(catalog.firmwareVersion)+'<br><br>源码版本<br>'+esc(catalog.sourceCommit.slice(0,12))
+  search.value=''
+  render()
+}
+function image(){
+  if(b.photos?.length){const photo=b.photos[0];return '<figure><a target="_blank" rel="noopener" href="'+esc(photo.file)+'"><img class="cover" alt="'+esc(photo.alt)+'" src="'+esc(photo.file)+'"></a><figcaption>'+esc(photo.credit)+'</figcaption></figure>'}
+  const nodes=b.peripherals.slice(0,6).map((p,i)=>{
+    const y=32+Math.floor(i/2)*64,x=i%2?307:53
+    return '<path d="M180 96 H'+x+' V'+y+'" fill="none" stroke="#7dceba" stroke-width="1.5"/><rect x="'+(x-49)+'" y="'+(y-21)+'" width="98" height="42" rx="8" fill="#214e55" stroke="#6aa9a5"/><text x="'+x+'" y="'+(y+5)+'" fill="#fff" font-size="14">'+esc(p.name)+'</text>'
+  })
+  return '<figure><svg viewBox="0 0 360 196" text-anchor="middle" role="img" aria-label="主控与部分板载外设的功能示意"><defs><pattern id="grid" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#87dcbc" opacity=".35"/></pattern></defs><rect width="360" height="196" fill="url(#grid)"/>'+nodes.join('')+'<rect x="122" y="60" width="116" height="72" rx="10" fill="#a3f1ce"/><text x="180" y="91" font-size="15" font-weight="bold" fill="#13393c">'+esc(b.chip)+'</text><text x="180" y="112" font-size="12" fill="#125545">主控</text></svg><figcaption>功能示意 · 非实物布局</figcaption></figure>'
+}
+const pairs=obj=>Object.entries(obj||{}).map(row=>row.map(esc))
+const section=(title,fields,labels)=>fields&&Object.keys(fields).length?heading(title)+table(labels,pairs(fields)):''
+const diagram=r=>r.kind==='pinout' && r.url.startsWith('assets/') && /\.(png|jpe?g|webp)$/i.test(r.url)
+const picture=(file,title,credit)=>'<div class="panel picture"><a target="_blank" rel="noopener" href="'+esc(file)+'"><img src="'+esc(file)+'" alt="'+esc(title)+'"></a>'+
+  '<h3>'+esc(title)+'</h3><div>'+esc(credit)+' · <a target="_blank" rel="noopener" href="'+esc(file)+'">查看原图 ↗</a> · '+
+  (location.protocol==='file:'?'打开后可另存为':'<a download href="'+esc(file)+'">下载图片 ↓</a>')+'</div></div>'
+const photoCard=f=>picture(f.file,f.alt,f.credit)
+const photoGallery=()=>cards([...(b.photos||[]).map(photoCard),...b.resources.filter(diagram).map(resource)])
+const resource=r=>{
+  if(diagram(r))return picture(r.url,r.name,r.source)
+  const remote=r.url.startsWith('https:'),type=remote?'外部资料':r.url.split('.').pop().toUpperCase()
+  const html=card(r.url,r.name,r.source,type,remote?'打开资料 ↗':'下载文件 ↓')
+  return remote?html:html.replace('<a ','<a download ')
+}
+const docsFor=(...kinds)=>b.resources.filter(r=>kinds.includes(r.kind))
+function boardMap(){
+  return b.resources.filter(diagram).map(r=>'<figure class="board-map"><a target="_blank" rel="noopener" href="'+esc(r.url)+'"><img src="'+esc(r.url)+'" alt="'+esc(r.name)+'"></a><figcaption>'+esc(r.name)+' · 点击查看原图</figcaption></figure>').join('')
+}
+function partsGuide(){
+  const notes=reader.hardware[b.id]||{}
+  return b.peripherals.map(p=>{
+    const note=notes[p.capability],ex=b.examples.find(e=>e.id===note?.example)
+    return '<h2>'+esc(p.name)+' · '+esc(p.part)+'</h2>'+text(p.bus)+
+      (note?text(note.purpose)+text(note.experiment):'')+
+      link('api/'+p.api,p.api)+(ex?link('examples/'+ex.id,'实验 · '+ex.title):'')
+  }).join('')
+}
+function home(){
+  const p=b.product||{}
+  return '<div class="hero"><div><div class="eyebrow">LABPLUS  /  '+esc(b.chip)+'</div><h1>'+esc(b.name)+'</h1>'+text(b.summary)+link('start','运行第一个程序 →')+'<a class="alt" href="#specs">查看规格 ↗</a></div>'+image()+'</div>'+
+  '<div class="facts">'+[['主控芯片',b.chip],['通用信号引脚',b.pins.filter(p=>!p.reserved).length+' 个'],['板载功能',b.peripherals.length+' 项'],['动手项目',b.examples.length+' 个']].map(([k,v])=>'<div class="fact"><div class="eyebrow">'+k+'</div><strong>'+esc(v)+'</strong></div>').join('')+'</div>'+
+  heading('认识主控板')+boardMap()+link('parts','板载器件与实验')+' '+link('pins','接口定义与接线')+' '+link('files','规格书与下载')+
+  (p.features?heading('这块板能做什么？')+cards(Object.entries(p.features).map(([k,v],i)=>'<div class="panel">'+tag('0'+(i+1))+'<h3>'+esc(k)+'</h3>'+text(v)+'</div>')):'')+
+  section('适合谁学？',p.levels,['学习阶段','建议从这里开始'])+section('课堂和项目中的用法',p.lessons,['教学场景','试一试'])+
+  (b.photos?.length?heading('产品实拍')+cards(b.photos.map(photoCard)):'')+heading('下一步')+link('examples','选一个实验')+' '+link('pins','了解接线')+' '+link('files','产品资料')
+}
+function specs(){
+  return table(['项目','规格与说明'],[['产品',esc(b.name)],['主控芯片',esc(b.chip)],...(b.resolution?[['屏幕分辨率',b.resolution.join(' × ')+' 像素']]:[]),
+    ...pairs(b.product?.specs),['扩展口',b.pins.filter(p=>!p.reserved).map(p=>code(p.port)).join('、')],['板型',code(b.id)],['固件版本',code(catalog.firmwareVersion)]])+
+    heading('板载器件')+table(['功能','器件或类型','接口与说明'],b.peripherals.map(p=>[esc(p.name),esc(p.part),esc(p.bus)]))+
+    heading('固件配置')+text('当前配置未启用的功能标识')+b.disabled.map(code).join(' · ')+
+    (b.partitions?heading('Flash 分区')+table(['分区','起点','容量'],b.partitions.map(p=>[code(p.name),code(p.offset),esc(p.bytes/1024)+' KiB'])):'')
+}
+function mapPins(){
+  if(!b.pins.length)return ''
+  const height=108+b.pins.length*60
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="'+height*2+'" viewBox="0 0 900 '+height+'" font-family="sans-serif" font-size="16" role="img" aria-label="引脚功能映射图">'+
+    '<rect width="100%" height="100%" fill="#12323c"/><text x="24" y="34" fill="white" font-weight="bold">'+esc(b.name)+'  /  引脚功能映射 · 非实物位置图</text>'+
+    ['GPIO','代码参数','数字 IO','模拟输入','PWM','复用 / 板载用途'].map((s,i)=>'<text x="'+[24,138,275,406,554,672][i]+'" y="75" fill="#b5d4d9">'+s+'</text>').join('')+
+    b.pins.map((p,i)=>'<g transform="translate(0 '+(90+i*60)+')">'+
+      '<path d="M50 18 H690" stroke="#719ca1" stroke-width="2"/>'+
+      [p.port,p.gpio,p.digital,p.analog,p.pwm,p.alternate||p.reserved].map((v,j)=>{
+        const x=[18,132,269,400,548,666][j],w=[84,108,106,124,87,215][j]
+        return '<rect x="'+x+'" width="'+w+'" height="36" rx="7" fill="'+(p.reserved?'#ffdbad':['#91f0ce','#d0e5e8','#a5d9ff','#c4efd4','#e2d7ff','#d0e5e8'][j])+'"/><text x="'+(x+w/2)+'" y="24" text-anchor="middle" fill="#122e38">'+esc(v||'—')+'</text>'
+      }).join('')+'<text x="24" y="52" font-size="13" fill="#c9e2eb">'+esc(p.voltage||'电压待确认')+'</text></g>').join('')+'</svg>'
+  return '<div class="map">'+svg+'</div><a class="link" download="'+esc(b.id)+'-pinout.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">下载高清功能图 SVG ↓</a>'
+}
+function mechanics(){
+  const models=docsFor('model'),dims=docsFor('dimensions')
+  return section('安装与外壳',b.product?.mechanical,['项目','说明'])+
+    heading('尺寸与孔位图')+(dims.length?cards(dims.map(resource)):text('尚未提供尺寸图。请勿根据产品照片估算开孔位置。'))+
+    heading('3D 模型下载')+(models.length?cards(models.map(resource)):text('尚未提供可下载的模型。'))+link('files','查看全部产品资料 →')
+}
+function example(e){
+  const deps=[...(e.requires.external||[]),...(e.requires.files||[])]
+  return '<div class="panel">'+tag('MicroPython')+'<h3>'+esc(e.title)+'</h3>'+text(e.description)+
+    (deps.length?'<div class="note">准备好 '+deps.map(code).join('、')+'</div>':'')+
+    e.requires.symbols.map(s=>link('api/'+s,s)).join(' ')+'</div>'+
+    '<div class="actions"><span>'+esc(e.path.split('/').pop())+'</span><button id="copy">复制代码</button><a download="'+esc(e.path.split('/').pop())+'" href="data:text/plain;charset=utf-8,'+encodeURIComponent(e.code)+'">下载 .py ↓</a></div><pre>'+esc(e.code)+'</pre>'
+}
+function apiItem(s,open=false){
+  const info=[...s.requires.files,...s.requires.external]
+  return '<details'+(open?' open':'')+'><summary>'+code(s.id)+'</summary>'+
+    s.signatures.map(t=>'<p>'+code(t)+'</p>').join('')+text(s.doc||'')+
+    (s.integerPin?text('整数引脚参数使用原生 GPIO 编号。'):'')+
+    (s.parameters?text('参数约束 '+JSON.stringify(s.parameters)):'')+
+    (info.length?text('运行条件 '+info.join(' · ')):'')+
+    b.examples.filter(e=>e.requires.symbols.includes(s.id)).map(e=>link('examples/'+e.id,e.title)).join(' ')+'</details>'
+}
+function article(body){
+  const blocks=body.split(/^```[^\n]*$/m)
+  return '<article class="panel">'+blocks.map((block,i)=>{
+    if(i%2)return '<pre>'+esc(block.trim())+'</pre>'
+    return block.trim().split(/\n\s*\n/).map(part=>{
+      if(/^##+ /.test(part))return heading(part.replace(/^#+ /,''))
+      if(part.startsWith('| ')&&part.includes('| ---')){
+        const rows=part.split('\n').map(row=>row.split('|').slice(1,-1).map(v=>v.trim()))
+        return table(rows[0],rows.slice(2).map(row=>row.map(esc)))
+      }
+      if(/^[-*] /.test(part))return '<ul>'+part.split('\n').map(v=>'<li>'+esc(v.slice(2))+'</li>').join('')+'</ul>'
+      return text(part).replace(/`([^`]+)`/g,'<code>$1</code>')
+    }).join('')
+  }).join('')+'</article>'
+}
+const states={enabled:'构建匹配',declared:'源码声明',disabled:'未启用',unsupported:'不支持',unknown:'未声明',external:'需外接模块',conditional:'电气待核实',supported:'已确认兼容'}
+const scopes={board:'板级驱动',library:'MicroPython 库',shared:'公共驱动',generic:'通用 IO'}
+const interfaces={i2c:'I²C',digital:'数字 GPIO',analog:'模拟输入',pwm:'PWM',uart:'UART'}
+const featureTitle=id=>b.features.find(f=>f.id===id)?.name||id
+const modesOf=m=>m.options||[m]
+const ioLabel=m=>modesOf(m).map(o=>(o.modes?.length===2?'双路 ':'')+interfaces[o.interface]).join(' / ')
+const moduleCard=m=>card('#external/'+m.id,m.name,m.provides.map(featureTitle).join(' · ')+' ｜ '+states[m.status],ioLabel(m), '查看接口与驱动 →')
+function capabilityEvidence(f){
+  const e=f.evidence||{}
+  const reason={absent:'未装配或未引出',needsBuild:'需提供构建清单',interface:'缺少可用引脚',profile:'配置已排除',prerequisite:'前置能力未满足',missing:'未匹配到所需接口或库'}
+  const notes=[reason[e.reason],f.note].filter(Boolean).map(esc)
+  if(f.device)notes.push(esc(f.device))
+  if(e.unresolvedImports)notes.push('缺少依赖 '+esc(Object.values(e.unresolvedImports).flat().join('、')))
+  if(e.missing)notes.push(e.missing.map(code).join(' '))
+  if(f.requires.length)notes.push('依赖 '+esc(f.requires.map(featureTitle).join('、')))
+  if(f.api)notes.unshift(link('api/'+f.api,f.api))
+  if(f.status==='enabled'){
+    for(const path of e.symbols||[]){
+      if(path===f.api)continue
+      const name=Object.keys(b.inventory.modules).filter(m=>path.startsWith(m+'.')).sort((a,b)=>b.length-a.length)[0]
+      if(name)notes.push(link('inventory/'+name,path))
+    }
+  }
+  return notes.join(' · ')
+}
+function capabilities(){
+  const compare=catalog.boards.length>1?heading('产品对比')+table(['公共能力',...catalog.boards.map(x=>x.name)],
+    b.features.filter(f=>f.scope==='common').map(f=>[esc(f.name),...catalog.boards.map(x=>states[x.features.find(g=>g.id===f.id)?.status||'unknown'])])):''
+  const folder=main.dataset.directory==='local'?'':b.id+'/'+b.profile+'/'
+  return text(b.capabilityBasis==='build'?'已核对应用构建清单和板级资料。构建匹配表示满足静态条件，运行时还需核对接线、模型文件与设备状态。':'本页依据板级资料和源码生成，未提供对应应用的构建清单。')+
+    '<div class="actions"><a download href="'+esc(folder)+'capabilities.json">下载能力清单</a><a download href="'+esc(folder)+'external-modules.json">下载外接模块清单</a></div>'+
+    link('external','查找扩展模块 →')+
+    [...new Set(b.features.map(f=>f.category))].map(group=>heading(group)+
+      table(['能力','当前状态','接口与使用条件'],b.features.filter(f=>f.category===group).map(f=>[
+        esc(f.name)+(f.scope==='board'?' '+tag('板型专用'):''),
+        tag(states[f.status]),capabilityEvidence(f)+
+        f.providers.map(id=>link('external/'+id,b.externalModules.find(m=>m.id===id).name)).join(' ')
+      ]))).join('')+compare
+}
+function external(id){
+  const m=b.externalModules.find(x=>x.id===id)
+  const warning='<div class="note">候选端口已按接口和已登记的资源限制筛选。接线前请核实模块与主控的供电、电平、总电流和资源占用。页面不会检测已连接的设备。</div>'
+  if(!m){
+    const options=(label,values)=>'<option value="">'+label+'</option>'+Object.entries(values).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')
+    const filters=[['接口',interfaces],['端口',Object.fromEntries(Object.keys(b.ports).map(p=>[p,p]))],
+      ['功能',Object.fromEntries([...new Set(b.externalModules.flatMap(x=>x.provides))].map(k=>[k,featureTitle(k)]))],
+      ['驱动来源',scopes],['状态',{conditional:states.conditional,supported:states.supported}]]
+    return warning+'<div class="filters">'+filters.map(([k,entries])=>'<select aria-label="'+k+'">'+options('全部'+k,entries)+'</select>').join('')+'</div><div id="matches"></div>'
+  }
+  const related=b.examples.filter(e=>e.moduleId?e.moduleId===id:e.requires.symbols.includes(m.api))
+  const lines=m.options?m.options.flatMap(o=>o.candidatePorts.map(k=>[code(k),esc(o.pinsByPort[k].join('、')),link('api/'+o.api,o.api)])):m.candidatePorts.map(k=>[code(k),esc(b.ports[k].pins.join('、')),esc(b.ports[k].bus||ioLabel(m))])
+  return link('external','← 全部扩展模块')+heading(m.name)+tag(states[m.status])+' '+tag(ioLabel(m))+
+    text(m.provides.map(featureTitle).join(' · '))+warning+(m.note?text(m.note):'')+
+    (m.options?text('信号为 '+m.signalNames.join('、')+'。候选引脚按接口顺序列出，请核实模块线序、供电和有效电平。单路只需选择一根信号线。'):'')+heading('候选端口')+table(['接口','信号引脚','总线或模式'],lines)+
+    (m.address!=null?text('默认 I²C 地址 0x'+m.address.toString(16).toUpperCase().padStart(2,'0')+'。同一总线上请避免地址冲突。'):'')+
+    link('pins','对照实物接口图 →')+heading('编程接口')+
+    table(['项目','说明'],[['驱动来源',esc(scopes[m.driverScope])],['实现',code(m.source)],...(m.adapter?[['主控适配',code(m.adapter)]]:[]),['调用入口',modesOf(m).map(o=>link('api/'+o.api,o.api)).join(' / ')],
+    ['所需能力',esc(modesOf(m).map(o=>o.requires.map(featureTitle).join('、')).join(' / '))]])+
+    (related.length?heading('动手实验')+
+      related.map(e=>link('examples/'+e.id,e.title)).join(' '):'')
+}
+function filterModules(){
+  const [bus,port,feature,scope,state]=Array.from(main.querySelectorAll('.filters select'),s=>s.value)
+  const visible=b.externalModules.filter(m=>modesOf(m).some(o=>(!bus||o.interface===bus)&&(!port||o.candidatePorts.includes(port))&&(!feature||!o.provides||Array.isArray(o.provides)||o.provides===feature))&&
+    (!feature||m.provides.includes(feature))&&(!scope||m.driverScope===scope)&&(!state||m.status===state))
+  el('#matches').innerHTML=heading(visible.length+' 种扩展模块')+cards(visible.map(moduleCard))
+}
+const evidence={native:'原生导出表',instance:'返回对象成员',source:'冻结源码',conditional:'源码条件分支',reexport:'转导出'}
+const origin=m=>m.origins.map(o=>o==='native'?'原生':'冻结').join(' + ')
+function topicFor(section,key){
+  const group=catalog.wikiTopics[section].find(g=>g.items.includes(key))
+  if(group)return group
+  if(section==='modules'&&key.startsWith('_lp_'))return catalog.wikiTopics.modules.find(g=>g.id==='internal')
+  return {id:'other',title:'其他',description:'待归类的新增内容'}
+}
+const exampleKey=e=>e.moduleId?'io:'+e.moduleId:e.id
+function topicGroups(page,items){
+  const section=page==='examples'?'examples':'modules'
+  const groups=new Map(catalog.wikiTopics[section].map(g=>[g.id,{...g,rows:[]}]))
+  for(const item of items){
+    const g=topicFor(section,section==='examples'?exampleKey(item):item[0])
+    if(!groups.has(g.id))groups.set(g.id,{...g,rows:[]})
+    groups.get(g.id).rows.push(item)
+  }
+  return [...groups.values()].filter(g=>g.rows.length)
+}
+function classified(page,id,items,draw){
+  const active=topicGroups(page,items)
+  const selected=active.find(g=>id==='@'+g.id)
+  const choice=(href,title,count,current)=>'<a href="#'+href+'"'+(current?' aria-current="true"':'')+'>'+esc(title)+'<small>'+count+'</small></a>'
+  const tabs='<div class="topics" role="navigation" aria-label="按主题筛选">'+choice(page,'全部',items.length,!selected)+
+    active.map(g=>choice(page+'/@'+g.id,g.title,g.rows.length,g===selected)).join('')+'</div>'
+  return tabs+(selected?[selected]:active).map(g=>'<section class="topic"><h2>'+esc(g.title)+'<small>'+g.rows.length+'</small></h2><p class="lead">'+esc(g.description)+'</p>'+draw(g.rows)+'</section>').join('')
+}
+function apiSources(){
+  const entries=Object.entries({...b.inventory?.modules,...b.modules}).filter(([name])=>!b.hiddenModules.includes(name))
+  const groups=topicGroups('api',entries).filter(g=>g.source!=='inventory')
+  return [...catalog.wikiTopics.sources,{id:'other',title:'其他模块',description:'待确认来源的模块'}]
+    .map(source=>({...source,groups:groups.filter(g=>(g.source||'other')===source.id)}))
+    .filter(source=>source.groups.length||source.id==='micropython')
+}
+function apiSourceFor(id){
+  return apiSources().find(src=>id==='@'+src.id||src.groups.some(g=>id==='@'+g.id||
+    g.rows.some(([name])=>id===name||b.modules[name]?.some(s=>s.id===id))))
+}
+function references(links){
+  return Object.entries(links||{}).map(([label,url])=>'<a class="link" target="_blank" rel="noopener noreferrer" href="'+
+    esc(url.replace('{target}',encodeURIComponent(b.target)))+'">'+esc(label)+' ↗</a>').join(' ')
+}
+function inline(value){
+  return esc(value).replace(/\\ /g,'').replace(/:py:\w+:`([^`]+)`/g,'<code>$1</code>').replace(/:\w+:`([^`]+)`/g,'$1')
+    .replace(/`([^`<>]+?) &lt;https?:\/\/.*?&gt;`_+/g,'$1').replace(/``([^`]+)``/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+}
+function chapterText(name){
+  if(b.hiddenChapters.includes(name))return ''
+  return (reader.chapters[name]||[]).map(block=>{
+    if(block.heading)return heading(block.heading)
+    if(block.code)return '<pre>'+esc(block.code)+'</pre>'
+    if(block.rows)return table(block.rows[0],block.rows.slice(1).map(r=>r.map(inline)))
+    return '<p>'+inline(block.text)+'</p>'
+  }).join('')
+}
+function apiOverview(id){
+  const src=apiSourceFor(id)
+  const inventory=b.inventory?link('inventory','完整固件 API 清单 →'):text('当前仅有源码参考，未附固件构建清单。')
+  const official='https://docs.espressif.com/projects/esp-vision/zh_CN/latest/'+encodeURIComponent(b.target)+'/'
+  if(!src)return text('从硬件实验开始，可以先看 Labplus 的主控编程。如果要直接控制芯片引脚，请看 MicroPython 的 machine 模块。摄像头、图像和推理沿用 ESP-VISION 的编程接口。')+
+    references({'乐鑫 ESP-VISION 编程指南':official+'index.html'})+heading('按库查阅')+
+    '<dl>'+apiSources().map(s=>'<dt>'+link('api/@'+s.id,s.title)+'</dt><dd>'+esc(s.description)+'</dd>').join('')+'</dl>'+inventory
+  const selected=src.groups.find(g=>id==='@'+g.id&&g.id!==src.id)
+  return link('api','全部来源')+' / '+link('api/@'+src.id,src.title)+heading(src.title)+text(src.description)+references(src.links)+
+    (selected?[selected]:src.groups).map(g=>'<h3>'+esc(g.title)+'</h3>'+text(g.description)+references(g.links)+
+      '<ul>'+g.rows.map(([name])=>{
+        const m=b.inventory?.modules[name]
+        const info=m?.unresolvedImports.length?'待核对依赖 '+m.unresolvedImports.join('、'):
+          !m&&b.inventory?'未匹配到固件模块':''
+        const intro=b.hiddenChapters.includes(name)?'':name==='micropython'?'解释器运行时控制':reader.chapters[name]?.find(row=>row.text)?.text?.split('。')[0]
+        return '<li>'+link('api/'+name,name)+(intro?inline(intro)+'。':'')+(info?' '+esc(info):'')+'</li>'
+      }).join('')+'</ul>').join('')+inventory+
+      (src.id==='micropython'&&!selected?heading('MicroPython 编程指南')+text('以下为 ESP-VISION 通用说明，具体功能以本板的固件清单为准。')+chapterText('micropython'):'')
+}
+function apiEntry(s){
+  const params=(s.params||[]).map(p=>[code(p.name),inline(p.doc||'')])
+  for(const [name,r] of Object.entries(s.parameters||{})){
+    const range=r.enum?.join('、')||[r.minimum,r.maximum].filter(n=>n!=null).join(' ～ ')
+    if(range)params.push([code(name),esc(range)])
+  }
+  const info=[...s.requires.files,...s.requires.external]
+  const examples=b.examples.filter(e=>e.requires.symbols.includes(s.id))
+  return '<h3>'+link('api/'+s.id,s.id)+'</h3>'+s.signatures.map(t=>'<p class="signature">'+code(t)+'</p>').join('')+
+    (s.doc?'<p>'+inline(s.doc)+'</p>':'')+(s.integerPin?text('整数引脚使用芯片 GPIO 编号。'):'')+
+    (params.length?table(['参数','含义或取值'],params):'')+(info.length?text('运行条件 '+info.join(' · ')):'')+
+    examples.map(e=>link('examples/'+e.id,e.title)).join(' ')
+}
+function modulePage(name,symbol){
+  const items=b.modules[name]||[],inv=b.inventory?.modules[name]
+  const wired=b.externalModules.filter(m=>m.api?.startsWith(name+'.'))
+  const parts=b.peripherals.filter(p=>p.api.startsWith(name+'.'))
+  const examples=b.examples.filter(e=>e.requires.symbols.some(k=>k.startsWith(name+'.')))
+  const ex=examples.find(e=>!e.moduleId)
+  const sample=symbol&&examples.find(e=>e.requires.symbols.includes(symbol.id))
+  const group=topicFor('modules',name)
+  const upstream=group.source==='esp-vision'&&reader.chapters[name]&&name!=='storage'?references({'乐鑫在线参考':'https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/'+name+'.html'}):''
+  const intro=b.hiddenChapters.includes(name)?'':name==='micropython'?text('micropython 模块提供解释器运行时控制。语言和标准库用法请参阅 MicroPython 编程指南。'):chapterText(name)
+  return topicBack('api',name)+(symbol?' / '+link('api/'+name,name):'')+'<h1>'+esc(symbol?.id||name)+'</h1>'+
+    (inv?link('inventory/'+name,'固件成员与依赖'):b.inventory?text('当前构建清单未匹配到这个模块。'):'')+upstream+references(group.links)+
+    (inv?.unresolvedImports.length?text('未找到依赖 '+inv.unresolvedImports.join('、')+'，导入可能失败。'):'')+
+    (symbol?apiEntry(symbol)+(sample?heading('示例')+'<pre>'+esc(sample.code)+'</pre>':''):
+      (intro||text(group.description))+
+      (parts.length?heading('对应的板载器件')+parts.map(p=>link('parts',p.name+' · '+p.part)).join(' '):'')+
+      (wired.length?heading('接线与准备')+wired.map(m=>link('external/'+m.id,m.name)+text(m.note||'')).join(''):'')+
+      (examples.length?heading('配套实验')+examples.map(e=>link('examples/'+e.id,e.title)).join(' '):'')+
+      (ex&&!reader.chapters[name]?.some(r=>r.code)?'<pre>'+esc(ex.code)+'</pre>':'')+
+      (items.length?heading('接口说明')+items.map(apiEntry).join(''):inv&&Object.keys(inv.symbols).length>60?heading('接口索引')+link('inventory/'+name,'查看 '+Object.keys(inv.symbols).length+' 个固件成员 →'):inv?heading('当前固件提供的成员')+
+        table(['名称','类型或签名'],Object.entries(inv.symbols).map(([key,item])=>[code(key),esc(item.signatures?.join(' / ')||item.kind)])):''))
+}
+function topicBack(page,key){
+  const g=topicFor(page==='examples'?'examples':'modules',key)
+  if(page==='api'){
+    const src=apiSourceFor(key)
+    if(src)return link('api','全部来源')+' / '+link('api/@'+src.id,src.title)+
+      (src.id===g.id?'':' / '+link('api/@'+g.id,g.title))
+  }
+  return link(page,'全部'+(page==='examples'?'示例':'模块'))+' / '+link(page+'/@'+g.id,g.title)
+}
+function inventoryPage(id){
+  const inv=b.inventory
+  if(!inv)return text('当前配置未附固件构建清单。')
+  const entries=Object.entries(inv.modules)
+  const count=entries.reduce((n,[,m])=>n+Object.keys(m.symbols).length,0)
+  const warning=text('静态清单包括内部接口。返回对象成员需通过实例调用。条件分支、动态属性和外部依赖需在设备上确认。C 参数数可能包含实例参数，不能直接当作 Python 调用签名。')
+  if(Object.hasOwn(inv.modules,id)){
+    const m=inv.modules[id]
+    const rows=Object.entries(m.symbols).map(([name,item])=>[
+      code(name),esc(item.kind),esc(evidence[item.evidence])+(item.via?'<br>'+code(item.via):''),
+      item.signatures?.map(code).join('<br>')||(item.cArity!=null?'C 参数数 '+item.cArity:'—')])
+    const src=apiSourceFor(id)
+    return (src?link('api/@'+src.id,src.title)+' / ':'')+topicBack('inventory',id)+heading(id)+tag(origin(m))+' '+(m.file?code(m.file):'')+
+      (m.unresolvedImports.length?text('未在固件模块表找到依赖 '+m.unresolvedImports.join('、')):'')+
+      (Object.hasOwn(b.modules,id)?link('api/'+id,'查看编程说明和示例'):'')+warning+
+      (rows.length?table(['成员','类型','依据','签名'],rows):text('未提取到静态成员。'))
+  }
+  const flagged=entries.filter(([,m])=>m.unresolvedImports.length)
+  const groups=classified('inventory',id,entries,rows=>table(['模块','实现','成员数','冻结文件'],rows.map(([n,m])=>[link('inventory/'+n,n),esc(origin(m)),String(Object.keys(m.symbols).length),esc(m.file||'—')])))
+  return text(inv.nativeCount+' 个原生注册项 · '+inv.frozenCount+' 个冻结文件 · 合并后 '+entries.length+' 个模块路径 · '+count+' 个成员条目')+
+    (flagged.length?text('待核对导入依赖的模块有 '+flagged.map(([name])=>name).join('、')+'。展开下方说明查看详情。'):'')+
+    '<details><summary>构建信息与依赖检查</summary>'+warning+'<p style="overflow-wrap:anywhere">应用 SHA-256 '+esc(inv.appSha256)+'</p>'+
+    (inv.missingSources.length?text('未匹配源码 '+inv.missingSources.join('、')):'')+
+    (flagged.length?heading('需核对导入依赖')+table(['模块','固件表中未找到'],flagged.map(([n,m])=>[link('inventory/'+n,n),esc(m.unresolvedImports.join('、'))])):'')+
+    (Object.keys(inv.referenceOnly).length?text('有 '+Object.keys(inv.referenceOnly).length+' 个参考条目未匹配到静态成员，可能涉及返回对象、动态属性或固件差异。')+'<a class="link" href="api-review.csv" download>下载待核对项 CSV</a>':'')+
+    '</details><div class="actions"><a download href="python-api.csv">下载 CSV</a><a download href="python-api.json">下载 JSON</a></div>'+groups
+}
+const menuToggle=el('#menu-toggle')
+const menu=el('#manual')
+menuToggle.onclick=()=>menuToggle.setAttribute('aria-expanded',String(menuToggle.getAttribute('aria-expanded')!=='true'))
+function renderMenu(page,id,searching){
+  const chapters=[
+    ['intro','产品介绍',Object.entries({...intro,files:nav.files})],
+    ['hardware','硬件与扩展',['features','parts','external'].map(k=>[k,nav[k]])],
+    ['learn','学习指南',[['start',nav.start],['guides',nav.guides],...b.guides.flatMap((g,i)=>g.lang==='zh_CN'?[['guides/'+i,g.title]]:[])]]
+  ]
+  let current=page
+  if(page==='guides'&&b.guides[id]?.lang==='zh_CN')current='guides/'+id
+  const examples=topicGroups('examples',b.examples)
+  chapters.push(['examples',nav.examples,[['examples','全部示例',b.examples.length],
+    ...examples.map(g=>['examples/@'+g.id,g.title,g.rows.length])]])
+  if(page==='examples'&&id){
+    const match=examples.find(g=>id==='@'+g.id||g.rows.some(item=>item.id===id))
+    if(match)current='examples/@'+match.id
+  }
+  const sources=apiSources()
+  const activeSource=page==='api'&&id?apiSourceFor(id):null
+  const rows=[['api','编程参考手册']]
+  for(const src of sources){
+    rows.push(['api/@'+src.id,src.title])
+    if(src.id===activeSource?.id)for(const group of src.groups){
+      for(const [name] of group.rows)rows.push(['api/'+name,name,null,true])
+    }
+  }
+  if(b.inventory)rows.push(['inventory',nav.inventory])
+  chapters.push(['api',nav.api,rows])
+  if(page==='inventory')current='inventory'
+  if(activeSource){
+    const module=rows.find(([href,,,child])=>child&&(href==='api/'+id||b.modules[href.slice(4)]?.some(s=>s.id===id)))
+    current=module?.[0]||'api/@'+activeSource.id
+  }
+  let label=nav[page]
+  menu.innerHTML=chapters.map(([key,title,rows],i)=>{
+    const selected=rows.find(([href])=>href===current)
+    if(selected)label=title+' / '+selected[1]
+    const links=rows.map(([href,name,count,child])=>'<a href="#'+esc(href)+'" class="'+(child?'child ':'')+(!searching&&href===current?'active" aria-current="page"':'"')+'>'+esc(name)+(count==null?'':'<span>'+count+'</span>')+'</a>').join('')
+    return '<button class="parent'+(selected?' current':'')+'" aria-controls="menu-'+key+'" aria-expanded="'+!!selected+'"><small aria-hidden="true">'+String(i+1).padStart(2,'0')+'</small>'+esc(title)+'</button><div class="submenu" id="menu-'+key+'"'+(selected?'':' hidden')+'>'+links+'</div>'
+  }).join('')
+  menuToggle.textContent='目录 · '+(searching?'搜索结果':label)
+  menuToggle.setAttribute('aria-expanded','false')
+  for(const button of menu.querySelectorAll('button')){
+    button.onclick=()=>{
+      const open=button.getAttribute('aria-expanded')!=='true'
+      for(const other of menu.querySelectorAll('button')){
+        const expanded=open&&other===button
+        other.setAttribute('aria-expanded',String(expanded))
+        other.nextElementSibling.hidden=!expanded
+      }
+      button.scrollIntoView({block:'nearest'})
+    }
+  }
+  if(!searching){
+    const aside=el('aside'),active=menu.querySelector('.active')
+    if(active&&aside.scrollHeight>aside.clientHeight)aside.scrollTop=active.offsetTop-aside.clientHeight/2
+  }
+}
+function render(){
+  const q=search.value.trim().toLowerCase()
+  const [key='home',id]=(location.hash.slice(1)||'home').split('/')
+  const page=Object.hasOwn(nav,key)?key:'home'
+  const matches=obj=>JSON.stringify(obj).toLowerCase().includes(q)
+  renderMenu(page,id,!!q)
+  const h=page==='home'?'':'<h1>'+nav[page]+'</h1>'
+  const exCard=e=>card('#examples/'+e.id,e.title,e.description,e.modules.join(' · '),'查看代码 →')
+  const pinTable=pins=>table(['GPIO','代码参数','数字 IO','模拟输入','PWM','复用 / 用途','电压说明'],pins.map(p=>[code(p.port),code(String(p.gpio)),...([p.digital,p.analog,p.pwm,p.alternate||p.reserved,p.voltage].map(v=>esc(v||'—')))]))
+  const partTable=parts=>table(['功能','器件','接口 / 单位','API'],parts.map(p=>[esc(p.name),esc(p.part),esc(p.bus),'<a href="#api/'+esc(p.api)+'">'+code(p.api)+'</a>']))
+  const guideCard=g=>card('#guides/'+b.guides.indexOf(g),g.title,g.id,g.lang==='zh_CN'?'中文':'English','阅读 →')
+
+  let body=''
+  if(q){
+    const pages={home:[b.summary,b.product?.features,b.product?.levels,b.product?.lessons],specs:b.product?.specs,pins:b.product?.interfaces,mechanical:b.product?.mechanical}
+    const results=Object.entries(pages).filter(([k,v])=>matches([nav[k],v])).map(([k])=>card('#'+k,nav[k],b.name,'产品介绍','查看 →'))
+    const raw=Object.entries(b.inventory?.modules||{}).flatMap(([n,m])=>{
+      const keys=Object.keys(m.symbols).filter(k=>(n+'.'+k).toLowerCase().includes(q))
+      if(!keys.length&&!n.toLowerCase().includes(q))return []
+      return [card('#inventory/'+n,n,keys.slice(0,4).join(' · '),'固件 Python API','查看模块 →')]
+    })
+    const topics=[['examples',b.examples.map(exampleKey)],['api',apiSources().flatMap(s=>s.groups.flatMap(g=>g.rows.map(([name])=>name)))],['inventory',Object.keys(b.inventory?.modules||{})]].flatMap(([key,keys])=>
+      catalog.wikiTopics[key==='examples'?'examples':'modules'].filter(g=>matches([g.title,g.description])&&keys.some(k=>topicFor(key==='examples'?'examples':'modules',k).id===g.id))
+        .map(g=>card('#'+key+'/@'+g.id,g.title,g.description,nav[key],'查看分类 →')))
+    const sources=apiSources().filter(s=>matches([s.title,s.description])).map(s=>card('#api/@'+s.id,s.title,s.description,nav.api,'查看分类 →'))
+    const hits=[...sources,...results,...topics,...raw,...b.externalModules.filter(matches).map(moduleCard),
+      ...b.features.filter(matches).map(f=>card('#features',f.name,states[f.status],f.category,'查看能力 →')),...(b.photos||[]).filter(matches).map(photoCard),...b.examples.filter(matches).map(exCard),...b.resources.filter(matches).map(resource),...b.guides.filter(matches).map(guideCard)]
+    const pins=b.pins.filter(p=>matches(p)||matches('GPIO'+p.gpio))
+    const parts=b.peripherals.filter(matches), list=apis.filter(matches)
+    body=heading('搜索结果 · '+(hits.length+parts.length+list.length+pins.length))+
+      (pins.length?pinTable(pins):'')+(parts.length?partTable(parts):'')+cards(hits)+list.map(s=>apiItem(s)).join('')
+  }else if(page==='home')body=home()
+  else if(page==='start')body=h+'<ol>'+b.start.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>'+(first?example(first):text('当前配置不含入门实验，请查阅可用示例。'))
+  else if(page==='specs')body=h+specs()
+  else if(page==='mechanical')body=h+mechanics()
+  else if(page==='pins')body=h+
+    boardMap()+cards(docsFor('pinout').filter(r=>!diagram(r)).map(resource))+
+    text('引脚参数使用 machine.Pin 的 GPIO 编号。例如 GPIO42 写作 Pin(42)，双路模拟输入写作 DualAnalogInput(42, 43)。插座名称仅用于接线。')+
+    section('外壳接口与线序',b.product?.interfaces,['接口','位置、线序与用途'])+
+    heading('引脚功能映射')+mapPins()+heading('引脚接口功能表')+
+    text('数字输入读开关，数字输出控制通断。模拟输入测量变化的电压，PWM 通过调整脉冲宽度控制亮度等。I²C 总线用时钟线和数据线连接多个器件。')+
+    '<div class="note">模拟校准范围只说明读数如何换算。引脚耐压、数字电平和接口供电需核对电气规格。保留口请勿外接驱动。</div>'+
+    pinTable(b.pins)+
+    heading('接线提示')+'<ul>'+b.wiring.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'
+  else if(page==='inventory')body=h+inventoryPage(id)
+  else if(page==='features')body=h+capabilities()
+  else if(page==='external')body=h+external(id)
+  else if(page==='parts')body='<article class="reference">'+h+text('先按位置图找到器件，再查阅它测量或控制的对象。器件型号以实装为准。')+boardMap()+partTable(b.peripherals)+partsGuide()+'</article>'
+  else if(page==='examples'){
+    const e=b.examples.find(e=>e.id===id)
+    body=e?topicBack('examples',exampleKey(e))+example(e):h+text('示例只显示当前板型与固件配置支持的项目。')+classified('examples',id,b.examples,rows=>cards(rows.map(exCard)))
+  }else if(page==='guides'){
+    const guide=/^\d+$/.test(id)?b.guides[Number(id)]:null
+    body=guide?link('guides','← 全部教程')+heading(guide.title)+article(guide.body):h+['zh_CN','en'].map(lang=>{const docs=b.guides.filter(g=>g.lang===lang);return docs.length?heading(lang==='zh_CN'?'中文教程':'English')+cards(docs.map(guideCard)):''}).join('')
+  }else if(page==='api'){
+    const symbol=apis.find(x=>x.id===id)
+    const name=symbol?Object.keys(b.modules).find(k=>b.modules[k].includes(symbol)):id
+    const known=!b.hiddenModules.includes(name)&&(Object.hasOwn(b.modules,name)||Object.hasOwn(b.inventory?.modules||{},name))
+    body='<article class="reference">'+(known?modulePage(name,symbol):h+apiOverview(id))+'</article>'
+  }else if(page==='files'){
+    const assets=docsFor('model','dimensions','manual','pinout','schematic')
+    body=h+(b.photos?.length||b.resources.some(diagram)?heading('产品图片')+photoGallery():'')+
+      heading('图纸、手册与模型')+link('pins','引脚功能图')+' '+link('mechanical','机械信息')+cards(assets.filter(r=>!diagram(r)).map(resource))+
+      heading('器件规格书')+text('器件资料由原厂或标注的分销平台提供。选用前请核对板卡批次与实装型号，外部资料需联网。')+cards(b.resources.filter(r=>!assets.includes(r)).map(resource))+
+      heading('开发资料')+link('examples','源码示例')+' <a class="link" download href="labplus.json">下载知识包 JSON</a>'+
+      heading('版本信息')+text('固件 '+catalog.firmwareVersion)+code(catalog.sourceCommit)
+  }
+  main.innerHTML='<div class="crumb">'+esc(b.id)+' / '+esc(catalog.firmwareVersion)+'</div>'+body
+  document.title=b.name+' · '+nav[page]+' | Labplus'
+  if(el('#matches')){
+    filterModules()
+    main.querySelectorAll('.filters select').forEach(s=>s.onchange=filterModules)
+  }
+  const copy=el('#copy')
+  if(copy)copy.onclick=async()=>{
+    const block=el('pre')
+    try{await navigator.clipboard.writeText(block.textContent);copy.textContent='已复制'}
+    catch{const range=document.createRange();range.selectNodeContents(block);getSelection().removeAllRanges();getSelection().addRange(range);copy.textContent='已选中，请手动复制'}
+  }
+}
+selector.onchange=()=>{history.replaceState(null,'','#home');selectBoard()}
+search.oninput=render
+window.onhashchange=()=>{search.value='';render();window.scrollTo(0,0)}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a')
+  if(a&&a.hash===location.hash&&a.getAttribute('href')?.startsWith('#')){
+    if(search.value){search.value='';render()}
+    if(menu.contains(a))menuToggle.setAttribute('aria-expanded','false')
+    window.scrollTo(0,0)
+  }
+})
+selectBoard()
+</script>
+</body>
+</html>

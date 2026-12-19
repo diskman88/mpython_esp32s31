@@ -1,0 +1,16 @@
+{
+  "id": "line_tracker",
+  "name": "双路循迹传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "dual_analog_input"
+  },
+  "provides": [
+    "sensing.tracking"
+  ],
+  "signals": [
+    "左",
+    "右"
+  ],
+  "note": "确认左右线序，分别标定黑白阈值。"
+}

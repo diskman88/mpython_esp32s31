@@ -1,0 +1,11 @@
+{
+  "id": "paj7620",
+  "name": "PAJ7620 手势",
+  "provides": [
+    "sensing.gesture"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 115,
+  "note": "需厂商初始化配置。"
+}

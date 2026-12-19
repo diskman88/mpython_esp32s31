@@ -1,0 +1,15 @@
+{
+  "id": "sound_sensor",
+  "name": "声音传感器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.sound"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "比较声音引起的采样变化，不能直接当作分贝。"
+}

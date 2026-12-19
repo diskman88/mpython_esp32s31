@@ -19,3 +19,14 @@ class Rfid:
 
     def deinit(self):
         mpython.rfid.deinit()
+
+
+class Scan_Rfid:
+    def __init__(self, i2c=mpython.i2c):
+        self.rf = Rfid(i2c)
+
+    def scanning(self):
+        return self.rf if self.rf.get_serial_num() is not None else None
+
+
+Scan_Rfid_Edu = Scan_Rfid

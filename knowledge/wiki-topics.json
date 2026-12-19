@@ -1,0 +1,454 @@
+{
+  "sources": [
+    {
+      "id": "micropython",
+      "title": "MicroPython API",
+      "description": "从语言基础到 ESP32 外设。接口定义以 MicroPython v1.28.0 为基准，具体可用项请核对当前固件。",
+      "links": {
+        "语言与实现": "https://docs.micropython.org/en/v1.28.0/reference/index.html",
+        "内置功能": "https://docs.micropython.org/en/v1.28.0/library/builtins.html",
+        "标准库索引": "https://docs.micropython.org/en/v1.28.0/library/index.html",
+        "ESP32 快速参考": "https://docs.micropython.org/en/v1.28.0/esp32/quickref.html",
+        "ESP-VISION 支持说明": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/micropython.html"
+      }
+    },
+    {
+      "id": "esp-vision",
+      "title": "ESP-VISION API",
+      "description": "从 sensor 采集图像，用 image 处理画面，再用 display 显示结果。乐鑫在线文档对应最新版本，接口可能与本机固件有差异。",
+      "links": {
+        "乐鑫 API 参考": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/index.html"
+      }
+    },
+    {
+      "id": "labplus",
+      "title": "Labplus API",
+      "description": "从 mpython 开始使用板载器件。连接外接模块前，请核对接口、电压和驱动。",
+      "links": {}
+    },
+    {
+      "id": "third-party",
+      "title": "第三方库",
+      "description": "查看当前配置收录的扩展库。外部文档用于了解用法，库版本与功能以固件为准。",
+      "links": {}
+    },
+    {
+      "id": "teaching",
+      "title": "教学专用库",
+      "description": "仅在指定教学平台或已有课程要求时使用 educore。通用项目请从 machine 或 mpython 开始。",
+      "links": {}
+    }
+  ],
+  "modules": [
+    {
+      "id": "python",
+      "title": "语言与内置功能",
+      "description": "变量、容器、函数、类与异常。语法请查阅语言与实现，内置函数见 builtins。",
+      "items": [
+        "builtins"
+      ],
+      "source": "micropython"
+    },
+    {
+      "id": "standard",
+      "source": "micropython",
+      "title": "标准库与微型库",
+      "description": "数学、时间、数据编码、压缩与摘要",
+      "items": [
+        "collections",
+        "math",
+        "cmath",
+        "random",
+        "time",
+        "re",
+        "heapq",
+        "array",
+        "json",
+        "struct",
+        "binascii",
+        "deflate",
+        "hashlib",
+        "uctypes",
+        "gzip",
+        "marshal",
+        "weakref",
+        "zlib"
+      ]
+    },
+    {
+      "id": "io",
+      "title": "硬件与 ESP32 API",
+      "description": "GPIO、ADC、PWM、通信总线和常用 MicroPython 外设驱动",
+      "items": [
+        "machine",
+        "esp",
+        "esp32",
+        "framebuf",
+        "onewire",
+        "dht",
+        "ds18x20",
+        "neopixel",
+        "apa106"
+      ],
+      "source": "micropython"
+    },
+    {
+      "id": "network",
+      "title": "网络 API",
+      "description": "联网、套接字、加密与校时",
+      "items": [
+        "network",
+        "espnow",
+        "socket",
+        "ssl",
+        "ntptime",
+        "select",
+        "bluetooth",
+        "cryptolib"
+      ],
+      "source": "micropython"
+    },
+    {
+      "id": "runtime",
+      "title": "文件系统与运行时",
+      "description": "文件读写、挂载、内存管理、线程和异步任务",
+      "items": [
+        "io",
+        "os",
+        "vfs",
+        "sys",
+        "gc",
+        "micropython",
+        "platform",
+        "errno",
+        "_thread",
+        "asyncio",
+        "asyncio.core",
+        "asyncio.event",
+        "asyncio.funcs",
+        "asyncio.lock",
+        "asyncio.stream",
+        "uasyncio"
+      ],
+      "source": "micropython"
+    },
+    {
+      "id": "vision",
+      "title": "摄像头与图像处理",
+      "description": "拍照、图像处理、图像序列和视频传输",
+      "items": [
+        "sensor",
+        "image",
+        "imageio",
+        "uvc",
+        "h264",
+        "rtsp"
+      ],
+      "source": "esp-vision"
+    },
+    {
+      "id": "display",
+      "title": "屏幕显示",
+      "description": "将图像输出到板载屏幕",
+      "items": [
+        "display",
+        "lcd_touch",
+        "lvgl_port"
+      ],
+      "source": "esp-vision"
+    },
+    {
+      "id": "ai",
+      "title": "AI 推理",
+      "description": "加载模型并运行推理",
+      "items": [
+        "espdl",
+        "tflite"
+      ],
+      "source": "esp-vision"
+    },
+    {
+      "id": "storage",
+      "title": "存储管理",
+      "description": "检查挂载状态和存储设备",
+      "items": [
+        "storage"
+      ],
+      "source": "esp-vision"
+    },
+    {
+      "id": "education",
+      "title": "主控编程",
+      "description": "板级编程与 GPIO 接口",
+      "items": [
+        "mpython",
+        "labplus_io"
+      ],
+      "source": "labplus"
+    },
+    {
+      "id": "board",
+      "title": "板载器件",
+      "description": "运动、光照、气压、磁场与板载控制器",
+      "items": [
+        "ledong_sensors",
+        "imu",
+        "barometer",
+        "light",
+        "magnetometer",
+        "rfid",
+        "shield"
+      ],
+      "source": "labplus"
+    },
+    {
+      "id": "gui",
+      "source": "labplus",
+      "title": "图形界面",
+      "description": "绘图与界面辅助模块",
+      "items": [
+        "gui",
+        "lv_gui",
+        "lv_oled",
+        "mpython_tft"
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "音频与语音",
+      "description": "录音、播放、语音识别和对话",
+      "items": [
+        "audio",
+        "xiaozhiAI"
+      ],
+      "source": "labplus"
+    },
+    {
+      "id": "sensors",
+      "title": "外接传感器",
+      "description": "测距、环境感知、手势、定位与读卡",
+      "items": [
+        "bluebit",
+        "camera_uart",
+        "ATGM336H_5N",
+        "ambient_light",
+        "apds9960",
+        "delvebit",
+        "forece",
+        "gas",
+        "hcsr04",
+        "hrcalc",
+        "ir_obstacle",
+        "ir_remote",
+        "max30102",
+        "mfrc",
+        "paj7620",
+        "pm25",
+        "sht20",
+        "soil_humidity",
+        "solar",
+        "ultrasonic",
+        "water_level"
+      ],
+      "source": "labplus"
+    },
+    {
+      "id": "control",
+      "title": "运动控制",
+      "description": "舵机、电机驱动和机器人",
+      "items": [
+        "servo",
+        "mddrv8837",
+        "helloFly",
+        "xgo"
+      ],
+      "source": "labplus"
+    },
+    {
+      "id": "iot",
+      "source": "labplus",
+      "title": "物联网应用",
+      "description": "消息服务、家庭自动化与天气",
+      "items": [
+        "siot",
+        "tinywebio",
+        "smart_home_mqtt",
+        "smart_home_rules",
+        "weather"
+      ]
+    },
+    {
+      "id": "mqtt",
+      "source": "third-party",
+      "title": "MQTT",
+      "description": "连接消息服务器，发布和订阅主题",
+      "items": [
+        "umqtt.simple",
+        "umqtt.robust"
+      ],
+      "links": {
+        "umqtt.simple 源码与说明": "https://github.com/micropython/micropython-lib/tree/master/micropython/umqtt.simple"
+      }
+    },
+    {
+      "id": "lvgl",
+      "source": "third-party",
+      "title": "LVGL",
+      "description": "图形控件和交互界面",
+      "items": [
+        "lvgl"
+      ],
+      "links": {
+        "LVGL 文档": "https://docs.lvgl.io/"
+      }
+    },
+    {
+      "id": "extra",
+      "source": "third-party",
+      "title": "数值计算与编码",
+      "description": "数组计算与二维码生成",
+      "items": [
+        "ulab",
+        "adafruit_miniqr"
+      ]
+    },
+    {
+      "id": "teaching",
+      "title": "特定教学环境",
+      "description": "仅在课程或教学平台明确要求 EduCore 时使用 educore。",
+      "items": [
+        "educore"
+      ],
+      "source": "teaching"
+    },
+    {
+      "id": "demo",
+      "title": "固件内置示例",
+      "description": "读卡与触摸演示",
+      "items": [
+        "rfid_wallet_demo",
+        "touch_lcd"
+      ],
+      "source": "inventory"
+    },
+    {
+      "id": "internal",
+      "title": "启动与内部实现",
+      "description": "启动脚本、底层适配和私有驱动，供开发排查",
+      "items": [
+        "__main__",
+        "_asyncio",
+        "_audio_codec",
+        "_audiofile",
+        "_boot",
+        "_ledong_adc",
+        "_ledong_icons",
+        "_onewire",
+        "board_inisetup",
+        "esp_vision_launcher",
+        "flashbdev",
+        "inisetup",
+        "py_inisetup",
+        "mpython_i18n"
+      ],
+      "source": "inventory"
+    }
+  ],
+  "examples": [
+    {
+      "id": "start",
+      "title": "入门实验",
+      "description": "从按键、光照和 LED 开始",
+      "items": [
+        "button",
+        "light",
+        "led"
+      ]
+    },
+    {
+      "id": "board",
+      "title": "板载传感器与读卡",
+      "description": "使用主控自带的器件",
+      "items": [
+        "imu",
+        "gyro",
+        "pressure",
+        "battery",
+        "card"
+      ]
+    },
+    {
+      "id": "display",
+      "title": "显示、触摸与摄像头",
+      "description": "在屏幕上观察和操作",
+      "items": [
+        "qr",
+        "touch",
+        "camera"
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "语音识别与合成",
+      "description": "按示例要求准备语音资源",
+      "items": [
+        "sr",
+        "tts"
+      ]
+    },
+    {
+      "id": "environment",
+      "title": "环境感知与测距",
+      "description": "测量温湿度、距离和环境变化",
+      "items": [
+        "bluebit_ultrasonic",
+        "hcsr04_pulse",
+        "sht20_environment",
+        "dht11_environment",
+        "io:analog_light",
+        "io:soil_temperature",
+        "io:ir_detector",
+        "io:sound_sensor",
+        "io:water_level",
+        "io:smoke_sensor",
+        "io:magnetic_sensor"
+      ]
+    },
+    {
+      "id": "input",
+      "title": "开关与模拟输入",
+      "description": "读取外接开关、电位器和摇杆",
+      "items": [
+        "io:button",
+        "io:limit_switch",
+        "io:reed_switch",
+        "io:vibration",
+        "io:pir",
+        "io:rotary_potentiometer",
+        "io:slide_potentiometer",
+        "io:joystick"
+      ]
+    },
+    {
+      "id": "control",
+      "title": "灯光与输出控制",
+      "description": "使用前确认有效电平与供电",
+      "items": [
+        "ws2812_pixel",
+        "io:led",
+        "io:laser",
+        "io:relay"
+      ]
+    },
+    {
+      "id": "robot",
+      "title": "机器人与电机",
+      "description": "循迹、电机和驱动器",
+      "items": [
+        "motor",
+        "io:driver",
+        "io:line_tracker"
+      ]
+    }
+  ]
+}
