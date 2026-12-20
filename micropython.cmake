@@ -343,7 +343,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/lib/ulab/code/micropython.cmake)
 if(CONFIG_COMPILER_HIDE_PATHS_MACROS)
     foreach(_module IN ITEMS usermod_esp_vision_platform usermod_ulab)
         get_target_property(_sources ${_module} INTERFACE_SOURCES)
-        set_property(SOURCE ${_sources} APPEND PROPERTY COMPILE_OPTIONS
+        # IDF builds these sources in both the port component and the root ELF.
+        set_property(SOURCE ${_sources} DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}"
+            APPEND PROPERTY COMPILE_OPTIONS
             "-fmacro-prefix-map=${ESP_VISION_ROOT}/=")
     endforeach()
 endif()

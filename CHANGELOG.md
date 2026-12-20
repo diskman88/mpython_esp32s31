@@ -110,6 +110,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
+- Apply the configured source path hiding policy to out-of-tree MicroPython user modules in both the IDF component and final application targets.
+
 - Align Ledong Max filesystem installation and LVGL documentation with the current partition table. Check both languages and filter unsupported API instructions from board manuals and MCP packs.
 - Correct the bundled sine model input metadata to INT8.
 - Stop and reset the S31 RGB DMA channel before releasing the PARLIO VSYNC panel. Existing Windows setups can install the follow-up driver patch with `-ApplyDisplayPatch`.
