@@ -1,0 +1,75 @@
+# 乐动掌控Max · 阿里云宝塔 Linux 部署
+
+适用于有 systemd 的 Linux 主机、宝塔 Nginx 和一个专用的子域名。本页以 `board.example.org` 举例。不要直接照用示例域名。后台只在本机 8787 提供 MCP，不需要开放这个端口。服务器不会读取用户的 USB 串口。固件下载后由用户电脑上的设备工具执行更新。
+
+## 1. 还没有域名时，先做这三步
+
+1. 在宝塔「终端」执行以下只读检查，确认系统、权限和 Nginx。使用受支持的 Linux 发行版，建议 systemd 版本至少 240。已有 Apache、OpenResty、反向代理站点或容器面板时，先核对兼容性。不要为本项目卸载原站环境。
+
+   ```bash
+   cat /etc/os-release
+   id -u
+   systemctl --version | head -1
+   ls -l /www/server/nginx/sbin/nginx
+   ```
+
+2. 在「软件商店」确认已装 Nginx。在「网站 → Node 项目 → Node 版本管理器」安装 Node.js 24。无需 MySQL、PHP 或新建 Node 项目。服务由 systemd 启动。不要在截图或聊天中发送密码、密钥、面板完整登录链接或访问令牌。
+3. 在「文件」里新建 `/www/labplus-upload/rc1`，仅管理员可写。上传本机生成的一个 `.tar.gz` 和同名 `.tar.gz.sha256`。不要把上传包、模型核对包、源码或私钥放进网站根目录。在终端运行以下命令。只对自己构建且哈希与电脑端一致的包解压，目录内只放一版。
+
+```bash
+cd /www/labplus-upload/rc1
+sha256sum -c ledong-max-*.tar.gz.sha256 &&
+  tar -xzf ledong-max-*.tar.gz &&
+  cd release &&
+  bash panel.sh verify
+```
+
+出现 `OK` 且没有错误说明文件校验通过。域名未定时先停在这里。当前下载清单含占位域名，安装时会替换。后台脚本不替你购买域名、开公网端口或申请证书。
+
+## 2. 准备专用域名和 HTTPS
+
+在阿里云控制台确认地域、产品类型和公网 IP。将自己的子域名添加 A 记录，指向公网 IPv4。仅使用中国香港或其他境外服务器提供服务时，阿里云通常不要求中国内地 ICP 备案。若以后接入内地节点或加速服务，需重新核实接入要求。
+
+- ECS 在安全组检查 TCP 80、443，轻量应用服务器在防火墙检查这两个端口。宝塔「安全」或系统防火墙也要允许所需流量。面板与 SSH 限定可信管理来源，8787 不开放公网。
+- 在宝塔「网站 → 添加站点」绑定专用子域名，选择纯静态，不开数据库和 FTP。保留新站点默认空目录。进入该网站的「SSL」申请或部署有效证书，确认 HTTPS 可用后打开强制 HTTPS。这里使用网站证书。
+- 启用后网站、知识库和固件可供访问。若仅限同事使用，先在网关或防火墙限制访问范围，并选择合适的证书验证方式。
+
+## 3. 安装后台和接入网站
+
+用管理员在宝塔「终端」执行，`id -u` 输出 0 时直接运行。普通账号需有 sudo 权限，在安装命令前加 sudo。
+
+```bash
+cd /www/labplus-upload/rc1/release
+bash panel.sh install board.example.org
+```
+
+脚本将文件装到 `/opt/labplus/releases`，设置 `/opt/labplus/current`，并创建 `labplus.service`。看到 `Local MCP ready` 后，在宝塔该站点的「设置 → 配置文件」备份配置，找到 HTTPS 的 `server { ... }`，在块内、其他 `location` 块外单独添加下面一行。若已有重复的 `location = /` 或同名路径，先处理冲突。不要覆盖原有证书或 ACME 验证配置。
+
+```nginx
+include /opt/labplus/current/panel-nginx.conf;
+```
+
+在宝塔保存配置并检查 Nginx 是否重载成功。脚本不重写宝塔站点。检查时使用实际域名。
+
+```bash
+bash panel.sh check board.example.org && echo HTTPS_OK
+```
+
+确认输出 `HTTPS_OK`，再用自己电脑的浏览器打开 `https://board.example.org/wiki/` 与 `https://board.example.org/docs/`。服务器本机检查不能替代公网 DNS、防火墙和外部连通性测试。MCP 入口为 `https://board.example.org/mcp`，浏览器地址栏 GET 返回 405 属正常行为。用户安装命令如下，WorkBuddy 会提示导入本地 Skill 和 MCP 文件。Codex 用户把 `workbuddy` 换为 `codex`。
+
+```bash
+npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz install workbuddy --base-url https://board.example.org
+```
+
+## 4. 更新与定位问题
+
+每次新版上传到新的空目录，重复校验与解压。进入新版 `release` 后执行下列命令。若 Nginx 片段有更新，在宝塔重新加载 Nginx。不要把普通 Linux 安装脚本与面板入口混用。
+
+```bash
+bash panel.sh update board.example.org
+bash panel.sh check board.example.org
+```
+
+若需退回上个已安装版本，执行 `bash panel.sh rollback board.example.org`，重载网站配置并再次运行 check。仅切换服务器文件与知识库，不改写用户设备。后台起不来时，查看 `systemctl status labplus --no-pager` 和 `journalctl -u labplus -n 30 --no-pager`。检查 Node.js 版本、路径权限和 8787 是否被占用。不要把完整日志中的敏感信息发到公开位置。
+
+参考 [宝塔建站](https://docs.bt.cn/getting-started/create-web)、[Node 版本管理](https://docs.bt.cn/user-guide/site/nodejs/)、[网站 SSL](https://docs.bt.cn/user-guide/site/php/site-config/ssl/)、[阿里云域名解析](https://help.aliyun.com/zh/dns/pubz-add-website-parsing)、[ICP备案](https://help.aliyun.com/zh/icp-filing/basic-icp-service/support/for-the-record-process-faq)、[ECS 安全组](https://help.aliyun.com/zh/ecs/user-guide/start-using-security-groups)、[轻量服务器防火墙](https://help.aliyun.com/zh/simple-application-server/user-guide/manage-the-firewall-of-a-server)。

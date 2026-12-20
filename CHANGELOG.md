@@ -6,6 +6,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Provide a BaoTa Linux panel deployment entry point and a dedicated Nginx include for the self-hosted Labplus package.
+
 - Package the public Labplus programming Skill, local Device CLI, application-only firmware catalog, Wiki, manual and HTTP knowledge service for self-hosting. Support explicit client upgrades and rollback, with a separate offline model inventory.
 
 - Serve bilingual Labplus programming guidance from board and firmware snapshots via `get_programming_guide` over stdio or Streamable HTTP. Keep device authorization and safe fallback rules in the development Skill.
@@ -110,7 +112,9 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Fixed
 
-- Apply the configured source path hiding policy to out-of-tree MicroPython user modules in both the IDF component and final application targets.
+- Skip unavailable Visual Studio installation drives when selecting a working Windows build toolchain.
+
+- Apply the configured source path hiding policy to out-of-tree MicroPython user modules and generated LVGL bindings in both the IDF component and final application targets.
 
 - Align Ledong Max filesystem installation and LVGL documentation with the current partition table. Check both languages and filter unsupported API instructions from board manuals and MCP packs.
 - Correct the bundled sine model input metadata to INT8.

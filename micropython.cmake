@@ -348,4 +348,8 @@ if(CONFIG_COMPILER_HIDE_PATHS_MACROS)
             APPEND PROPERTY COMPILE_OPTIONS
             "-fmacro-prefix-map=${ESP_VISION_ROOT}/=")
     endforeach()
+    if(ESP_VISION_LV_MPY)
+        set_property(SOURCE "${ESP_VISION_LV_MPY}" DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}"
+            APPEND PROPERTY COMPILE_OPTIONS "-fmacro-prefix-map=${CMAKE_BINARY_DIR}/=")
+    endif()
 endif()

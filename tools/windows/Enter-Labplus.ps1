@@ -45,6 +45,7 @@ $LabplusTools = & {
     $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (!(Test-Path $vswhere)) { throw 'Install Visual Studio Build Tools with Desktop development with C++.' }
     $candidates = foreach ($vs in (& $vswhere -products '*' -all -property installationPath)) {
+        if (![IO.Directory]::Exists($vs)) { continue }
         $bin = Join-Path $vs 'MSBuild\Current\Bin'
         if (!(Test-Path "$bin\MSBuild.exe")) { continue }
         foreach ($vc in (Get-ChildItem "$vs\VC\Tools\MSVC" -Directory -Filter '14.44.*' -ErrorAction SilentlyContinue)) {

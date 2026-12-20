@@ -88,7 +88,8 @@ def main():
     run('node', args.runtime.resolve() / 'cli/device-cli.mjs', 'firmware', 'check', '--board', BOARD,
         '--current-version', 'previous', '--version', version, '--catalog', public / 'firmware/catalog.json',
         '--mode', 'update', '--json')
-    for name in ['deploy.sh', 'retain.mjs', 'nginx.conf.in', 'labplus.service', 'README.md']:
+    for name in ['deploy.sh', 'retain.mjs', 'nginx.conf.in', 'labplus.service', 'README.md',
+                 'panel.sh', 'panel-nginx.conf', 'BAOTA.md']:
         (tree / name).write_bytes((HERE / name).read_bytes().replace(b'\r\n', b'\n'))
     (tree / 'SHA256SUMS').write_bytes(''.join(
         digest(p) + '  ' + p.relative_to(tree).as_posix() + '\n'

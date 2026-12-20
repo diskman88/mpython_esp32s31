@@ -1,5 +1,7 @@
 # 乐动掌控Max / Ledong Max 自托管发布
 
+使用宝塔 Linux 面板时请按[宝塔部署指南](BAOTA.md)操作，专用入口为 `bash panel.sh`。以下普通安装模式用于独立管理 Nginx 的主机。
+
 ## 运维人员
 
 发布包用于独立 Linux 主机。需要 systemd、Nginx、curl、flock、域名解析、有效的 HTTPS 证书和位于 `/usr/bin/node` 的 Node.js 24 或更高版本。先启动 Nginx 并确认证书位于 `/etc/letsencrypt/live/<域名>/`。安装脚本管理 `/opt/labplus`、`/etc/nginx/conf.d/labplus.conf` 和 `labplus.service`，不签发证书。首次安装要求这两个配置名未被占用。已有网关或不同目录结构时，请先审核和适配模板。
@@ -65,6 +67,8 @@ python -B tools/labplus/release/models.py "$Out/release/public/wiki/labplus.json
 `$EspDlModels` 为 ESP-DL 提交 `6d3c4da1087d35916858dd0f9b3e9d6a85186e11` 的 models 目录，`$EspSr` 为 ESP-SR 2.6.0 组件目录。`$Review` 必须单独存放。核对包不附照片，按 catalog.json 选择文件，模型和数据集再分发条款由发布者逐项确认。每个服务包附一个固件版本及对应知识快照。服务器更新会保留已有的历史固件、插件下载和不同固件版本的 MCP 快照，当前 Wiki 与手册随新包切换。相同固件版本只允许替换知识快照，二进制变动需更换版本号。同一插件版本的包必须逐字节相同。
 
 ## English quick reference
+
+For BaoTa Linux, follow the [panel instructions](BAOTA.md). Run `bash panel.sh verify`, then `bash panel.sh install board.example.org` as an administrator. Add `include /opt/labplus/current/panel-nginx.conf;` inside the dedicated HTTPS server block in the panel and run `bash panel.sh check board.example.org`. Use the same panel entry point for updates and rollback. The panel manages certificates and Nginx reloads.
 
 Build from the repository root with the commands above. Use an empty external output directory and a trusted ESP-VISION 0.2.0 runtime. The archive contains one application release with its matching knowledge snapshot. Keep model review ZIPs private. Upload only the archive and checksum. Verify the digest independently, extract outside the web root and run the commands in the first section on a dedicated systemd host with Nginx, Node.js 24 at `/usr/bin/node` and an existing Let's Encrypt certificate. Substitute the DNS hostname. Use `update` for a new archive, `check` for HTTPS checks and `rollback` for the previous deployment. Only `public/` should be served. The read-only MCP service listens on loopback.
 
