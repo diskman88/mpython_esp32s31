@@ -30,6 +30,9 @@
 #include "fbs_model.hpp"
 #include "imagenet_cls_postprocessor.hpp"
 #include "nanotrack.hpp"
+#if ESP_VISION_ENABLE_FACE_RECOGNITION
+#include "face_recognizer.hpp"
+#endif
 
 extern "C" {
 #include "extmod/vfs.h"
@@ -1709,9 +1712,199 @@ MP_DEFINE_CONST_OBJ_TYPE(
     locals_dict, &espdl_nanotrack_locals_dict
 );
 
+#if ESP_VISION_ENABLE_FACE_RECOGNITION
+using esp_vision::FaceRecognizer;
+
+typedef struct {
+    mp_obj_base_t base;
+    espdl_model_data_t data[3];
+    dl::Model *models[3];
+    FaceRecognizer *recognizer;
+} espdl_face_obj_t;
+
+typedef struct {
+    nlr_jump_callback_node_t callback;
+    espdl_face_obj_t *self;
+} espdl_face_cleanup_t;
+
+static void espdl_face_destroy(espdl_face_obj_t *self)
+{
+    delete self->recognizer;
+    self->recognizer = nullptr;
+    for (int i = 0; i < 3; ++i) {
+        delete self->models[i];
+        self->models[i] = nullptr;
+        espdl_free_model_data(&self->data[i]);
+    }
+}
+
+static void espdl_face_cleanup(void *ctx)
+{
+    espdl_face_destroy(static_cast<espdl_face_cleanup_t *>(ctx)->self);
+}
+
+static mp_obj_t espdl_face_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *all_args)
+{
+    enum { ARG_msr, ARG_mnp, ARG_feature, ARG_threshold };
+    static const mp_arg_t allowed_args[] = {
+        {MP_QSTR_msr, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_mnp, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_feature, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_threshold, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+    };
+    mp_arg_val_t args[MP_ARRAY_SIZE(allowed_args)];
+    mp_arg_parse_all_kw_array(n_args, n_kw, all_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
+    float threshold = espdl_arg_get_float_or_default(args[ARG_threshold].u_obj, 0.5f);
+    if (!(threshold > 0 && threshold <= 1)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected 0 < threshold <= 1"));
+    }
+    auto *self = mp_obj_malloc_with_finaliser(espdl_face_obj_t, type);
+    self->recognizer = nullptr;
+    for (int i = 0; i < 3; ++i) {
+        self->models[i] = nullptr;
+        self->data[i] = {nullptr, 0};
+    }
+    espdl_face_cleanup_t cleanup = {};
+    cleanup.self = self;
+    nlr_push_jump_callback(&cleanup.callback, espdl_face_cleanup);
+    for (int i = 0; i < 3; ++i) {
+        self->data[i] = espdl_read_model_from_vfs(args[i].u_obj);
+        if (!FaceRecognizer::accepts(i, self->data[i].data, self->data[i].size)) {
+            mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("expected p4 S8 v1 model for %q"), allowed_args[i].qst);
+        }
+        self->models[i] = espdl_create_model(&self->data[i], true);
+        self->models[i]->minimize();
+    }
+    self->recognizer = new (std::nothrow) FaceRecognizer(self->models[0], self->models[1], self->models[2], threshold);
+    if (!self->recognizer) {
+        mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("face recognizer allocation failed"));
+    }
+    nlr_pop_jump_callback(false);
+    return MP_OBJ_FROM_PTR(self);
+}
+
+static FaceRecognizer *espdl_face_get(mp_obj_t self_in)
+{
+    auto *self = static_cast<espdl_face_obj_t *>(MP_OBJ_TO_PTR(self_in));
+    if (!self->recognizer) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("FaceRecognizer deinitialized"));
+    }
+    return self->recognizer;
+}
+
+static int espdl_face_id(mp_obj_t value)
+{
+    mp_int_t id = mp_obj_get_int(value);
+    if (id < 1 || id > 65535) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected person_id in 1..65535"));
+    }
+    return id;
+}
+
+static dl::image::img_t espdl_face_image(mp_obj_t value)
+{
+    image_t *img = espdl_get_image(value);
+    if (img->pixfmt != PIXFORMAT_RGB565 || img->w > UINT16_MAX || img->h > UINT16_MAX) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected RGB565 image"));
+    }
+    return espdl_make_dl_image(img);
+}
+
+static void espdl_face_check(FaceRecognizer::Status status)
+{
+    using Status = FaceRecognizer::Status;
+    switch (status) {
+    case Status::ok:
+        return;
+    case Status::duplicate:
+        mp_raise_ValueError(MP_ERROR_TEXT("person_id already enrolled"));
+    case Status::full:
+        mp_raise_ValueError(MP_ERROR_TEXT("face gallery full"));
+    case Status::single_face_required:
+        mp_raise_ValueError(MP_ERROR_TEXT("enrollment requires exactly one face"));
+    case Status::invalid_feature:
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid face feature"));
+    case Status::no_memory:
+        mp_raise_msg(&mp_type_MemoryError, MP_ERROR_TEXT("face template allocation failed"));
+    }
+}
+
+static mp_obj_t espdl_face_enroll(mp_obj_t self_in, mp_obj_t img, mp_obj_t id)
+{
+    espdl_face_check(espdl_face_get(self_in)->enroll(espdl_face_image(img), espdl_face_id(id)));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(espdl_face_enroll_obj, espdl_face_enroll);
+
+static mp_obj_t espdl_face_recognize(mp_obj_t self_in, mp_obj_t img)
+{
+    FaceRecognizer::Match matches[FaceRecognizer::max_faces];
+    int count = 0;
+    espdl_face_check(espdl_face_get(self_in)->recognize(espdl_face_image(img), matches, count));
+    mp_obj_t result = mp_obj_new_list(0, nullptr);
+    for (int i = 0; i < count; ++i) {
+        const auto &m = matches[i];
+        mp_obj_t fields[] = {
+            mp_obj_new_int(m.x), mp_obj_new_int(m.y), mp_obj_new_int(m.w), mp_obj_new_int(m.h),
+            m.id ? mp_obj_new_int(m.id) : mp_const_none, mp_obj_new_float(m.similarity)
+        };
+        mp_obj_list_append(result, mp_obj_new_tuple(MP_ARRAY_SIZE(fields), fields));
+    }
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(espdl_face_recognize_obj, espdl_face_recognize);
+
+static mp_obj_t espdl_face_delete(mp_obj_t self_in, mp_obj_t id)
+{
+    return mp_obj_new_bool(espdl_face_get(self_in)->remove(espdl_face_id(id)));
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(espdl_face_delete_obj, espdl_face_delete);
+
+static mp_obj_t espdl_face_ids(mp_obj_t self_in)
+{
+    auto *recognizer = espdl_face_get(self_in);
+    mp_obj_t ids = mp_obj_new_list(0, nullptr);
+    for (int i = 0; i < FaceRecognizer::capacity; ++i) {
+        if (int id = recognizer->id_at(i)) {
+            mp_obj_list_append(ids, mp_obj_new_int(id));
+        }
+    }
+    return ids;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(espdl_face_ids_obj, espdl_face_ids);
+
+static mp_obj_t espdl_face_deinit(mp_obj_t self_in)
+{
+    espdl_face_destroy(static_cast<espdl_face_obj_t *>(MP_OBJ_TO_PTR(self_in)));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(espdl_face_deinit_obj, espdl_face_deinit);
+
+static const mp_rom_map_elem_t espdl_face_locals_table[] = {
+    {MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&espdl_face_deinit_obj)},
+    {MP_ROM_QSTR(MP_QSTR_deinit), MP_ROM_PTR(&espdl_face_deinit_obj)},
+    {MP_ROM_QSTR(MP_QSTR_enroll), MP_ROM_PTR(&espdl_face_enroll_obj)},
+    {MP_ROM_QSTR(MP_QSTR_recognize), MP_ROM_PTR(&espdl_face_recognize_obj)},
+    {MP_ROM_QSTR(MP_QSTR_delete), MP_ROM_PTR(&espdl_face_delete_obj)},
+    {MP_ROM_QSTR(MP_QSTR_ids), MP_ROM_PTR(&espdl_face_ids_obj)},
+};
+static MP_DEFINE_CONST_DICT(espdl_face_locals_dict, espdl_face_locals_table);
+
+MP_DEFINE_CONST_OBJ_TYPE(
+    espdl_face_type,
+    MP_QSTR_FaceRecognizer,
+    MP_TYPE_FLAG_NONE,
+    make_new, reinterpret_cast<const void *>(espdl_face_make_new),
+    locals_dict, &espdl_face_locals_dict
+);
+#endif
+
 static const mp_rom_map_elem_t espdl_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_espdl)},
     {MP_ROM_QSTR(MP_QSTR_Model), MP_ROM_PTR(&espdl_model_type)},
+#if ESP_VISION_ENABLE_FACE_RECOGNITION
+    {MP_ROM_QSTR(MP_QSTR_FaceRecognizer), MP_ROM_PTR(&espdl_face_type)},
+#endif
     {MP_ROM_QSTR(MP_QSTR_NanoTrack), MP_ROM_PTR(&espdl_nanotrack_type)},
     {MP_ROM_QSTR(MP_QSTR_ESPDet), MP_ROM_PTR(&espdl_espdet_type)},
     {MP_ROM_QSTR(MP_QSTR_PedestrianDetect), MP_ROM_PTR(&espdl_pedestrian_detect_type)},

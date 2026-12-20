@@ -24,6 +24,23 @@ RawTensor = tuple[str, tuple[int, ...], int, int, bytes]
 TensorInfo = tuple[str, tuple[int, ...], int, int]
 
 
+#: Native face identification on supported S31 firmware. Templates live in RAM.
+class FaceRecognizer:
+    #: Load the P4/S31 S8 v1 MSR, MNP and MFN or MBF files once. 0 < threshold <= 1.
+    def __init__(self, msr: str, mnp: str, feature: str, *, threshold: float = 0.5) -> None: ...
+    def __del__(self) -> None: ...
+    #: Enroll exactly one face from RGB565 under an unused ID (1..65535). Up to 16 IDs.
+    def enroll(self, image: Image, person_id: int, /) -> None: ...
+    #: Return up to ten (x, y, w, h, person_id or None, cosine similarity) matches. No face returns [].
+    def recognize(self, image: Image, /) -> list[tuple[int, int, int, int, int | None, float]]: ...
+    #: Return enrolled person IDs.
+    def ids(self) -> list[int]: ...
+    #: Remove a template. Return False if the ID was absent.
+    def delete(self, person_id: int, /) -> bool: ...
+    #: Release all templates and models. Safe to call repeatedly.
+    def deinit(self) -> None: ...
+
+
 #: NanoTrack V2 single-object tracker using full-INT8 NHWC ESP-DL models.
 class NanoTrack:
     #: Load search and head models. The template model is loaded only during init().
@@ -42,8 +59,8 @@ class NanoTrack:
     def deinit(self) -> None: ...
 
 
-#: Preload an ESP-DL model file.
-#: path: model path, for example "/sdcard/model.espdl" or "/flash/model.espdl".
+#: Test loading an ESP-DL model, then release it. Use a model instance for inference.
+#: path: model path on mounted storage, for example "/flash/model.espdl".
 #: profile: True enables ESP-DL profiling output when supported.
 def load_model(path: str, *, profile: bool = False) -> bool: ...
 

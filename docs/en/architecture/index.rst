@@ -21,7 +21,8 @@ Layered Overview
 - **Device Core** (``host/device-core``): the independently versioned ``@esp-vision/device-core`` npm package owns protocol parsing, request correlation, sessions, keepalive and operation lifecycles. The diagram selects representative API names instead of listing every method; complete contracts are in :doc:`../device-core/api`.
 - **EV-MUX v4**: the runtime wire protocol between Core and firmware, covering framing, logical channels, ownership and VM epochs across USB CDC, USJ, UART and TCP. Host adapters and network bridges carry bytes without creating another session owner.
 - **Device application**: MicroPython scripts run on the board and call its Python bindings. They can continue running after a host disconnects.
-- **Bindings** (``modules/``): the ``USER_C_MODULES`` layer. The main modules ``image``, ``sensor``, ``display``, ``espdl``, and ``tflite`` self-register via ``MP_REGISTER_MODULE``. ``py_imageio.c`` provides the ``image.ImageIO`` type, and ``py_helper.c`` is shared helper code. Bindings only do object conversion and light API adaptation; heavy logic lives in pure C or ``platform/``.
+- **Native bindings** (``modules/``) use ``USER_C_MODULES``. The main modules ``image``, ``sensor``, ``display``, ``espdl``, and ``tflite`` self-register via ``MP_REGISTER_MODULE``. ``py_imageio.c`` provides the ``image.ImageIO`` type, and ``py_helper.c`` is shared helper code. Bindings handle object conversion and light API adaptation. Heavy logic lives in pure C or ``platform/``.
+- **Shared Labplus Python modules** live in ``modules/labplus/``. Each board selects files to freeze in its ``manifest.py``. Scripts use top-level imports such as ``import sht20`` and ``import display`` for both frozen Python and native modules.
 - **Platform services** (``platform/``): self-written ESP32 glue. ``ev_channel.c`` / ``ev_mux.c`` / ``ev_control_transport.c`` / ``ev_stdio.c`` (EV-MUX / EV-ATP transport), ``preview.c`` (EV-MUX JPEG preview), ``display.c`` (generic display layer), ``sdcard.c`` (mount at ``/sdcard``), ``usb_msc.c`` (exposes the ``ffat`` partition over TinyUSB MSC), ``usb_auto_download.c`` (S3/P4 OTG CDC reset/download protocol), ``jpeg.c`` (hardware or software JPEG), ``debug.c``, and ``main.c`` (startup init plus the soft-reset loop).
 - **imlib component** (``components/imlib/``): pure-C vision algorithms, an IDF component maintained as MIT, derived from OpenMV ``lib/imlib``.
 - **Board backends** (``boards/<BOARD>/``): per-board configuration and the real camera/display/sdcard implementations. P4X and S31 use ``esp_video``/V4L2; P4X also uses PPA, while S3 uses ``esp32-camera``.
@@ -89,7 +90,9 @@ Source Tree
    * - ``platform/``
      - Shared runtime services (camera, preview, storage, display, USB, JPEG).
    * - ``modules/``
-     - MicroPython C/C++ bindings (``sensor``, ``image``, ``display``, ``imageio``, ``espdl``, ``tflite``, plus chip-dependent ``h264`` and ``rtsp``).
+     - MicroPython C/C++ bindings and shared firmware initialization.
+   * - ``modules/labplus/``
+     - Reusable Python modules selected by board manifests, including peripheral drivers and algorithms.
    * - ``components/``
      - ESP-IDF components, including OpenMV ``imlib`` and the ZXing backend.
    * - ``models/``

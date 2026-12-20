@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-"""Interactive offline wallet example for the Ledong Max S31."""
+"""Interactive offline wallet example for the Ledong Max."""
 
 import time
 import rfid

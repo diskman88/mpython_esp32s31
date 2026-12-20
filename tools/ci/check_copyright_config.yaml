@@ -43,15 +43,15 @@ ignore:
     - '**/*.patch'
     - 'tools/ci/check_copyright_ignore.txt'
 
-# Adapted reference sensors retain their upstream MIT license.
-ledong_reference_sensors:
+# The board facade includes MIT-licensed sensor interfaces and the original notice.
+ledong_board_facade:
   include:
-    - 'boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py'
+    - 'boards/LABPLUS_LEDONG_MAX_S31/mpython.py'
   allowed_licenses:
-    - MIT
-  license_for_new_files: MIT
+    - 'Apache-2.0 AND MIT'
+  license_for_new_files: 'Apache-2.0 AND MIT'
 
-# The Ledong ST7102 panel profile retains its existing dual-license notice.
+# The Ledong Max ST7102 panel profile retains its existing dual-license notice.
 ledong_panel_profile:
   include:
     - 'boards/LABPLUS_LEDONG_MAX_S31/bmgr/st7102_init_cmds.h'

@@ -1,4 +1,4 @@
-# Choosing a display path on Ledong Max S31
+# Choosing a display path on Ledong Max
 
 Only one owner can drive the LCD at a time. Inspect initialization and helpers in existing code and reuse its display path. Image processing and host preview alone need no LCD.
 
@@ -12,7 +12,7 @@ For existing projects, check whether the firmware supports ``display.owner()``. 
 
 ## Inspecting a running LVGL UI
 
-Check for `lvgl_port.flush` with `get_firmware_api`. On Ledong Max S31 builds with this API, Device Core `capture({source: 'screen', format: 'jpeg'})` captures the latest completed screen with buttons, text and canvas pixels. Leave the application and LCD ownership unchanged. Retry `DISPLAY_NOT_READY` after the first refresh during startup. Camera capture cannot verify the UI.
+Check for `lvgl_port.flush` with `get_firmware_api`. On Ledong Max builds with this API, Device Core `capture({source: 'screen', format: 'jpeg'})` captures the latest completed screen with buttons, text and canvas pixels. Leave the application and LCD ownership unchanged. Retry `DISPLAY_NOT_READY` after the first refresh during startup. Camera capture cannot verify the UI.
 
 For an independently running application use the passive CLI `capture screen` or set `probeRepl: false` when connecting Device Core. A normal REPL probe can interrupt the application. During Python execution on the same session, concurrent capture returns `DEVICE_BUSY`. Listen for `preview` events on that session if the application calls `lvgl_port.flush()`. Leave the application running.
 

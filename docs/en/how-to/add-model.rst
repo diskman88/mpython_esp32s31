@@ -120,9 +120,9 @@ Each output tensor is returned as raw bytes plus ``shape``, ``dtype``, and ESP-D
 
 See ``example/03-Machine-Learning/00-ESP-DL/`` for ESP-DL scripts (``espdet_pico.py``, ``espdet_pico_python.py``, ``yolo11.py``, ``yolo11n_pose.py``, ``imagenet_cls.py``), and ``example/03-Machine-Learning/01-TFLite/`` for TFLite Micro scripts (``person_detection.py`` and ``sine.py``).
 
-The LCD examples ``yolo11_lcd.py`` and ``imagenet_cls_lcd.py`` load models from ``/flash``. The classification example is for Ledong Max S31's Chinese font; it translates a subset of ImageNet labels and leaves other labels in English. It displays the last result above a reduced-resolution preview and runs inference at intervals; inference still blocks Python. Copy a compatible MobileNetV2 model separately: it is not included in this repository. The filesystem and available memory must be large enough for the model.
+The LCD examples ``yolo11_lcd.py`` and ``imagenet_cls_lcd.py`` load models from ``/flash``. The classification example is for Ledong Max's Chinese font; it translates a subset of ImageNet labels and leaves other labels in English. It displays the last result above a reduced-resolution preview and runs inference at intervals; inference still blocks Python. Copy a compatible MobileNetV2 model separately: it is not included in this repository. The filesystem and available memory must be large enough for the model.
 
-Ledong Max S31 provides about 7.45 MiB of FAT space before filesystem overhead. Check free space before copying the vision and speech models you need. See :doc:`../target-support/index` for migration and speech model paths.
+Ledong Max provides about 7.45 MiB of FAT space before filesystem overhead. Check free space before copying the vision and speech models you need. See :doc:`../target-support/index` for migration and speech model paths.
 
 7. Optional: Profiling and Validation
 -------------------------------------

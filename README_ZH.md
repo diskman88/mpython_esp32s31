@@ -72,11 +72,11 @@ IDE 和自定义 SDK 应用直接使用 Device Core。AI 客户端与独立 Agen
 
 [生成器](tools/ci/mcp/labplus/build.py) 从这些资料生成静态 Wiki 和本地知识包。[Labplus Skill](host/labplus-plugin/skills/labplus-development/SKILL.md) 通过[本地 MCP 服务](host/knowledge-mcp/scripts/labplus.mjs)查询知识包。换机接续、构建与接入步骤见[维护指南](knowledge/README.md)。维护板级资料与手册时使用[知识库维护技能](host/labplus-plugin/skills/labplus-knowledge-maintainer/SKILL.md)。
 
-通过[驱动复用指南](drivers/labplus/README.md)区分公共协议和主控适配。使用[公共能力目录](knowledge/capabilities/catalog.json)与[外接模块定义](knowledge/modules/)维护产品支持范围。
+通过[驱动复用指南](modules/labplus/README.md)区分公共协议和主控适配。使用[公共能力目录](knowledge/capabilities/catalog.json)与[外接模块定义](knowledge/modules/)维护产品支持范围。
 
 ## 快速开始
 
-在 Windows 上开发乐动 Max S31 固件，请从 [Labplus Windows 编译指南](tools/windows/README_ZH.md)开始。仓库内的 PowerShell 脚本负责检查环境和加载 ESP-IDF，无需安装 Skill。
+在 Windows 上开发乐动掌控Max 固件，请从 [Labplus Windows 编译指南](tools/windows/README_ZH.md)开始。仓库内的 PowerShell 脚本负责检查环境和加载 ESP-IDF，无需安装 Skill。
 
 环境要求：ESP32-P4/S3 使用 ESP-IDF v5.5.6，ESP32-S31 使用 release/v6.1（已 source `export.sh`，`idf.py` 可用），以及一块 [受支持的开发板](https://docs.espressif.com/projects/esp-vision/zh_CN/latest/esp32p4/target-support/index.html)。
 

@@ -10,7 +10,7 @@
         "SC101IOT"
     ],
     "mcu": "esp32s31",
-    "product": "LABPLUS LEDONG MAX S31",
+    "product": "Ledong Max",
     "thumbnail": "",
     "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/labplus-ledong-max-s31/index.html",
     "vendor": "Espressif"

@@ -105,7 +105,11 @@
         "bluetooth",
         "cryptolib"
       ],
-      "source": "micropython"
+      "source": "micropython",
+      "links": {
+        "MicroPython 支持范围": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/micropython.html",
+        "ESP-MQTT": "https://docs.espressif.com/projects/esp-mqtt/zh_CN/latest/index.html"
+      }
     },
     {
       "id": "runtime",
@@ -129,7 +133,10 @@
         "asyncio.stream",
         "uasyncio"
       ],
-      "source": "micropython"
+      "source": "micropython",
+      "links": {
+        "MicroPython 支持范围": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/micropython.html"
+      }
     },
     {
       "id": "vision",
@@ -143,7 +150,12 @@
         "h264",
         "rtsp"
       ],
-      "source": "esp-vision"
+      "source": "esp-vision",
+      "links": {
+        "图像处理 image": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/image.html",
+        "摄像头 sensor": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/sensor.html",
+        "USB 视频 UVC": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/uvc.html"
+      }
     },
     {
       "id": "display",
@@ -154,17 +166,30 @@
         "lcd_touch",
         "lvgl_port"
       ],
-      "source": "esp-vision"
+      "source": "esp-vision",
+      "links": {
+        "显示 display": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/display.html",
+        "预览和抓帧": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/communication/preview-debug.html"
+      }
     },
     {
       "id": "ai",
       "title": "AI 推理",
-      "description": "加载模型并运行推理",
+      "description": "按输出选择分类、位置框、姿态或数值预测，另备对应模型文件。",
       "items": [
         "espdl",
         "tflite"
       ],
-      "source": "esp-vision"
+      "source": "esp-vision",
+      "links": {
+        "推理入门": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/concepts/ai-inference.html",
+        "ESP-VISION 示例模型": "https://github.com/espressif/esp-vision/tree/c3c00044786555017b0c0d57af4e90ddc0912b16/models",
+        "ImageNet 分类权重说明": "https://github.com/espressif/esp-dl/blob/master/models/imagenet_cls/README.md",
+        "ESP-DL 量化": "https://docs.espressif.com/projects/esp-dl/en/latest/tutorials/how_to_quantize_model.html",
+        "LiteRT Micro": "https://ai.google.dev/edge/litert/microcontrollers/overview",
+        "ESP-DL 接口": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/espdl.html",
+        "TFLite 接口": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/tflite.html"
+      }
     },
     {
       "id": "storage",
@@ -173,15 +198,17 @@
       "items": [
         "storage"
       ],
-      "source": "esp-vision"
+      "source": "esp-vision",
+      "links": {
+        "存储管理": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/storage/index.html"
+      }
     },
     {
       "id": "education",
       "title": "主控编程",
       "description": "板级编程与 GPIO 接口",
       "items": [
-        "mpython",
-        "labplus_io"
+        "mpython"
       ],
       "source": "labplus"
     },
@@ -190,13 +217,11 @@
       "title": "板载器件",
       "description": "运动、光照、气压、磁场与板载控制器",
       "items": [
-        "ledong_sensors",
-        "imu",
-        "barometer",
-        "light",
-        "magnetometer",
-        "rfid",
-        "shield"
+        "qmi8658",
+        "spl06",
+        "ltr308",
+        "mmc5603",
+        "stm8"
       ],
       "source": "labplus"
     },
@@ -208,7 +233,11 @@
         "audio",
         "xiaozhiAI"
       ],
-      "source": "labplus"
+      "source": "labplus",
+      "links": {
+        "GMF 音频处理": "https://docs.espressif.com/projects/esp-gmf/zh_CN/latest/gmf-framework/gmf-elements/gmf-audio.html",
+        "乐鑫语音框架": "https://github.com/espressif/esp-sr"
+      }
     },
     {
       "id": "sensors",
@@ -228,6 +257,7 @@
         "ir_obstacle",
         "ir_remote",
         "max30102",
+        "rfid",
         "mfrc",
         "paj7620",
         "pm25",
@@ -274,7 +304,8 @@
         "umqtt.robust"
       ],
       "links": {
-        "umqtt.simple 源码与说明": "https://github.com/micropython/micropython-lib/tree/master/micropython/umqtt.simple"
+        "umqtt.simple 源码与说明": "https://github.com/micropython/micropython-lib/tree/master/micropython/umqtt.simple",
+        "ESP-MQTT": "https://docs.espressif.com/projects/esp-mqtt/zh_CN/latest/index.html"
       }
     },
     {
@@ -327,7 +358,6 @@
         "_audiofile",
         "_boot",
         "_image_codec",
-        "_ledong_adc",
         "_onewire",
         "board_inisetup",
         "esp_vision_launcher",
@@ -342,13 +372,23 @@
   "examples": [
     {
       "id": "start",
-      "title": "入门实验",
-      "description": "从按键、光照和 LED 开始",
+      "title": "从这里开始",
+      "description": "选择实验，理解引脚、程序结构和 AI 提问方法",
       "items": [
         "button",
         "light",
-        "led"
-      ]
+        "led",
+        "gpio_map",
+        "python_basics"
+      ],
+      "guide": "practice-start",
+      "links": {
+        "ESP-VISION 中文编程指南": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/index.html",
+        "芯片与开发板支持": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/target-support/index.html",
+        "用 AI 开发视觉应用": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/how-to/esp-vision-plugin.html",
+        "模块 API": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/index.html",
+        "ESP-VISION 源码": "https://github.com/espressif/esp-vision"
+      }
     },
     {
       "id": "board",
@@ -359,7 +399,94 @@
         "gyro",
         "pressure",
         "battery",
-        "card"
+        "card",
+        "magnetic_heading"
+      ]
+    },
+    {
+      "id": "serial",
+      "items": [
+        "atgm336h_uart",
+        "weather_uart",
+        "xgo_uart",
+        "camera_uart_receive",
+        "bus_scan",
+        "second_i2c",
+        "soft_i2c"
+      ],
+      "title": "总线、串口与模块通信",
+      "description": "从地址扫描、I²C1、软件 I²C 到串口报文",
+      "guide": "bus-practice"
+    },
+    {
+      "id": "environment",
+      "title": "环境感知与测距",
+      "description": "从传感器原始值到阈值与物理量",
+      "items": [
+        "bluebit_ultrasonic",
+        "hcsr04_pulse",
+        "sht20_environment",
+        "dht11_environment",
+        "io:analog_light",
+        "io:soil_temperature",
+        "io:ir_detector",
+        "io:sound_sensor",
+        "io:smoke_sensor",
+        "io:magnetic_sensor",
+        "water_level_threshold",
+        "gas_threshold",
+        "soil_humidity_threshold",
+        "ir_obstacle_threshold",
+        "wire_temperature",
+        "dust_sample",
+        "ambient_light_demo",
+        "forece_demo",
+        "delvebit_demo",
+        "solar_demo"
+      ],
+      "guide": "external-practice"
+    },
+    {
+      "id": "input",
+      "title": "外接输入与读卡",
+      "description": "读取卡片、开关、电位器和摇杆",
+      "items": [
+        "external_card",
+        "io:button",
+        "io:limit_switch",
+        "io:reed_switch",
+        "io:vibration",
+        "io:pir",
+        "io:rotary_potentiometer",
+        "io:slide_potentiometer",
+        "io:joystick",
+        "nec_keys",
+        "max30102_demo",
+        "apds9960_demo",
+        "paj7620_demo"
+      ]
+    },
+    {
+      "id": "control",
+      "title": "灯光与输出控制",
+      "description": "使用前确认有效电平与供电",
+      "items": [
+        "ws2812_pixel",
+        "io:led",
+        "io:laser",
+        "io:relay",
+        "servo_center"
+      ]
+    },
+    {
+      "id": "robot",
+      "title": "机器人与电机",
+      "description": "循迹、电机和驱动器",
+      "items": [
+        "motor",
+        "io:driver",
+        "io:line_tracker",
+        "mddrv8837_demo"
       ]
     },
     {
@@ -374,71 +501,161 @@
         "camera",
         "lvgl_controls",
         "lvgl_preview",
-        "lvgl_camera"
-      ]
+        "lvgl_camera",
+        "lcd_scroll",
+        "lv_chinese",
+        "usb_chart",
+        "lv_slider"
+      ],
+      "apiTopic": "display"
+    },
+    {
+      "id": "vision",
+      "items": [
+        "vision_pixels",
+        "vision_stats",
+        "vision_threshold",
+        "vision_noise",
+        "vision_morph",
+        "vision_delta",
+        "vision_colors",
+        "vision_qr_roundtrip",
+        "vision_encode",
+        "vision_sequence"
+      ],
+      "title": "图像处理基础",
+      "description": "不用摄像头，从像素操作、滤波到识别二维码",
+      "guide": "image-practice",
+      "apiTopic": "vision"
+    },
+    {
+      "id": "camera",
+      "items": [
+        "live_qr",
+        "live_barcode",
+        "live_tag",
+        "live_color",
+        "live_shapes",
+        "live_rect"
+      ],
+      "title": "摄像头与机器视觉",
+      "description": "采集、颜色追踪、条码与几何特征",
+      "guide": "camera-practice",
+      "apiTopic": "vision"
+    },
+    {
+      "id": "inference",
+      "title": "机器学习与模型推理",
+      "description": "从无摄像头入门到分类、目标检测和姿态估计",
+      "items": [
+        "tf_sine",
+        "hand_photo",
+        "tf_person",
+        "pedestrian",
+        "espdet_face",
+        "face_identity",
+        "face_identity_lcd",
+        "yolo_lcd",
+        "pose",
+        "single_object",
+        "espdl_raw",
+        "pico_photo",
+        "track_photos",
+        "tf_curve"
+      ],
+      "guide": "model-selection",
+      "apiTopic": "ai",
+      "reference": "official-models"
     },
     {
       "id": "audio",
-      "title": "语音识别与合成",
-      "description": "按示例要求准备语音资源",
+      "title": "音频与语音",
+      "description": "从声音电平、录音回放到文件播放和语音交互",
       "items": [
+        "audio_level",
+        "audio_tone",
+        "audio_pcm",
+        "audio_wav",
+        "audio_file",
+        "audio_buttons",
+        "audio_stream",
+        "tts",
         "sr",
-        "tts"
-      ]
+        "sr_simple"
+      ],
+      "guide": "audio-practice",
+      "apiTopic": "audio"
     },
     {
-      "id": "environment",
-      "title": "环境感知与测距",
-      "description": "测量温湿度、距离和环境变化",
+      "id": "network",
       "items": [
-        "bluebit_ultrasonic",
-        "hcsr04_pulse",
-        "sht20_environment",
-        "dht11_environment",
-        "io:analog_light",
-        "io:soil_temperature",
-        "io:ir_detector",
-        "io:sound_sensor",
-        "io:water_level",
-        "io:smoke_sensor",
-        "io:magnetic_sensor"
-      ]
+        "wifi_station",
+        "wifi_signal",
+        "mqtt_loopback",
+        "mqtt_light",
+        "mqtt_receive",
+        "mqtt_home",
+        "http_status",
+        "udp_echo"
+      ],
+      "title": "Wi-Fi、MQTT 与局域网",
+      "description": "连接、消息收发、HTTP 服务和 UDP",
+      "guide": "network-practice",
+      "apiTopic": "network"
     },
     {
-      "id": "input",
-      "title": "开关与模拟输入",
-      "description": "读取外接开关、电位器和摇杆",
+      "id": "wireless",
       "items": [
-        "io:button",
-        "io:limit_switch",
-        "io:reed_switch",
-        "io:vibration",
-        "io:pir",
-        "io:rotary_potentiometer",
-        "io:slide_potentiometer",
-        "io:joystick"
-      ]
+        "ble_advertise",
+        "ble_observe",
+        "espnow_receive",
+        "espnow_send"
+      ],
+      "title": "蓝牙 BLE 与 ESP-NOW",
+      "description": "两台设备之间的无线通信",
+      "guide": "radio-practice",
+      "links": {
+        "BLE 原理": "https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32s31/api-guides/ble/overview.html",
+        "ESP-NOW": "https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32s31/api-reference/network/esp_now.html",
+        "MicroPython BLE": "https://docs.micropython.org/en/v1.28.0/library/bluetooth.html",
+        "MicroPython ESP-NOW": "https://docs.micropython.org/en/v1.28.0/library/espnow.html"
+      }
     },
     {
-      "id": "control",
-      "title": "灯光与输出控制",
-      "description": "使用前确认有效电平与供电",
+      "id": "data",
       "items": [
-        "ws2812_pixel",
-        "io:led",
-        "io:laser",
-        "io:relay"
-      ]
+        "flash_space",
+        "json_log",
+        "packet_codec",
+        "regex_frame",
+        "numpy_samples",
+        "random_walk",
+        "pylink"
+      ],
+      "title": "文件存储和数据处理",
+      "description": "文件系统、JSON、二进制、正则与数组计算",
+      "guide": "data-practice",
+      "apiTopic": "storage"
     },
     {
-      "id": "robot",
-      "title": "机器人与电机",
-      "description": "循迹、电机和驱动器",
+      "id": "runtime",
       "items": [
-        "motor",
-        "io:driver",
-        "io:line_tracker"
-      ]
+        "async_tasks",
+        "heap_watch",
+        "thread_result",
+        "local_rule"
+      ],
+      "title": "程序运行与任务调度",
+      "description": "协程、线程、内存和自动化",
+      "guide": "runtime-practice",
+      "apiTopic": "runtime"
     }
-  ]
+  ],
+  "official": {
+    "ESP-VISION 中文编程指南": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/index.html",
+    "芯片与开发板支持": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/target-support/index.html",
+    "用 AI 开发视觉应用": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/how-to/esp-vision-plugin.html",
+    "模块 API": "https://docs.espressif.com/projects/esp-vision/zh_CN/latest/{target}/api-reference/index.html",
+    "ESP-VISION 源码": "https://github.com/espressif/esp-vision"
+  }
 }

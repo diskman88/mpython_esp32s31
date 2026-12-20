@@ -1,23 +1,74 @@
-Ledong Max S31 教育扩展
+乐动掌控Max 教育扩展
 =======================
 
 :link_to_translation:`en:[English]`
 
 Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三方库和教学专用库分类。通用编程使用 ``machine`` 或 ``mpython``。附带构建数据时，可在“完整固件 API 清单”核对静态成员和缺失依赖。上游文档中的接口可能随构建配置变化。
 
-这些模块随 ``LABPLUS_LEDONG_MAX_S31`` 固件冻结。仅需导入所用模块，无需复制旧文件系统。保留 ESP-VISION 的启动和存储初始化。下例读取板载光照和气压，在 LCD 上显示读数和二维码 5 秒。
+在 Labplus 知识库中选择板型、固件版本和配置。手册、Wiki 和 AI 使用相同的实验编号。乐动掌控Max 可通过 ``bluetooth.BLE`` 使用低功耗蓝牙，通过 ``espnow.ESPNow`` 在同信道设备间传输数据。旧固件请先核对 ``network.ble`` 和 ``network.espnow``。运行前需另行确认外接设备、接线和文件。
 
-硬件上电或复位时，固件在执行用户脚本前初始化 480 × 854 屏幕并显示内置 Ledong MAX 开机图。默认尺寸的 ``display.Display()`` 复用该显示缓冲区。首次绘图或清屏会替换开机图，出厂 ``main.py`` 会自动切换至摄像头预览。无需显示时可执行 ``display.Display().deinit()`` 释放资源。MicroPython 软复位不重播开机图。显示失败不会阻止脚本或 REPL 启动。
+板级 ``manifest.py`` 从 ``modules/labplus/`` 按文件选择公共模块及其依赖。各板可以选择不同的组合，用户仍然直接导入模块名。板载传感器的校准和单位换算统一在 ``mpython`` 中。
+
+这些模块随 ``LABPLUS_LEDONG_MAX_S31`` 固件冻结。仅需导入所用模块，无需复制旧文件系统。保留 ESP-VISION 的启动和存储初始化。光照和气压实验使用板载传感器，显示二维码时还需要 LCD。
+
+硬件上电或复位时，固件在执行用户脚本前初始化 480 × 854 屏幕并显示内置乐动掌控Max 开机图。默认尺寸的 ``display.Display()`` 复用该显示缓冲区。首次绘图或清屏会替换开机图，出厂 ``main.py`` 会自动切换至摄像头预览。无需显示时可执行 ``display.Display().deinit()`` 释放资源。MicroPython 软复位不重播开机图。显示失败不会阻止脚本或 REPL 启动。
 
 同时使用 LVGL 和 ``audio.play()`` 时，GMF 播放任务需要在内部 RAM 中分配连续的 24 KiB 栈。板级默认配置让普通分配优先使用 PSRAM，并为必须使用内部 RAM 的任务和驱动预留 64 KiB。若创建任务失败，请检查内部 RAM 的最大连续空闲块。仅看 ``gc.mem_free()`` 无法判断栈空间是否足够。
 
-公共协议和算法位于 ``drivers/labplus/``。各板在 ``manifest.py`` 中选用驱动，并在板级适配器中处理GPIO 范围检查和总线。可以用 ``from sht20 import SHT20`` 单独导入温湿度模块。原有的 ``from bluebit import SHT20`` 仍指向同一个类。I²C 超声波使用 ``ultrasonic.Ultrasonic``，双 GPIO 测距使用 ``hcsr04.HCSR04``。连接前确认模块型号、信号电平和供电。
+各板在 ``manifest.py`` 中从 ``modules/labplus/`` 选用公共驱动。连接外接 I²C 模块时，先从主控获取共享总线实例，再分别传给各驱动。接线前确认模块型号、信号电平和供电。
 
-扩展引脚统一使用 ``machine.Pin`` 的原生 GPIO 编号 42–47。例如 ``mpython.MPythonPin(42)`` 使用 GPIO42。旧程序需按实际接线修改，原扩展口编号 0、1、2、3、4、6 依次改为 42、43、44、45、46、47。原生 GPIO 调用保持原值。
+.. code-block:: python
 
-双路输入用 ``labplus_io.DualAnalogInput(42, 43)``，返回顺序与参数一致，请核对左右或 X/Y 线序。单路模拟输入用 ``AnalogInput``，开关用 ``DigitalInput``。ADC 原始值为 0–4095，换算物理量需要标定。
+   import mpython
+   from sht20 import SHT20
+   from ultrasonic import Ultrasonic
 
-使用 ``with`` 或调用 ``deinit()`` 释放资源。数字输出 ``DigitalOutput`` 必须声明有效电平，``PWMOutput`` 仅用于高电平有效的负载，要求指定频率和 0–1023 的占空比值。输出示例只定义保持关闭的函数。
+   bus = mpython.i2c()
+   climate = SHT20(bus)
+   distance = Ultrasonic(bus)
+
+从 ``bluebit`` 导入的仍是同一个类，也需要传入总线。原有的 ``SHT20()`` 改为 ``SHT20(bus)``。DelveBit 的地址参数仍在前面，例如 ``DelveBit(0x6f, bus)``。双 GPIO 测距使用 ``hcsr04.HCSR04``。
+
+乐动掌控Max 的 I²C0 三个插座共用 GPIO24（SCL）和 GPIO25（SDA）。两个 SHT20 的地址都是 0x40，第二个可改接 I²C1。下面选用空闲的 GPIO42（SCL）和 GPIO43（SDA）。GPIO 扩展口与 I²C0 插座线序不同，断电后按信号逐线连接，并核对电源、地、电平和上拉。
+
+.. code-block:: python
+
+   import machine
+   import mpython
+   from sht20 import SHT20
+
+   bus0 = mpython.i2c()
+   bus1 = machine.I2C(1, scl=machine.Pin(42), sda=machine.Pin(43), freq=100000)
+   first = SHT20(bus0)
+   second = SHT20(bus1)
+   print(first.temperature(), second.temperature())
+
+也可改用 GPIO44/45 或 GPIO46/47，按 SCL、SDA 顺序替换。I²C1 同时只能选一组，其他地址的模块可复用同一总线实例。换板后请查询该板的控制器和可用引脚。
+
+如果前两个传感器按上例接线，还可在空闲的 GPIO44/45 上用软件 I²C 连接第三个同地址传感器。软件总线不占硬件控制器，需要独立的开漏引脚和合适的上拉。实际速率受软件时序影响。
+
+.. code-block:: python
+
+   soft = machine.SoftI2C(scl=machine.Pin(44), sda=machine.Pin(45), freq=100000)
+   third = SHT20(soft)
+   print(third.temperature())
+
+把丝印和原生编号分开处理。乐动掌控Max 上 ``P0`` 查表得到 GPIO42，``42``、``IO42`` 和 ``GPIO42`` 都直接传整数 42。裸数字 0 始终表示 GPIO0。更换板型后请重新查表。未登记的丝印、按键和板载总线不能分配给外设。
+
+简单数字输入输出、ADC、PWM 直接使用 ``machine.Pin``、``machine.ADC``、``machine.PWM``。先核实有效电平，以关闭状态初始化输出。用完 PWM 后调用 ``deinit()``。需要阈值判断、单位换算或通信协议时再使用公共驱动。水位和气体驱动使用 0–4095 的阈值，实际触发点需要标定。
+
+下面以接在 P0 的水位模块为例。
+
+.. code-block:: python
+
+   from mpython import PIN_MAP
+   from water_level import WaterLevelSensor
+
+   sensor = WaterLevelSensor(PIN_MAP["P0"])
+   try:
+       print(sensor.get_raw_val(), sensor.detect())
+   finally:
+       sensor.deinit()
 
 .. code-block:: python
 
@@ -75,16 +126,20 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
 
 **普通绘图**　``img.draw_qrcode(4, 36, text, scale=4)`` 在当前图像上绘制二维码，使用 ``lcd.write(img, fit=False)`` 按原尺寸显示。绘制进度条可以用两次 ``img.draw_rectangle()`` 分别画边框和填充部分。
 
-**像素与叠图**　乐动 Max S31 固件未启用 ``framebuf``。请直接用 ``img.set_pixel()``、``img.draw_line()``、``img.draw_rectangle()`` 和 ``img.scroll()``。叠图用 ``img.draw_image()``，灰度索引可搭配 256 项 RGB565 颜色表和 256 项灰度透明度表。二值图的每行对齐到 32 位。使用依赖自定义行跨度、单色屏位序或 2 位、4 位灰度的外接屏驱动时，需要按驱动要求转换数据。
+**像素与叠图**　乐动掌控Max 固件未启用 ``framebuf``。请直接用 ``img.set_pixel()``、``img.draw_line()``、``img.draw_rectangle()`` 和 ``img.scroll()``。叠图用 ``img.draw_image()``，灰度索引可搭配 256 项 RGB565 颜色表和 256 项灰度透明度表。二值图的每行对齐到 32 位。使用依赖自定义行跨度、单色屏位序或 2 位、4 位灰度的外接屏驱动时，需要按驱动要求转换数据。
 
 **LVGL 显示**　``lvgl_port`` 管理屏幕和触摸，``lvgl`` 管理控件和刷新。普通显示和 LVGL 不能同时控制同一块 LCD。切换前先释放当前显示对象，普通显示调用 ``lcd.deinit()``，LVGL 调用 ``lvgl_port.deinit()``。
 
 **缓冲区**　无参数的 ``sensor.snapshot()`` 会复用采集内存。要保留旧帧，先复制或提供单独的可写缓冲区。RGB565 的 320 × 240 预览占 150 KiB，480 × 854 全屏图像占 819840 字节。``example/06-Peripherals/05-LVGL/lvgl_camera.py`` 为 QVGA 取景窗分配一次 ``bytearray``，用 ``lv.canvas.set_buffer()`` 绑定，采集后通知控件重绘。保持缓冲区引用，直至 LVGL 释放；切换分辨率时重新核对缓冲大小与行跨度。结束采集后调用 ``sensor.shutdown()``。
 
+**复用 GC0328 驱动。** 在目标板的 ``board.cmake`` 中设置 ``set(ESP_VISION_ENABLE_GC0328 ON)``，即可编译 ``platform/sensors/gc0328/gc0328.c``。驱动向 ``esp_cam_sensor`` 注册 DVP 探测器，SCCB 地址为 ``0x21``，PID 为 ``0x9d``，提供 320 × 240 YUYV 格式。DVP 引脚、SCCB 总线、时钟及复位接线由板级配置负责。采集后端需包含 ``sensors/gc0328/gc0328.h``，接受 ``ESP_VISION_GC0328_PID`` 和 ``esp_vision_gc0328_format`` 中的尺寸。乐动掌控Max 使用外部晶振，其他板复用寄存器表前需核对时序。
+
 显示框架与源码索引
 -----------------------------------------
 
 板上只有一块 480 × 854 的 ST7102 屏幕。普通显示通过 ``display.Display.write()`` 提交图像，LVGL 通过 ``lvgl_port`` 获取同一块面板并按需重绘控件。两条路径共用屏幕、背光和 ST7123 触摸硬件。``img.flush()`` 将图像发送给电脑预览，不会刷新板载屏。
+
+启用 PNG 和基线 JPEG 加载时，在板级配置中启用 ``ESP_VISION_HAS_IMAGE_CODEC``，并在板级 manifest 中冻结 ``modules/_image_codec.py``。用户统一调用 ``image.load()``。解码时根据 ``ESP_VISION_LCD_WIDTH`` 和 ``ESP_VISION_LCD_HEIGHT`` 限制图片最长边和总像素数，支持横竖两个方向。
 
 下表的 ``<board>`` 代表 ``boards/LABPLUS_LEDONG_MAX_S31``。
 
@@ -97,10 +152,10 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
      - 项目文件
    * - 摄像头
      - ``sensor.snapshot()``
-     - ``modules/py_sensor.c``、``platform/camera_framebuffer.c``、``<board>/camera.c``
+     - ``modules/py_sensor.c``、``platform/camera_framebuffer.c``、``platform/sensors/gc0328/``、``<board>/camera.c``
    * - 图片解码
      - ``image.load()`` 返回 RGB565 图像
-     - ``<board>/_image_codec.py``、``modules/py_image.c``
+     - ``modules/_image_codec.py``、``modules/py_image.c``
    * - 图像处理
      - ``image.Image``、绘图、中文和二维码
      - ``modules/py_image.c``、``platform/esp_vision_shapes.c``、``components/imlib/``
@@ -132,6 +187,8 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
 仅在课程或教学平台明确要求 EduCore 时使用 ``educore``。常规示例使用 MicroPython 和 ``mpython``。在该教学环境中，``educore.pin`` 使用 GPIO42–47。GPIO61 为按键 A，GPIO24/25 对应 I²C0 的 SCL/SDA。模拟输入沿用板载 0–2 V 校准。使用 ``button().status()``、``accelerometer().X()`` （g）和 ``compass().direction()`` 读取板载器件。外接声音传感器和 PWM 扬声器需指定引脚。结束时对引脚、舵机和扬声器调用 ``deinit()``。
 
 使用 ``display.Display()``、``audio`` 和 ``mpython.rfid``。未提供 ``button_b``、``music``、``lcd`` 或 ``rfid.rfid_522`` 别名。串口由调用者配置波特率、超时并释放。外设驱动需按具体模块、供电和固件版本验证。
+
+外接 MFRC522 可用上文配置的硬件 I²C1，调用 ``reader = rfid.Reader(bus1, address=0x2f)``，再调用 ``reader.uid()``。板载和外接实例可分别读取。对同一硬件总线和地址的多次打开会共用扫描任务。逐个调用 ``deinit()`` 释放引用。最后一个实例关闭前不能重配该总线。
 
 每次重新打开 mPython 驱动时，IMU 首次读取前等待 50 ms，气压计初始化时等待 260 ms。后续读取复用当前实例。RC522 初始化或 FIFO 自检失败会抛出 ``OSError``，只有读卡器正常且未检测到卡片时才返回 ``None``。初始化失败时请核对读卡器型号、地址和复位状态。
 
@@ -181,7 +238,7 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
      - ``PM25`` 需要校准模拟分压、基线并指定 LED 引脚。``SolarPanel`` 使用 I²C 0x12 读取光照和控制舵机。0x50 的 ``Forece`` 返回牛顿和克。``educore.force`` 使用 0x6f 的 DelveBit。
    * - ``M/mddrv8837``, ``M/ir_remote``, ``M/mfrc``
      - ?
-     - 电机命令前先调用 ``MDDRV8837(i2c).begin()``。``IRReceiver(gpio).scan()`` 轮询标准 NEC。``Rfid().get_serial_num()`` 通过板载读卡器返回小端 UID 的十进制字符串或 ``None``。钱包操作使用原生 ``rfid``。
+     - 电机命令前先调用 ``MDDRV8837(i2c).begin()``。``IRReceiver(gpio).scan()`` 轮询标准 NEC。``Rfid().get_serial_num()`` 使用板载读卡器，``Rfid(bus).get_serial_num()`` 使用外接读卡器，均返回小端 UID 的十进制字符串或 ``None``。钱包操作使用原生 ``rfid``。
    * - ``M/xgo``, ``M/helloFly``
      - ?
      - ``XGO(uart)`` 仅读取电量和固件。``helloFly.pyLink_pack`` 和 ``unpack`` 仅处理 PyLink 帧。
@@ -199,7 +256,7 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
      - 此分支无对应文件。独立实现的 ``SmartHomeMQTT`` 在 ``sh/v1/<key>`` 发布注册、状态和事件。仅执行已注册的本地动作，未接入远程控制或 Aqara 网关。
    * - ``M/mpython_ble/``, ``B/educore/mpython_ble/``, ``B/educore/_ble``, ``M/espnow``, ``M/radio``
      - MIT\*
-     - 板级配置关闭 BLE 和 ESP-NOW。相关封装需要原生协议栈、摄像与音频并用时的剩余堆空间和兼容对端。仅有 Wi-Fi 无法提供这些接口。
+     - 启用这两项功能的固件直接使用 MicroPython 的 BLE 和 ESP-NOW 接口。固件未包含旧版封装。 使用 ESP-NOW 默认速率。ESP-IDF 6 按对端配置速率，本固件不支持全局设置 ``config(rate=...)``。
    * - ``C/lib/k210_ai/``, ``C/lib/k230_ai/``, ``B/educore/k230_ai/``, ``C/smartcamera_new``, ``C/smartcamera_k230``, ``B/educore/_smartcamera``, ``B/educore/_camera1956``, ``V/``
      - ?
      - ``camera_uart.CameraUART(uart, model)`` 支持 K210、K230、V831 的定长二进制帧（类型 1）。``send(cmd, subtype, data)`` 接受最多 8 字节。``receive()`` 返回元组，数据不完整时返回 ``None``，校验失败抛出 ``ValueError``。不提供字符串协议、模型管理或 S31 本地推理。

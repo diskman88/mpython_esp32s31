@@ -6,7 +6,8 @@
         "adc"
       ],
       "interface": "analog",
-      "api": "labplus_io.AnalogInput.read"
+      "api": "machine.ADC.read_u16",
+      "template": "AnalogInput"
     }
   ]
 }

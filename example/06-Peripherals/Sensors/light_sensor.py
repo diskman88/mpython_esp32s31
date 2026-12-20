@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: LTR-308ALS illuminance and raw ADC value on board I2C0.
+# Ledong Max: LTR-308ALS illuminance and raw ADC value on board I2C0.
 from mpython import light
 import time
 

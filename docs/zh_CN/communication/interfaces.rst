@@ -69,7 +69,7 @@ USB 功能组合、配置、卷标和固定 MSC LUN 见 :doc:`usb`。
 
 没有 EV-MUX owner 时，Python REPL 输出直接发送到 Serial/JTAG 终端，不等待 OTG 输出队列；存在 EV-MUX 会话时，输出也会发送到该会话。
 
-后端由 ``boards/<BOARD>/boardconfig.h``、``boards/<BOARD>/port/mpconfigboard.h`` 和 SoC 能力共同决定。除上述 Ledong Max S31 裸串口配置外，关闭 MicroPython 接口宏会关闭对应接口，而非仅禁止 EV-MUX 使用它。下表描述当前源码默认配置，运行时以 ``capabilities.sinks`` 为准。
+后端由 ``boards/<BOARD>/boardconfig.h``、``boards/<BOARD>/port/mpconfigboard.h`` 和 SoC 能力共同决定。除上述乐动掌控Max 裸串口配置外，关闭 MicroPython 接口宏会关闭对应接口，而非仅禁止 EV-MUX 使用它。下表描述当前源码默认配置，运行时以 ``capabilities.sinks`` 为准。
 
 .. list-table:: 编译条件与当前板级示例
    :header-rows: 1

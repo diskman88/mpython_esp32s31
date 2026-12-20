@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: SPL06 temperature in °C and pressure in Pa.
+# Ledong Max: SPL06 temperature in °C and pressure in Pa.
 from mpython import barometer
 import time
 

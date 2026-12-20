@@ -51,7 +51,7 @@
     },
     {
       "name": "磁力计",
-      "part": "三轴磁场",
+      "part": "MMC5603",
       "bus": "I²C · 0x30 · mG",
       "capability": "sensor.magnetometer",
       "api": "mpython.magnetic.get_field_strength"
@@ -64,11 +64,18 @@
       "api": "mpython.rfid.uid"
     },
     {
-      "name": "电机与电池",
+      "name": "电机驱动",
       "part": "STM8",
       "bus": "I²C · 0x11 · M1 / M2",
       "capability": "motor.dc",
       "api": "mpython.motor.set_speed"
+    },
+    {
+      "name": "电池电压",
+      "part": "STM8",
+      "bus": "I²C · 0x11 · mV",
+      "capability": "power.battery_voltage",
+      "api": "mpython.battery.voltage"
     },
     {
       "name": "音频播放",
@@ -101,16 +108,6 @@
       "buildApi": [
         "network.WLAN.connect"
       ]
-    },
-    "ledong.shield": {
-      "api": "mpython.battery.voltage",
-      "note": "由板载控制器读取电池电压。"
-    }
-  },
-  "private": {
-    "ledong.shield": {
-      "name": "乐动扩展控制器",
-      "category": "板级专用"
     }
   },
   "unsupported": [
@@ -121,12 +118,6 @@
     "storage.sd"
   ],
   "overrides": {
-    "pin.analog": {
-      "buildApi": [
-        "mpython.MPythonPin.read_analog",
-        "_ledong_adc.read_mv"
-      ]
-    },
     "bus.i2c": {
       "note": "多个插座共用 I²C0，需核对地址。"
     },

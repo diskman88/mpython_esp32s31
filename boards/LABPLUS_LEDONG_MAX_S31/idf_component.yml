@@ -9,12 +9,6 @@ dependencies:
   espressif/esp_lvgl_port:
     version: "2.9.2"
     require: public
-  waveshare/qmi8658:
-    version: "2.0.2"
-    require: public
-  ningzixi/spl06:
-    version: "0.1.0"
-    require: public
   abobija/rc522:
     version: "4.0.1"
     require: public

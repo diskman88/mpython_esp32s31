@@ -11,13 +11,17 @@
     "name": "电容触控",
     "category": "板载硬件"
   },
+  "power.battery_voltage": {
+    "name": "电池电压",
+    "category": "板载硬件"
+  },
   "motor.dc": {
     "name": "直流电机驱动",
     "category": "板载硬件"
   },
   "rfid.mfrc522": {
-    "name": "板载 RFID",
-    "category": "板载硬件"
+    "name": "MFRC522 读卡",
+    "category": "RFID"
   },
   "sensor.accelerometer": {
     "name": "加速度计",
@@ -69,6 +73,10 @@
   },
   "bus.i2c": {
     "name": "I²C 扩展总线",
+    "category": "扩展接口"
+  },
+  "bus.soft_i2c": {
+    "name": "软件 I²C 总线",
     "category": "扩展接口"
   },
   "bus.uart": {
@@ -373,6 +381,10 @@
   },
   "data.numpy": {
     "name": "数组计算",
+    "category": "AI 与数值计算"
+  },
+  "ai.face_recognition": {
+    "name": "人脸身份识别",
     "category": "AI 与数值计算"
   }
 }

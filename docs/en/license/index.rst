@@ -50,18 +50,18 @@ The following table lists the direct dependencies most relevant to redistributio
      - MIT
    * - `micropython-lib <https://github.com/micropython/micropython-lib>`__ ntptime
      - ``lib/micropython/lib/micropython-lib/micropython/net/ntptime``
-     - NTP client frozen into the Ledong Max S31 firmware
+     - NTP client frozen into the Ledong Max firmware
      - MIT; upstream license text in ``lib/micropython/lib/micropython-lib/LICENSE``
    * - Labplus mPython sensor compatibility
-     - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
+     - ``boards/LABPLUS_LEDONG_MAX_S31/mpython.py``
      - Motion and magnetic interfaces adapted from the reference mPython board module; light interface adapted from the existing ESP-VISION driver
-     - MIT; upstream attribution and permission notice retained in the source
-   * - Ledong Max S31 extension interfaces
-     - ``boards/LABPLUS_LEDONG_MAX_S31/{mpython,servo,hcsr04}.py``
+     - Apache-2.0 AND MIT. The source retains upstream attribution and permission.
+   * - Ledong Max extension interfaces
+     - ``modules/labplus/{servo,hcsr04}.py``
      - Independent implementations referencing APIs in labplus-cn/labplus_mpython_esp32s3 at a88e7ad0. Upstream ``port/boards/labplus_Ledong_v2/modules/{mpython,servo}.py`` declare MIT and ``port/modules/hcsr04.py`` declares Apache-2.0.
      - Apache-2.0 for the local implementations
-   * - Ledong Max S31 classroom extensions
-     - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
+   * - Labplus shared drivers and Ledong Max classroom extensions
+     - ``modules/labplus/``
      - Education, peripherals, UART, networking and graphics. See :doc:`/target-support/labplus` for reference interfaces and notices.
      - Apache-2.0 for independent implementations
    * - micropython-lib extension dependencies
@@ -120,6 +120,10 @@ The following table lists the direct dependencies most relevant to redistributio
      - Component Registry
      - Model inference runtime
      - MIT
+   * - `ESP-DL human_face_detect / human_face_recognition <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/>`__
+     - Separately downloaded weights
+     - Face detection, landmarks and feature extraction
+     - MIT
    * - `TensorFlow Lite Micro / esp-tflite-micro <https://github.com/espressif/esp-tflite-micro>`__
      - Component Registry
      - TensorFlow Lite Micro inference runtime
@@ -134,43 +138,35 @@ The following table lists the direct dependencies most relevant to redistributio
      - Apache-2.0
    * - `esp_lcd_st7102 <https://components.espressif.com/components/kevincoooool/esp_lcd_st7102/versions/1.0.4/readme>`__ v1.0.4
      - Component Registry
-     - ST7102 LCD panel driver for Ledong Max S31
+     - ST7102 LCD panel driver for Ledong Max
      - Apache-2.0 in package metadata and LICENSE; source headers also contain usage restrictions
    * - `rc522 <https://components.espressif.com/components/abobija/rc522/versions/4.0.1/readme>`__ v4.0.1
      - Component Registry
-     - MFRC522 RFID reader driver for Ledong Max S31
+     - Shared MFRC522 hardware I²C reader driver
      - Apache-2.0
    * - `esp_codec_dev <https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.6.2/readme>`__ v1.6.2
      - Component Registry
-     - ES8390 audio codec driver for Ledong Max S31
+     - ES8390 audio codec driver for Ledong Max
      - Apache-2.0
    * - `esp_audio_codec <https://components.espressif.com/components/espressif/esp_audio_codec/versions/2.5.0/readme>`__ v2.5.0
      - Component Registry
-     - Opus codec for Ledong Max S31
+     - Opus codec for Ledong Max
      - Espressif Modified MIT, restricted to Espressif products; see the component LICENSE
    * - `esp_audio_simple_player <https://components.espressif.com/components/espressif/esp_audio_simple_player/versions/1.0.0~2/readme>`__ v1.0.0~2 and GMF audio, core, I/O and FFT components
      - Component Registry
-     - Audio playback pipeline and conversion for Ledong Max S31; includes esp_asrc, esp_audio_effects and esp_muxer
+     - Audio playback pipeline and conversion for Ledong Max; includes esp_asrc, esp_audio_effects and esp_muxer
      - Espressif Modified MIT, restricted to Espressif products; see the component LICENSE files
    * - `esp-sr <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0/readme>`__ v2.6.0
      - Component Registry
-     - Speech processing component for Ledong Max S31
+     - Speech processing component for Ledong Max
      - Espressif MIT, restricted to Espressif products; see the component LICENSE
    * - `esp_xiaozhi <https://components.espressif.com/components/espressif/esp_xiaozhi/versions/0.2.0/readme>`__ v0.2.0 and its MCP, WebSocket and MQTT dependencies
      - Component Registry
-     - Xiaozhi protocol and transport for Ledong Max S31
+     - Xiaozhi protocol and transport for Ledong Max
      - Apache-2.0; see the components' license files
    * - `cjson <https://components.espressif.com/components/espressif/cjson/versions/1.7.19~2/readme>`__ v1.7.19~2
      - Component Registry
      - JSON support used by ESP-SR and Xiaozhi
-     - MIT
-   * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
-     - Component Registry
-     - QMI8658 motion sensor driver for Ledong Max S31
-     - Apache-2.0 in package license file
-   * - `spl06 <https://components.espressif.com/components/ningzixi/spl06/versions/0.1.0/readme>`__ v0.1.0
-     - Component Registry
-     - SPL06 pressure and temperature sensor driver for Ledong Max S31
      - MIT
    * - `KSDIY S31 4.3 BSP <https://components.espressif.com/components/kevincoooool/ksdiy_s31_43_bsp/versions/0.1.0/readme>`__ v0.1.0
      - Board source
@@ -178,7 +174,7 @@ The following table lists the direct dependencies most relevant to redistributio
      - Apache-2.0 AND CC-BY-4.0
    * - `esp_lcd_touch_st7123 <https://components.espressif.com/components/espressif/esp_lcd_touch_st7123/versions/1.0.2/readme>`__ v1.0.2
      - Component Registry
-     - ST7123 touchscreen driver for Ledong Max S31
+     - ST7123 touchscreen driver for Ledong Max
      - Apache-2.0
    * - `ESP-IDF <https://github.com/espressif/esp-idf>`__
      - External SDK

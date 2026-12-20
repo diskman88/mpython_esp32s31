@@ -3,7 +3,7 @@ LVGL (experimental)
 
 :link_to_translation:`zh_CN:[中文]`
 
-The optional LVGL integration provides the generated ``lvgl`` Python module from LVGL 9.5.0 and the ``lvgl_port`` board integration, using ``esp_lvgl_port`` 2.9.2. It currently supports only LABPLUS Ledong Max S31. This board enables both modules by default. Pass ``-D ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=OFF`` to omit them. An explicit setting persists in the CMake build directory.
+The optional LVGL integration provides the generated ``lvgl`` Python module from LVGL 9.5.0 and the ``lvgl_port`` board integration, using ``esp_lvgl_port`` 2.9.2. It currently supports only Ledong Max. This board enables both modules by default. Pass ``-D ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=OFF`` to omit them. An explicit setting persists in the CMake build directory.
 
 Initialize the binding and its parser submodule, then build with ESP-IDF 6.1 using an external build directory:
 
@@ -20,7 +20,7 @@ Call ``lvgl_port.init()`` before creating widgets. The boot splash yields the pa
 
 The default LVGL font is the built-in 22-pixel ``heiti_22`` font. It includes the glyphs in the supplied font, not every Unicode character; ``example/06-Peripherals/05-LVGL/lvgl_chinese.py`` demonstrates Chinese text and touch input.
 
-The Ledong Max S31 partition layout reserves 8 MiB for the application and places the Flash filesystem at ``0x810000``. Earlier builds used a 7 MiB application partition and placed the filesystem at ``0x710000``. The larger application overlaps the old filesystem, and updating the partition table does not migrate data. Back up and migrate any needed files before installing the new layout. App-only flashing is not sufficient to install this layout. The board's Flash auto-format policy may initialize a filesystem when none is detected; see :doc:`../storage/index` and do not format storage to resolve a failed mount.
+The standard Ledong Max partition table reserves ``0x87D000`` bytes for the application. The Flash filesystem starts at ``0x88D000``. Before switching layouts, back up files and verify the partition table. App-only flashing leaves the layout unchanged and does not migrate files. For mount errors see :doc:`../storage/index`.
 
 .. code-block:: python
 

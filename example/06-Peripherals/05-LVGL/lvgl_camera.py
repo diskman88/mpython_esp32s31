@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31 with LVGL. Press Ctrl-C to release the camera and LCD.
+# Ledong Max with LVGL. Press Ctrl-C to release the camera and LCD.
 import time
 import lvgl as lv
 import lvgl_port

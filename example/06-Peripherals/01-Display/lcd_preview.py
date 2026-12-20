@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: draw on each camera frame, then present it on the LCD.
+# Ledong Max: draw on each camera frame, then present it on the LCD.
 import display
 import sensor
 import time

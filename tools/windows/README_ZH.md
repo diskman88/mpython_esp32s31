@@ -1,4 +1,4 @@
-# 乐动 Max S31 · Windows 固件开发
+# 乐动掌控Max · Windows 固件开发
 
 [English](README.md) · 适用板型 `LABPLUS_LEDONG_MAX_S31`。在固件仓库根目录打开 Windows x64 PowerShell 7。编译无需连接开发板，也无需安装 WSL、Skill 或 MCP。
 
@@ -85,10 +85,35 @@ node $Cli inspect --port $DebugPort --fields identity,storage,runtime --json
 
 核对板名、固件版本、运行状态及 Flash 挂载情况。空闲时预期 `runtime.state` 为 `ready`。存储异常时保留错误信息，避免直接格式化。
 
+## 只有 USB-OTG 时更新应用
+
+[固件开发指南](../labplus/README_ZH.md) · [模型与推理](../labplus/ML_ZH.md)
+
+已运行 ESP-VISION EV-MUX v4 且能切换下载模式的乐动掌控Max，可用同一条 OTG 数据线更新和调试。此工具只支持已核对的 S31 rev 0、IDF 6.1.1、16 MiB factory 布局。使用自己构建的可信产物，确认从 factory 启动。先停止用户脚本并释放串口。调试口切换为 ROM 口时 COM 编号可能改变，无需猜测新端口。
+
+在已激活 IDF 的 PowerShell 使用 Node.js 22+ 和 IDF 的 Python（含 pyserial）。首次准备本仓库的 Device Core 依赖。默认检查会连接指定的运行时，不会复位或写入。
+
+```powershell
+npm --prefix host/device-core install --ignore-scripts --no-audit --no-fund --package-lock=false
+if ($LASTEXITCODE) { throw '安装 Device Core 依赖失败' }
+$Otg = Read-Host '当前 USB-OTG 运行时 COM 口'
+node tools/windows/flash-otg.mjs $Otg $LabplusBuild
+```
+
+核对上述输出后，按需执行写入。此步会重启开发板。
+
+```powershell
+node tools/windows/flash-otg.mjs $Otg $LabplusBuild --write
+```
+
+脚本通过 pyserial 获取 USB 序列号和位置，交由 Device Core 跟踪 ROM 端口。写入前复核 MAC、芯片版本、安全状态和完整分区表，仅更新应用并校验。默认检查不验证板上分区。若无法识别、端口被占用或布局不符，先停止，核对板型和连线。切入 ROM 后如有失败，确认是否已写入，必要时手动复位。成功后重新枚举并用上文的 inspect 检查。不要自动改用全量烧录。
+
 ## 常见报错
 
 | 现象 | 处理 |
 | --- | --- |
+| `undefined reference to ledong_adc_module` | 旧版 ADC 迁移后，MicroPython 增量构建可能残留已移除模块的注册记录。为 `$LabplusBuild` 指定新的空目录，再执行 `idf.py --board $LabplusBoard -B $LabplusBuild app`。如确认原目录只有可重建的构建产物，也可对原目录执行一次 `idf.py --board $LabplusBoard -B $LabplusBuild fullclean` 再编译 |
+| `CreateProcess failed` / `command line too long` | 蓝牙开启后，最终编译命令可能超出 Windows 长度限制。确认使用新版 `board.cmake`、Ninja 和正确板型，重新配置后检查最终 ELF 的编译命令是否通过 `@` 文件传参。 |
 | `ninja failed with exit code 1` | 在提示的 `idf_py_stdout_output_*` 中查找第一个 `FAILED:` 和后面的错误。CMake Deprecation Warning 通常可以先跳过 |
 | `mpy-cross.exe` 报 C2220、C4047 或 C4815 | 检查日志的 `cl.exe` 路径。MSVC 14.52 可能将警告视为错误。无显式工具集时，项目会在默认 14.5x 的同一 VS 实例中优先选用已安装的 14.44。缺少时补装 v143 14.44，重开普通 PowerShell 7，加载脚本后重试 |
 | `UnicodeEncodeError: 'gbk'` | 激活脚本会在加载 IDF 前设置 `PYTHONUTF8=1` 和 `PYTHONIOENCODING=utf-8`，可覆盖 CMake 捕获的 Python 输出 |

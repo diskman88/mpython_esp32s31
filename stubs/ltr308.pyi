@@ -1,0 +1,9 @@
+from machine import I2C, SoftI2C
+
+
+class LTR308:
+    def __init__(self, i2c: I2C | SoftI2C, gain: int = 1, address: int = 0x53) -> None: ...
+    def read(self) -> tuple[float, int]:
+        """Return estimated illuminance in lux and the raw ADC count."""
+        ...
+    def deinit(self) -> None: ...

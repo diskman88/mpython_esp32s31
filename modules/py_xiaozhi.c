@@ -20,7 +20,7 @@
 #include "esp_xiaozhi_protocol.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
-#include "audio.h"
+#include "py_audio.h"
 
 enum { XZ_IDLE, XZ_CONNECTING, XZ_CONNECTED, XZ_LISTENING, XZ_SPEAKING, XZ_ERROR, XZ_WAITING };
 MP_REGISTER_ROOT_POINTER(mp_obj_t xiaozhi_state_callback);
@@ -54,11 +54,6 @@ static TaskHandle_t s_worker_task;
 static esp_event_handler_instance_t s_transport_events;
 static esp_xiaozhi_chat_info_t s_activation_info;
 static bool s_activation_pending;
-
-bool esp_vision_audio_sr_busy(void);
-bool esp_vision_audio_tts_busy(void);
-void esp_vision_audio_reap_completed(void);
-int esp_vision_audio_output_volume(void);
 
 int esp_vision_xiaozhi_http_status(esp_http_client_handle_t client)
 {

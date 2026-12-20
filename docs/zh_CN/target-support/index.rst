@@ -28,18 +28,18 @@ API 导航和芯片相关的符号条件会根据这些构建文件生成。因�
 
 标准 MicroPython 功能采用另一条配置路径：全局 ``overlay/micropython/ports/esp32/mpconfigport.h`` 与各开发板的 ``mpconfigboard.h``。上表会索引这些文件中显式启用的基础能力，其他条件还可能取决于芯片能力和固件配置。
 
-当前开发板头文件也都关闭了 Bluetooth 和 ESP-NOW；S31 开发板还关闭了 ``machine.ADC`` 和 ``machine.ADCBlock``。开发板仍需具备相应网络硬件和固件配置， ``network.WLAN`` 才能建立连接。
+乐动掌控Max 启用低功耗蓝牙、ESP-NOW 和固定量程的 ``machine.ADC``，未启用 ``machine.ADCBlock``。开发板仍需具备相应网络硬件和固件配置，``network.WLAN`` 才能建立连接。
 
 这些条件并非只由芯片决定，因此芯片选择器会过滤 ESP-VISION API 参考，但不代表标准 MicroPython 模块的完整清单。构建环境兼容性说明统一维护在项目 README 中。
 
 芯片文档描述当前开发板配置共同采用的默认能力。自定义开发板或修改编译选项后的固件可能与已发布芯片页面不同；发生差异时应以固件配置为准。
 
-Ledong Max S31 LCD
+乐动掌控Max LCD
 ------------------
 
 2.95 英寸 ST7102 屏幕的分辨率为 480 × 854，ESP32-S31 以 30 MHz 输出 16 位 RGB565，屏端使用 RGB666 输入模式。1071 行的垂直周期需要 ESP-IDF PARLIO VSYNC 补丁。RGB 数据 GPIO 映射需与实际接线一致。
 
-Ledong Max S31 共享 I²C
+乐动掌控Max 共享 I²C
 ------------------------
 
 ``machine.I2C(0, freq=100000)`` 复用 Board Manager 管理的硬件 I²C0（SCL GPIO24、SDA GPIO25），与板载驱动共享，不会直接重新初始化或删除控制器。首次构造为当前 VM 的 Python 设备选择频率；后续构造复用句柄，拒绝不同频率或引脚配置。软复位释放 Python 自己的设备和 Board Manager 引用，物理总线生命周期由 Board Manager 控制。禁止将 I²C0 用作从设备或把其引脚分配给其他硬件 I²C 控制器；本板的硬件 I²C 实现不支持 ``stop=False``。板级总线使用期间不要通过 ``SoftI2C`` 或其他方式独立配置这些引脚。
@@ -51,10 +51,12 @@ Ledong Max S31 共享 I²C
    i2c = I2C(0, freq=100000)
    print([hex(address) for address in i2c.scan()])
 
-Ledong Max S31 RFID
+MFRC522 读卡器
 -------------------
 
-``LABPLUS_LEDONG_MAX_S31`` 提供板级 ``rfid`` 模块，适用于 7 位 I²C 地址为 ``0x2f`` 的 MFRC522。它与其他板载设备共享 Board Manager 硬件 I²C 总线（SCL GPIO24、SDA GPIO25）。驱动使用软件复位，读卡器的硬件复位引脚须保持非复位状态。``rfid.uid()`` 返回当前卡片 UID 的 bytes，未检测到卡片时返回 ``None``。钱包接口只访问指定的卡片数据块。
+板载和外接 MFRC522 共用 ``rfid.Reader``。启用驱动后，外接模块使用 ``reader = rfid.Reader(bus, address=0x2f)``。传入已配置的硬件 ``machine.I2C``，按实际模块修改 7 位地址。驱动使用软件复位，硬件复位脚须保持非复位状态。当前不支持 SPI 或 ``SoftI2C``。用 ``reader.uid()`` 获取 UID 字节串，无卡时返回 ``None``。钱包方法与下文板载接口参数一致。用完调用 ``reader.deinit()``。
+
+乐动掌控Max 的板载读卡器使用 I²C0（SCL GPIO24、SDA GPIO25），地址为 ``0x2f``。可直接用 ``mpython.rfid.uid()`` 或以下板载接口。同地址的外接模块须用另一条总线，例如空闲的 I²C1。不同板型请查本板引脚表。
 
 .. code-block:: python
 
@@ -87,10 +89,12 @@ Ledong Max S31 RFID
 
 写入通过扇区认证，然后读取整个值块校验。移卡或通信中断导致写入结果无法验证时，应先重新读取余额，再决定是否重试。卡内只保存余额。本接口没有交易流水、防重放或损坏值块恢复能力。离线积分原型应使用独立测试卡和由应用管理的密钥。
 
-Ledong Max S31 音频
--------------------
+公共音频模块
+--------------------
 
-板级 ``audio`` 模块通过 ES8389 编解码驱动控制 ES8390。调用 ``audio.init('play')`` 或 ``audio.init('record')``，然后使用 ``audio.write(buffer)`` 播放或 ``audio.readinto(buffer)`` 录音。数据格式为 16 kHz、双声道交错、有符号 16 位小端 PCM；缓冲区长度必须是四字节帧的整数倍。播放音量使用 ``audio.volume(0..100)`` 设置。切换模式前调用 ``audio.deinit()``；软复位时也会释放音频资源。麦克风 PGA 配置为 36.5 dB。
+启用 ``audio`` 的固件使用同一套播放、录音和响度接口。应用无须指定 codec、I²C 或 I²S 引脚。Board Manager 根据各板 ``bmgr/board_devices.yaml`` 中的 ``audio_dac`` 和 ``audio_adc`` 配置创建设备，总线和引脚在 ``bmgr/board_peripherals.yaml`` 中定义。乐动掌控Max 用 ES8389 驱动适配 ES8390，麦克风增益设置为 36 dB。
+
+调用 ``audio.init('play')`` 或 ``audio.init('record')``，然后使用 ``audio.write(buffer)`` 播放或 ``audio.readinto(buffer)`` 录音。数据格式为 16 kHz、双声道交错、有符号 16 位小端 PCM；缓冲区长度必须是四字节帧的整数倍。播放音量使用 ``audio.volume(0..100)`` 设置。切换模式前调用 ``audio.deinit()``；软复位时也会释放音频资源。
 
 ``audio.record(file_name, record_time=5, bits_per_sample=16, channels=1, sampleRate=16000)`` 按文件扩展名录制 WAV 或 Ogg/Opus，并覆盖同名文件。录音支持 16 kHz、16 位、单声道或双声道采样。Opus 最后不足一包时会补静音；录音失败可能留下不完整文件。``audio.recorder_init()`` 和 ``audio.recorder_deinit()`` 可在多次录音之间保持设备打开。
 
@@ -98,7 +102,9 @@ Ledong Max S31 音频
 
 调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。Ogg/Opus 源可使用 ``.ogg`` 或 ``.opus`` 扩展名，也支持带查询参数或片段的 URL。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。本地播放示例位于 ``example/06-Peripherals/09-Audio/play.py``，同目录的 ``network_play.py`` 展示 Wi-Fi 连接和网络播放。
 
-Ledong Max S31 的 16 MiB Flash 中，应用从 ``0x10000`` 开始，大小为 ``0x87D000``。FAT 从 ``0x88D000`` 开始，大小为 ``0x773000``。语音和视觉模型共享文件系统，固件不预装模型。
+语音识别、合成和小智是可选功能。以下模型和分区说明适用于乐动掌控Max 的标准配置。
+
+乐动掌控Max 的 16 MiB Flash 中，应用从 ``0x10000`` 开始，大小为 ``0x87D000``。FAT 从 ``0x88D000`` 开始，大小为 ``0x773000``。语音和视觉模型共享文件系统，固件不预装模型。
 
 .. warning::
 
@@ -117,31 +123,31 @@ Ledong Max S31 的 16 MiB Flash 中，应用从 ``0x10000`` 开始，大小为 `
 
 离线唤醒和中文命令词识别通过 ``audio.sr.init(wakeup_word=None, timeout=6000)`` 启动，唤醒词为“Hi ESP”；可选的中文 ``wakeup_word`` 是唤醒后的应答语句，需要安装上述语音数据。使用 ``sr.add(id, text)`` 添加拼音命令词，并通过 ``sr.update()`` 生效；``sr.get_latest_id()`` 返回并清除最近的命令编号，``sr.set_callback(id, callback)`` 注册回调。``sr.trigger_wakeup()`` 可跳过唤醒词直接进入监听，``sr.deinit()`` 释放麦克风。识别期间占用音频设备；启用语音应答时保持麦克风和扬声器通道打开，应答结束后开始检测命令词。
 
-Ledong Max S31 六轴和气压计
+乐动掌控Max 六轴和气压计
 ---------------------------
 
-板级 ``imu`` 和 ``barometer`` 模块使用共享硬件 I²C 总线。``imu.init()`` 默认地址为 ``0x6b``，``barometer.init()`` 默认为 ``0x76``；如需使用芯片支持的另一个 7 位地址，可传入位置参数。``imu.read()`` 返回 ``(ax, ay, az, gx, gy, gz, temperature)``，单位分别为 m/s²、度/秒和 °C，坐标轴不做重映射。``barometer.read()`` 返回 ``(temperature, pressure)``，单位为 °C 和 Pa。两个模块均提供 ``deinit()``；软复位时也会释放各自的总线引用。
+``mpython.imu.read()`` 按传感器原始轴方向返回 ``(ax, ay, az, gx, gy, gz, temperature)``，单位分别为 m/s²、度/秒和 °C。首次读取会等待加速度与角速度数据就绪。``mpython.barometer.read()`` 返回 ``(temperature, pressure)``，单位为 °C 和 Pa。外接同款器件可用 ``qmi8658.QMI8658(bus, address=0x6b)`` 和 ``spl06.SPL06(bus, address=0x76)``，备选地址分别为 ``0x6a`` 和 ``0x77``。
 
-Ledong Max S31 mpython 外设入口
+乐动掌控Max mpython 外设入口
 --------------------------------
 
-Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保存在 ``/`` 或 ``/flash`` 的内部 Flash 文件系统中。读写示例见 ``example/06-Peripherals/00-Storage/flash.py``；公共 SD 卡示例仅适用于支持 SD 卡的开发板。
+乐动掌控Max 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保存在 ``/`` 或 ``/flash`` 的内部 Flash 文件系统中。读写示例见 ``example/06-Peripherals/00-Storage/flash.py``；公共 SD 卡示例仅适用于支持 SD 卡的开发板。
 
-该开发板的 manifest 将板级 ``mpython`` 模块冻结进固件。``imu``、``magnetometer``、``light`` 和 ``barometer`` 对象在首次 ``read()`` 时初始化原生驱动；``rfid.uid()`` 和钱包接口在首次调用时初始化读卡器。初始化及读写错误会向调用者报告。``imu``、``magnetometer`` 和 ``barometer`` 的返回值与单位与原生模块相同；``mpython.light.read()`` 返回单个 lux 值，``read_raw()`` 返回 ADC 原始值。此入口只管理由它初始化的驱动；使用期间不要从原生模块独立初始化或释放同一个驱动。
+固件内置的 ``mpython`` 在首次使用时将 ``mpython.i2c()`` 传给传感器和控制器驱动。旧的独立模块 ``imu``、``barometer``、``magnetometer``、``light``、``shield`` 已移除。板载器件直接使用下方的板载对象，无需重复实例化。RFID 读卡器按需初始化。初始化和读写错误会向调用者报告。
 
-参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程或 ODR 时会同步原生驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。本板 QMI8658 未连接中断，``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 仅接受板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
+参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程或 ODR 时会同步公共驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。本板 QMI8658 未连接中断，``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 默认使用板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
 
 ``mpython.i2c()`` 返回共享板载 I²C0。``mpython.deinit()`` 释放板载控制器、传感器和 RFID 资源。显示、Wi-Fi 和外接 GPIO 由创建它们的程序管理。
 
 ``mpython.uuid()`` 将 ``machine.unique_id()`` 返回的芯片出厂 MAC 转为不带分隔符的 12 位大写十六进制字符串，例如 ``"A1B2C3D4E5F6"``。它是硬件标识，并非随机生成的 UUID。
 
-需要从 Python 直接访问寄存器的外设在内部调用 ``i2c()`` 获取 I²C0。原生传感器、RFID 和控制器驱动各自引用 Board Manager 中的同一条总线，不会新建或重新配置硬件总线。``LTR_308ALS`` 的可选 ``i2c_bus`` 参数为兼容参考项目而保留，并检查它是否为板载 I²C0；实际通信由原生驱动使用 Board Manager 句柄完成。
+``modules/labplus/`` 中的公共 Python 驱动接收调用方传入的 ``machine.I2C`` 或 ``machine.SoftI2C`` 实例作为第一个参数。驱动不配置引脚，也不释放总线。外接时按目标板的引脚映射选择空闲引脚。板载实例与 RFID 等原生组件共用 Board Manager 管理的 I²C0。
 
 使用 ``network.WLAN(network.STA_IF)`` 连接无线网络，使用 ``network.WLAN(network.AP_IF)`` 创建热点。通过 ``sta.isconnected()`` 判断是否已联网。需要校时时，在联网后显式调用 ``ntptime.settime()`` 并单独处理失败。参见 ``example/06-Peripherals/08-WiFi/``。
 
 使用 ``image.Image`` 绘图，调用 ``display.Display`` 实例的 ``write(img)`` 刷新屏幕。中文使用 ``img.draw_string_utf8()``。需要逐字节访问像素时使用 ``img.bytearray()``。详见 :doc:`labplus`。
 
-乐动 Max S31 的 ``image.load(source, background=0)`` 可从路径或字节缓冲区读取非交错 8 位 PNG 和基线 JPEG，返回 RGB565 格式的 ``image.Image``。PNG 的透明和半透明像素会与 RGB565 背景色混合，默认背景为黑色。渐进式 JPEG 需要先转换为基线 JPEG。编码数据最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。解码需要额外内存，建议按显示尺寸准备图片。
+乐动掌控Max 的 ``image.load(source, background=0)`` 可从路径或字节缓冲区读取非交错 8 位 PNG 和基线 JPEG，返回 RGB565 格式的 ``image.Image``。PNG 的透明和半透明像素会与 RGB565 背景色混合，默认背景为黑色。渐进式 JPEG 需要先转换为基线 JPEG。编码数据最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。解码需要额外内存，建议按显示尺寸准备图片。
 
 .. code-block:: python
 
@@ -183,17 +189,20 @@ Ledong Max S31 没有板载 SD 卡，固件关闭 SD 卡初始化；文件可保
    print("当前按下:", button_a.is_pressed())
    print("按下次数:", button_a.get_presses())
 
-``MPythonPin`` 使用 P 编号：P0–P4 和 P6 分别对应 GPIO42–47，支持 ``PinMode.IN``、``OUT``、``OUT_DRAIN``、``PWM`` 和 ``ANALOG``。映射值为 -1 的 P7–P18 没有 GPIO，不能使用；P5 是 ``button_a``，P19/P20 是板载共享 I²C，不由 ``MPythonPin`` 重新配置。数字输入使用 ``read_digital()`` 和 ``irq()``，数字输出使用 ``write_digital(value)``，PWM 使用 ``write_analog(duty, freq=1000)``（占空比 0–1023）。停止使用 PWM 后调用 ``deinit()`` 释放通道。同一 P 引脚同一时间只应由一个对象或外设管理。
+乐动掌控Max 的丝印 P0、P1、P2、P3、P4、P6 依次对应 GPIO42–47。P5 用于按键 A，P19、P20 分别是共享 I²C0 的 SCL、SDA。P7–P18 未引出。其他板请查看各自的 ``mpython.PIN_MAP``。裸数字是原生 GPIO，驱动仅接收转换后的编号。
 
-S31 ADC 仅支持 0 dB 衰减，输入的单端量程约为 -2 V 至 2 V；连接外设前还需遵守芯片和电路的电气限制。``read_analog_mv()`` 返回芯片校准后的毫伏值；``read_analog()`` 将 0–2000 mV 线性映射到 0–4095，超出范围截断，因此与参考板的原始 ADC 数值并非完全相同。校准或硬件读取失败时会抛出异常。
+本板的 ``machine.ADC`` 使用固定 0 dB 衰减。``read_uv()`` 返回校准后的微伏值，``read()`` 和 ``read_u16()`` 将 0–2000 mV 分别线性映射到 0–4095 和 0–65535，超出范围截断。校准或读取失败会抛出异常。接线前请核对电气限制。
 
 .. code-block:: python
 
-   from mpython import MPythonPin, PinMode
+   from machine import ADC, Pin
+   from mpython import PIN_MAP
 
-   sensor = MPythonPin(0, PinMode.ANALOG)  # P0 / GPIO42
-   print(sensor.read_analog_mv(), sensor.read_analog())
-   sensor.deinit()
+   sensor = ADC(Pin(PIN_MAP["P0"]))
+   try:
+       print(sensor.read_uv(), sensor.read_u16())
+   finally:
+       sensor.deinit()
 
 .. code-block:: python
 
@@ -212,17 +221,17 @@ S31 ADC 仅支持 0 dB 衰减，输入的单端量程约为 -2 V 至 2 V；连�
 
 每块板在 ``boards/<BOARD>/manifest.py`` 中选择冻结的 Python 模块：``freeze()`` 将本地模块编译进固件，``include()`` 引用其他 manifest，``require()`` 解析 MicroPython 库包。C 模块通过板级配置和 ``micropython.cmake`` 单独注册。某块板冻结的模块不会自动出现在其他板的固件中。
 
-Ledong Max S31 磁场和光照传感器
+乐动掌控Max 磁场和光照传感器
 ---------------------------------
 
-板级 ``magnetometer`` 模块读取 I²C 地址为 ``0x30`` 的 MMC5603。调用 ``magnetometer.init()`` 后，``magnetometer.read()`` 返回传感器坐标系中的 ``(x, y, z)`` 磁场，单位为 µT；未进行校准或坐标轴转换。``light`` 模块读取地址为 ``0x53`` 的 LTR-308ALS；调用 ``light.init(1)`` 后，``light.read()`` 返回 ``(估算照度_lux, 原始_ADC值)``，按增益索引设置增益，积分时间为 100 ms。默认索引 1 对应 3 倍增益。照度估算假设光路无遮挡，外壳可能需要修正。两个模块均提供 ``deinit()``，软复位时也会释放共享总线引用。
+``mpython.magnetometer.read()`` 按传感器原始轴方向返回未经校准的 ``(x, y, z)``，单位为 µT。``mpython.light.read()`` 返回估算照度（lux），``mpython.light.read_raw()`` 返回 ADC 原始值。公共驱动类是 ``mmc5603.MMC5603(bus, address=0x30)`` 和 ``ltr308.LTR308(bus, gain=1, address=0x53)``。后者调用一次 ``read()`` 返回 ``(lux, raw)``，默认增益为 3 倍。外壳遮挡可能需要校正照度。
 
-Ledong Max S31 电池和电机
+乐动掌控Max 电池和电机
 -------------------------
 
-板级 ``shield`` 模块通过共享 I²C 总线与地址为 ``0x11`` 的 STM8 控制器通信。使用前调用 ``shield.init()``。``shield.battery_mv()`` 返回控制器提供的原始电池电压，单位为毫伏。``shield.set_motor(motor, speed)`` 接受 1 或 2 号电机，以及 -100 到 100 的整数速度；负数采用 8 位有符号补码，0 表示停止。``shield.power_off()`` 向控制器请求系统关机。``shield.deinit()`` 会停止由本模块控制的电机并释放总线引用；软复位时也会请求停止。API 会报告 I²C 错误，发生错误时无法保证停止命令已送达控制器。
+地址为 ``0x11`` 的 STM8 管理电池、电机与电源。公共类 ``stm8.STM8(bus, address=0x11)`` 提供 ``battery_mv()``、``set_motor(motor, speed)``、``power_off()`` 和 ``deinit()``。电机编号为 1 或 2，速度为 -100 至 100 的整数，0 表示停止。请在 ``finally`` 中调用 ``deinit()``。乐动掌控Max 软复位时也会尝试停止通过该驱动启动的电机。若总线故障，停机命令可能无法送达。
 
-``mpython`` 提供 ``battery.voltage()``（返回毫伏）、``motor.set_speed(number, speed)`` 和 ``power_off()``，它们共用一个按需初始化的控制器。``mpython.deinit()`` 会停止此控制器管理的电机并释放总线引用；失败时会报告错误，可再次调用重试。使用此入口管理控制器期间，不要独立初始化或释放原生 ``shield`` 模块。示例见 ``example/06-Peripherals/Sensors/battery.py`` 和 ``example/06-Peripherals/02-Servo/dc_motor.py``。
+板载接口 ``mpython.battery.voltage()``（毫伏）、``mpython.motor.set_speed(number, speed)`` 和 ``mpython.power_off()`` 共用同一个控制器。``mpython.deinit()`` 会停止该实例控制的电机，失败时可重试。参见 ``example/06-Peripherals/Sensors/battery.py`` 和 ``example/06-Peripherals/02-Servo/dc_motor.py``。
 
 WebREPL 与 EV-MUX 网络控制
 --------------------------

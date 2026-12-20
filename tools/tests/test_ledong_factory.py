@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
+import csv
 import runpy
 import sys
 import time
@@ -10,6 +11,27 @@ from unittest.mock import Mock, patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class PartitionDocsTest(unittest.TestCase):
+    def test_current_layout_in_both_languages(self):
+        table = ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/port/partitions-16MiB-esp-vision.csv'
+        rows = csv.reader(table.read_text(encoding='utf8').splitlines(), skipinitialspace=True)
+        sizes = {r[0]: (int(r[3], 0), int(r[4], 0)) for r in rows if r and not r[0].startswith('#')}
+        app, capacity = sizes['factory']
+        fat, size = sizes['ffat']
+        self.assertEqual(app + capacity, fat)
+        for lang in ('en', 'zh_CN'):
+            docs = ROOT / 'docs' / lang
+            for page, values in [('api-reference/lvgl.rst', (capacity, fat)),
+                                 ('target-support/index.rst', (app, capacity, fat, size)),
+                                 ('how-to/customize-firmware.rst', (fat, size))]:
+                text = (docs / page).read_text(encoding='utf8')
+                for value in values:
+                    self.assertIn(f'``0x{value:X}``', text, page)
+                if page.startswith('how-to/'):
+                    self.assertIn('write-flash "${FFAT_OFFSET:?', text)
+                    self.assertNotRegex(text, r'write-flash\s+0x[0-9a-fA-F]+\s+.*ledong-ffat')
 
 
 class FactoryTest(unittest.TestCase):

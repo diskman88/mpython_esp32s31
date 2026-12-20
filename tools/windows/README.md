@@ -1,4 +1,4 @@
-# Ledong Max S31 firmware on Windows
+# Ledong Max firmware on Windows
 
 [中文](README_ZH.md) · Use Windows x64 PowerShell 7 at the firmware repository root. The target is `LABPLUS_LEDONG_MAX_S31`. Compilation works without hardware, WSL, agent skills or MCP.
 
@@ -85,10 +85,35 @@ node $Cli inspect --port $DebugPort --fields identity,storage,runtime --json
 
 Check board identity, firmware version, runtime state and Flash mount status. Expect `runtime.state` to be `ready` when idle. Preserve storage errors for diagnosis and avoid formatting.
 
+## Application update over USB-OTG alone
+
+[Firmware guide](../labplus/README.md) · [Models and inference](../labplus/ML.md)
+
+A Ledong Max running ESP-VISION EV-MUX v4 with download handoff can update and debug on one OTG cable. This tool covers the qualified S31 rev 0, IDF 6.1.1, 16 MiB factory layout only. Use trusted local build output and confirm factory boot. Stop the user script and release the port. Windows may assign a different ROM port during handoff.
+
+Use Node.js 22+ and the activated IDF Python with pyserial. Install the local Device Core dependencies once. Preflight connects to the selected runtime without resetting or writing.
+
+```powershell
+npm --prefix host/device-core install --ignore-scripts --no-audit --no-fund --package-lock=false
+if ($LASTEXITCODE) { throw 'Device Core dependency installation failed' }
+$Otg = Read-Host 'Current USB-OTG runtime COM port'
+node tools/windows/flash-otg.mjs $Otg $LabplusBuild
+```
+
+After checking the output, run the following command to update and reboot.
+
+```powershell
+node tools/windows/flash-otg.mjs $Otg $LabplusBuild --write
+```
+
+The helper uses pyserial for USB serial and location so Device Core can track the ROM port. Only the write command checks the installed partition table, chip revision, security state and ROM MAC before updating and verifying the application. Stop on ambiguity, busy ports or layout differences. If a failure occurs in ROM mode, determine whether writing started and manually reset if needed. Enumerate again and inspect the runtime after reboot. Avoid automatic full-flash fallback.
+
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
+| `undefined reference to ledong_adc_module` | After migrating to machine.ADC, an incremental build can retain obsolete MicroPython registrations. Set `$LabplusBuild` to a fresh directory and run `idf.py --board $LabplusBoard -B $LabplusBuild app`. If the old directory contains only disposable build output, you can instead run `idf.py --board $LabplusBoard -B $LabplusBuild fullclean` once before rebuilding there |
+| `CreateProcess failed` / `command line too long` | The final compiler command can exceed the Windows length limit with Bluetooth enabled. Check the board selection, Ninja and updated `board.cmake`. Reconfigure and confirm the final ELF compilation uses an `@` response file. |
 | `ninja failed with exit code 1` | Find the first `FAILED:` and subsequent diagnostics in `idf_py_stdout_output_*`. Earlier CMake deprecation warnings are usually incidental |
 | C2220, C4047 or C4815 from `mpy-cross.exe` | Check the `cl.exe` path. MSVC 14.52 treats these warnings as errors. With no explicit toolset and a 14.5x default, the project prefers an installed 14.44 in the same VS instance. Install v143 14.44, open a fresh PowerShell 7 and activate again |
 | `UnicodeEncodeError: 'gbk'` | The script sets `PYTHONUTF8=1` and `PYTHONIOENCODING=utf-8` before IDF activation for captured Python output |

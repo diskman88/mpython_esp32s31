@@ -63,7 +63,7 @@
     "api": "educore.pin"
   },
   "education.mpython": {
-    "api": "mpython.MPythonPin"
+    "api": "mpython.PIN_MAP"
   },
   "pin.digital": {
     "interface": "digital",
@@ -95,14 +95,31 @@
       "machine.I2C"
     ]
   },
+  "bus.soft_i2c": {
+    "interface": "soft_i2c",
+    "buildApi": [
+      "machine.SoftI2C"
+    ]
+  },
   "network.ble": {
     "buildApi": [
-      "bluetooth.BLE"
+      "bluetooth.BLE",
+      "bluetooth.BLE.active",
+      "bluetooth.BLE.gap_advertise",
+      "bluetooth.BLE.gap_scan",
+      "bluetooth.BLE.irq"
     ]
   },
   "network.espnow": {
     "buildApi": [
-      "espnow.ESPNow"
+      "espnow.ESPNow",
+      "_espnow.ESPNowBase.active",
+      "_espnow.ESPNowBase.recvinto",
+      "_espnow.ESPNowBase.send",
+      "_espnow.ESPNowBase.add_peer"
+    ],
+    "libraries": [
+      "_espnow"
     ]
   },
   "python.builtins": {
@@ -207,5 +224,15 @@
     "buildApi": [
       "ulab.numpy.array"
     ]
+  },
+  "ai.face_recognition": {
+    "buildApi": [
+      "espdl.FaceRecognizer.enroll",
+      "espdl.FaceRecognizer.recognize",
+      "espdl.FaceRecognizer.ids",
+      "espdl.FaceRecognizer.delete",
+      "espdl.FaceRecognizer.deinit"
+    ],
+    "note": "需分别提供 MSR、MNP 和 MFN 或 MBF 模型。登记记录仅保存在内存中。"
   }
 }

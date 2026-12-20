@@ -56,6 +56,7 @@
 typedef struct _machine_hw_i2c_obj_t {
     mp_obj_base_t base;
     i2c_master_bus_handle_t bus_handle;
+    size_t borrowers;
     #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
     i2c_master_dev_handle_t dev_handle;
     #endif
@@ -67,6 +68,25 @@ typedef struct _machine_hw_i2c_obj_t {
 } machine_hw_i2c_obj_t;
 
 static machine_hw_i2c_obj_t machine_hw_i2c_obj[I2C_NUM_MAX];
+
+// Hardware I2C objects are static per controller. Native clients that add a
+// device must release it before the controller can be reconfigured.
+i2c_master_bus_handle_t esp_vision_machine_i2c_borrow(mp_obj_t obj) {
+    if (!mp_obj_is_type(obj, &machine_i2c_type)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("hardware machine.I2C required"));
+    }
+    machine_hw_i2c_obj_t *self = MP_OBJ_TO_PTR(obj);
+    if (!self->bus_handle) {
+        mp_raise_OSError(MP_ENODEV);
+    }
+    ++self->borrowers;
+    return self->bus_handle;
+}
+
+void esp_vision_machine_i2c_release(mp_obj_t obj) {
+    machine_hw_i2c_obj_t *self = MP_OBJ_TO_PTR(obj);
+    --self->borrowers;
+}
 
 static void machine_hw_i2c_init(machine_hw_i2c_obj_t *self, bool first_init) {
 
@@ -427,6 +447,18 @@ mp_obj_t machine_hw_i2c_make_new(const mp_obj_type_t *type, size_t n_args, size_
             (args[ARG_sda].u_obj != MP_OBJ_NULL &&
                 (machine_pin_get_id(args[ARG_sda].u_obj) == MICROPY_HW_I2C0_SCL || machine_pin_get_id(args[ARG_sda].u_obj) == MICROPY_HW_I2C0_SDA))) {
         mp_raise_ValueError(MP_ERROR_TEXT("board I2C0 pins are reserved"));
+    }
+    #endif
+
+    #if MICROPY_HW_ESP_NEW_I2C_DRIVER
+    if (self->borrowers) {
+        if ((args[ARG_scl].u_obj != MP_OBJ_NULL && machine_pin_get_id(args[ARG_scl].u_obj) != self->scl) ||
+            (args[ARG_sda].u_obj != MP_OBJ_NULL && machine_pin_get_id(args[ARG_sda].u_obj) != self->sda) ||
+            (args[ARG_freq].u_int != -1 && args[ARG_freq].u_int != self->freq) ||
+            (args[ARG_timeout].u_int != -1 && args[ARG_timeout].u_int != self->timeout_us)) {
+            mp_raise_OSError(MP_EBUSY);
+        }
+        return MP_OBJ_FROM_PTR(self);
     }
     #endif
 

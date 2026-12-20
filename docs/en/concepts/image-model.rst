@@ -34,7 +34,7 @@ The pixel format determines how many bytes each pixel occupies and how its value
      - Luminance/chrominance packing, common in camera/codec pipelines.
    * - ``JPEG`` / ``PNG``
      - varies
-     - Compressed byte streams. JPEG is produced by :py:meth:`image.Image.to_jpeg`; Ledong Max S31 decodes PNG into RGB565 with ``image.load()``. PNG encoding is disabled.
+     - Compressed byte streams. JPEG is produced by :py:meth:`image.Image.to_jpeg`; Ledong Max decodes PNG into RGB565 with ``image.load()``. PNG encoding is disabled.
 
 RGB565 packs a color into 16 bits, trading color precision for half the memory of RGB888. Green gets the extra bit because the human eye is most sensitive to it. :py:meth:`image.Image.get_pixel` can return either the packed value or an ``(r, g, b)`` tuple expanded back to 8 bits per channel.
 

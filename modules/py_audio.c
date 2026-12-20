@@ -23,20 +23,16 @@
 #include "esp_gmf_audio_dec.h"
 #pragma GCC diagnostic pop
 #include "esp_fourcc.h"
-#include "audio.h"
+#include "py_audio.h"
 #include "storage.h"
 
 static bool s_player_active;
 static bool s_recorder_open;
 static void audio_player_reap(bool force);
+#ifdef ESP_VISION_ENABLE_AUDIO_SPEECH
 extern const mp_obj_module_t esp_vision_audio_tts_module;
 extern const mp_obj_module_t esp_vision_audio_sr_module;
-bool esp_vision_audio_tts_busy(void);
-void esp_vision_audio_tts_reset(void);
-bool esp_vision_audio_sr_busy(void);
-void esp_vision_audio_sr_reset(void);
-bool esp_vision_xiaozhi_audio_busy(void);
-bool esp_vision_xiaozhi_reset(void);
+#endif
 
 static void check_audio(esp_err_t ret)
 {
@@ -245,9 +241,13 @@ void esp_vision_audio_reap_completed(void)
 
 bool esp_vision_audio_python_reset(void)
 {
+#ifdef ESP_VISION_ENABLE_XIAOZHI
     (void)esp_vision_xiaozhi_reset();
+#endif
+#ifdef ESP_VISION_ENABLE_AUDIO_SPEECH
     esp_vision_audio_sr_reset();
     esp_vision_audio_tts_reset();
+#endif
     audio_player_reap(true);
     if (s_player) {
         return false;
@@ -536,8 +536,10 @@ static const mp_rom_map_elem_t audio_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_resume), MP_ROM_PTR(&audio_resume_obj)},
     {MP_ROM_QSTR(MP_QSTR_stop), MP_ROM_PTR(&audio_stop_obj)},
     {MP_ROM_QSTR(MP_QSTR_set_volume), MP_ROM_PTR(&audio_set_volume_obj)},
+#ifdef ESP_VISION_ENABLE_AUDIO_SPEECH
     {MP_ROM_QSTR(MP_QSTR_tts), MP_ROM_PTR(&esp_vision_audio_tts_module)},
     {MP_ROM_QSTR(MP_QSTR_sr), MP_ROM_PTR(&esp_vision_audio_sr_module)},
+#endif
 };
 static MP_DEFINE_CONST_DICT(audio_globals, audio_globals_table);
 const mp_obj_module_t mp_module_audio = {

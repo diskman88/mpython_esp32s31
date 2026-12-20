@@ -37,19 +37,6 @@ set(ESP_VISION_MODULE_SOURCES
     ${ESP_VISION_ROOT}/modules/py_lcd_touch.c
 )
 
-if(ESP_VISION_BOARD_AUDIO_SOURCES)
-    list(APPEND ESP_VISION_MODULE_SOURCES ${ESP_VISION_BOARD_AUDIO_SOURCES})
-endif()
-if(ESP_VISION_BOARD_RFID_SOURCES)
-    list(APPEND ESP_VISION_MODULE_SOURCES ${ESP_VISION_BOARD_RFID_SOURCES})
-endif()
-if(ESP_VISION_BOARD_ENV_SOURCES)
-    list(APPEND ESP_VISION_MODULE_SOURCES ${ESP_VISION_BOARD_ENV_SOURCES})
-endif()
-if(ESP_VISION_BOARD_SHIELD_SOURCES)
-    list(APPEND ESP_VISION_MODULE_SOURCES ${ESP_VISION_BOARD_SHIELD_SOURCES})
-endif()
-
 if((IDF_TARGET STREQUAL "esp32p4") OR (IDF_TARGET STREQUAL "esp32s3") OR (IDF_TARGET STREQUAL "esp32s31"))
     list(APPEND ESP_VISION_MODULE_SOURCES
         ${ESP_VISION_ROOT}/modules/py_espdl.cpp
@@ -205,31 +192,8 @@ endif()
 
 add_library(usermod_esp_vision_platform INTERFACE)
 
-if(ESP_VISION_BOARD STREQUAL "LABPLUS_LEDONG_MAX_S31")
-    set(ESP_VISION_LEDONG_BOOT_PATH "${ESP_VISION_ROOT}/assets/ledong_boot.jpg")
-    set(ESP_VISION_LEDONG_BOOT_ASM "${CMAKE_BINARY_DIR}/ledong_boot.S")
-    configure_file("${ESP_VISION_BOARD_DIR}/ledong_boot.S.in" "${ESP_VISION_LEDONG_BOOT_ASM}" @ONLY)
-    set_source_files_properties("${ESP_VISION_LEDONG_BOOT_ASM}" PROPERTIES OBJECT_DEPENDS "${ESP_VISION_LEDONG_BOOT_PATH}")
-    target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_LEDONG_BOOT_ASM}")
-    set(ESP_VISION_HEITI_SOURCE "${CMAKE_BINARY_DIR}/esp_vision_heiti.c")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        "${ESP_VISION_ROOT}/assets/heiti_22.c" "${ESP_VISION_ROOT}/tools/prepare_heiti_font.py")
-    execute_process(
-        COMMAND "${PYTHON}" "${ESP_VISION_ROOT}/tools/prepare_heiti_font.py"
-            "${ESP_VISION_ROOT}/assets/heiti_22.c" "${ESP_VISION_HEITI_SOURCE}"
-        RESULT_VARIABLE ESP_VISION_HEITI_RESULT)
-    if(NOT ESP_VISION_HEITI_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to prepare the shared Chinese font")
-    endif()
-    set_source_files_properties("${ESP_VISION_HEITI_SOURCE}" PROPERTIES GENERATED TRUE)
-    target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_HEITI_SOURCE}")
-    target_include_directories(usermod_esp_vision_platform INTERFACE "${ESP_VISION_ROOT}/platform")
-    target_compile_definitions(usermod_esp_vision_platform INTERFACE ESP_VISION_HAS_HEITI_FONT=1)
-    list(APPEND MICROPY_CPP_DEF_EXTRA ESP_VISION_HAS_HEITI_FONT=1)
-endif()
-
-if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
-    include("${ESP_VISION_ROOT}/cmake/lvgl_bindings.cmake")
+if(COMMAND esp_vision_configure_board_modules)
+    esp_vision_configure_board_modules()
 endif()
 
 target_sources(usermod_esp_vision_platform INTERFACE
@@ -373,3 +337,13 @@ target_compile_options(usermod_esp_vision_platform INTERFACE
 target_link_libraries(usermod INTERFACE usermod_esp_vision_platform)
 
 include(${CMAKE_CURRENT_LIST_DIR}/lib/ulab/code/micropython.cmake)
+
+# The IDF project is the generated port. Its default path mapping misses the
+# original user modules outside that directory. Preserve relative assertion paths.
+if(CONFIG_COMPILER_HIDE_PATHS_MACROS)
+    foreach(_module IN ITEMS usermod_esp_vision_platform usermod_ulab)
+        get_target_property(_sources ${_module} INTERFACE_SOURCES)
+        set_property(SOURCE ${_sources} APPEND PROPERTY COMPILE_OPTIONS
+            "-fmacro-prefix-map=${ESP_VISION_ROOT}/=")
+    endforeach()
+endif()

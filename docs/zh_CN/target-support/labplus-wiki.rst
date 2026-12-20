@@ -17,6 +17,13 @@ Labplus 产品 Wiki
 
 公共词典和识别规则位于 ``knowledge/capabilities/``。每块板在 ``knowledge/hardware.json`` 登记器件与差异，``knowledge/gpio.json`` 记录接口，``knowledge/modules.json`` 绑定外接产品。生成器检查引脚、导出符号、库和前置能力。源码声明与构建匹配分别标注，运行状态和电气兼容性仍需实物核实。每个板型和配置目录包含独立 Wiki、``capabilities.json`` 和 ``external-modules.json``。
 
+面向编程助手的指导
+--------------------
+
+在 ``knowledge/programming-guide.json`` 中维护中英文编程建议。生成器按板型、构建能力和可用示例筛选内容，写入 ``labplus.json``。在 ``labplus-knowledge`` 中以精确板型、配置和固件版本调用 ``get_programming_guide``，默认返回通用指导和 ``availableTopics``。通过 ``topics`` 选择主题，例如 ``["pins", "i2c"]``。后续查询沿用同一 ``snapshotVersion``。
+
+本地标准输入输出和服务器端 Streamable HTTP 共用同一知识包。更新建议后重新生成、验证并重启知识服务即可。首次接入需要支持该工具的服务和开发技能。设备操作授权始终保留在本地。
+
 固件 Python API 清单
 --------------------
 

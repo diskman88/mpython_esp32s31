@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: QMI8658 acceleration in g and roll/pitch in degrees.
+# Ledong Max: QMI8658 acceleration in g and roll/pitch in degrees.
 from mpython import MOTION, accelerometer, imu
 import time
 

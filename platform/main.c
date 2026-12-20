@@ -73,19 +73,6 @@
 
 #include "camera.h"
 #include "boardconfig.h"
-#if defined(ESP_VISION_ENABLE_BOARD_AUDIO) && ESP_VISION_ENABLE_BOARD_AUDIO
-void esp_vision_audio_deinit(void);
-bool esp_vision_audio_python_reset(void);
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_RFID) && ESP_VISION_ENABLE_BOARD_RFID
-void esp_vision_rfid_deinit(void);
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_ENVIRONMENT) && ESP_VISION_ENABLE_BOARD_ENVIRONMENT
-void esp_vision_environment_deinit(void);
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_SHIELD) && ESP_VISION_ENABLE_BOARD_SHIELD
-void esp_vision_shield_deinit(void);
-#endif
 #include "debug.h"
 #include "display.h"
 #include "ev_stdio.h"
@@ -315,23 +302,9 @@ soft_reset_exit:
     // Stop admission before camera/VFS/GC state is destroyed. Background
     // transport and network tasks keep their own buffers and lifetimes.
     ev_stdio_vm_reset_begin();
-#if defined(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL) && ESP_VISION_ENABLE_LVGL_EXPERIMENTAL
-    extern void esp_vision_lvgl_soft_reset(void);
-    esp_vision_lvgl_soft_reset();
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_SHIELD) && ESP_VISION_ENABLE_BOARD_SHIELD
-    esp_vision_shield_deinit();
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_ENVIRONMENT) && ESP_VISION_ENABLE_BOARD_ENVIRONMENT
-    esp_vision_environment_deinit();
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_RFID) && ESP_VISION_ENABLE_BOARD_RFID
-    esp_vision_rfid_deinit();
-#endif
-#if defined(ESP_VISION_ENABLE_BOARD_AUDIO) && ESP_VISION_ENABLE_BOARD_AUDIO
-    if (esp_vision_audio_python_reset()) {
-        esp_vision_audio_deinit();
-    }
+#ifdef ESP_VISION_BOARD_SOFT_RESET
+    extern void ESP_VISION_BOARD_SOFT_RESET(void);
+    ESP_VISION_BOARD_SOFT_RESET();
 #endif
     esp_vision_lcd_touch_deinit();
     esp_vision_display_deinit();

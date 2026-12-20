@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: poll the onboard BOOT button (button_a, GPIO61).
+# Ledong Max: poll the onboard BOOT button (button_a, GPIO61).
 from mpython import button_a
 import time
 

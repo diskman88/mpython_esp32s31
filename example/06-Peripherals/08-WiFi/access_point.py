@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: replace the password before enabling the access point.
+# Ledong Max: replace the password before enabling the access point.
 import network
 import time
 
-SSID = "Ledong-Max"
+SSID = "Ledong Max"
 PASSWORD = "CHANGE_ME"
 
 if PASSWORD == "CHANGE_ME":

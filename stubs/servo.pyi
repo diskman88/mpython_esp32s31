@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-from machine import Pin
 class Servo:
     angle: float
     pin_id: int
-    def __init__(self, pin: int | Pin, freq: int = 50, angle: float = 0, min_us: int = 750,
+    def __init__(self, pin: int, freq: int = 50, angle: float = 0, min_us: int = 750,
                  max_us: int = 2250, actuation_range: float = 180) -> None: ...
     def freq(self, freq: int = 50) -> None: ...
     def write_angle(self, angle: float) -> None: ...

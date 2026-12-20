@@ -7,10 +7,21 @@ The ``espdl`` module runs ESP-DL ``.espdl`` models on captured images. It provid
 
 For ESP-DL versions with compile-time operator stripping, the firmware retains the complete operator set so models loaded from device storage are not restricted to operators requested by bundled components. Model format, target compatibility, available memory and application partition size still apply.
 
+Face identification on Ledong Max
+----------------------------------------
+
+Ledong Max builds with ``ESP_VISION_ENABLE_FACE_RECOGNITION`` expose ``espdl.FaceRecognizer``. Upload the raw `MSR <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_detect/models/p4/human_face_detect_msr_s8_v1.espdl>`__, `MNP <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_detect/models/p4/human_face_detect_mnp_s8_v1.espdl>`__ and `MFN <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_recognition/models/p4/human_face_feat_mfn_s8_v1.espdl>`__ files to ``/flash/``. Construction checks the p4/S31 S8 v1 contents in this order. The third slot also accepts `MBF <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_recognition/models/p4/human_face_feat_mbf_s8_v1.espdl>`__. Prefer MFN on this board. The MFN and MBF files need 1,295,200 and 3,522,832 contiguous bytes respectively, plus inference workspace. Load before allocating large images or display buffers. For boxes alone use ``ESPDet``.
+
+With consent, prepare two single-face baseline JPEGs and a separate query. Load and enroll outside the loop. One ``recognize`` call per frame runs native two-stage detection, five-point alignment, feature extraction and cosine matching. No detection gives an empty list. Unmatched faces have ID ``None`` and an empty gallery gives score 0. The threshold defaults to 0.5. Similarity is not a probability. There is no liveness detection. Enroll up to 16 IDs in 1..65535. Duplicate IDs or enrollment images with zero or multiple faces raise ``ValueError``. Delete before replacing. Releasing the recognizer or rebooting clears RAM templates and leaves source photos intact.
+
+.. literalinclude:: ../../../example/03-Machine-Learning/00-ESP-DL/face_identity.py
+   :language: python
+   :start-at: import espdl
+
 Button-Confirmed Single-Object Tracking
 ---------------------------------------
 
-``espdl.NanoTrack`` runs NanoTrack V2 full-INT8 models. Copy the three ``.espdl`` files from ``models/nanotrack_v2/`` to ``/sdcard/nanotrack_v2/``. Local quantization experiments live under ignored ``build/experiments/nanotrack-v2`` and are not included in a clean checkout. Use the ESP32-P4 exports for P4/S31; the mixed INT16 experiment exports are not accepted by this wrapper. S3 requires target-specific quantization and separate validation.
+``espdl.NanoTrack`` uses three NanoTrack V2 INT8 models. Ledong Max has no SD card. For ``nanotrack_photos.py`` place the three models from ``models/nanotrack_v2/`` and two equally sized baseline JPEGs in ``/flash/``. Initialize on the center of the first photo and track in the second. P4 and S31 use P4 exports. S3 requires separate quantization and validation. The button example below targets P4 boards with an SD card.
 
 ``example/03-Machine-Learning/00-ESP-DL/nanotrack.py`` displays a centered 64x64 selection box. Place the target inside it and press BOOT (GPIO35 on ESP32-P4X-EYE and P4 Function EV Board) to start tracking; press again to return to selection. Missed matches keep the original template and continue local searching. The camera image is displayed at native size, center-cropped on smaller LCDs. Change ``BUTTON_PIN`` and ``BOX_SIZE`` for other hardware or target sizes. Inference precedes drawing so overlays do not enter model inputs.
 

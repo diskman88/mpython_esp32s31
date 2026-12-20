@@ -120,9 +120,9 @@ ESP-VISION 支持两类模型运行路径：ESP-DL ``.espdl`` 模型使用 :doc:
 
 ESP-DL 可运行脚本见 ``example/03-Machine-Learning/00-ESP-DL/``（``espdet_pico.py``、``espdet_pico_python.py``、``yolo11.py``、``yolo11n_pose.py``、``imagenet_cls.py``），TFLite Micro 可运行脚本见 ``example/03-Machine-Learning/01-TFLite/``（``person_detection.py`` 和 ``sine.py``）。
 
-LCD 示例 ``yolo11_lcd.py`` 和 ``imagenet_cls_lcd.py`` 从 ``/flash`` 加载模型。分类示例使用 Ledong Max S31 的中文字库，部分 ImageNet 类别显示中文，其余保留英文；上一次分类结果显示在缩小的预览画面上方，推理按间隔执行，但推理期间仍会阻塞 Python。兼容的 MobileNetV2 模型需要另外复制，本仓库不包含该模型。文件系统和可用内存都必须足够容纳模型。
+LCD 示例 ``yolo11_lcd.py`` 和 ``imagenet_cls_lcd.py`` 从 ``/flash`` 加载模型。分类示例使用乐动掌控Max 的中文字库，部分 ImageNet 类别显示中文，其余保留英文；上一次分类结果显示在缩小的预览画面上方，推理按间隔执行，但推理期间仍会阻塞 Python。兼容的 MobileNetV2 模型需要另外复制，本仓库不包含该模型。文件系统和可用内存都必须足够容纳模型。
 
-Ledong Max S31 默认使用约 7.45 MiB 的 FAT 分区。按需复制视觉和语音模型，安装前请检查可用空间。旧布局迁移和语音文件路径见 :doc:`../target-support/index`。
+乐动掌控Max 默认使用约 7.45 MiB 的 FAT 分区。按需复制视觉和语音模型，安装前请检查可用空间。旧布局迁移和语音文件路径见 :doc:`../target-support/index`。
 
 7. 可选：性能分析和验证
 -----------------------

@@ -3,7 +3,7 @@ LVGL（实验性）
 
 :link_to_translation:`en:[English]`
 
-可选的 LVGL 集成提供基于 LVGL 9.5.0 生成的 ``lvgl`` Python 模块和 ``lvgl_port`` 开发板集成，使用 ``esp_lvgl_port`` 2.9.2。目前仅支持 LABPLUS Ledong Max S31。此板型默认启用两个模块。需要精简固件时，可传入 ``-D ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=OFF`` 关闭。显式设置会保留在该构建目录的 CMake 缓存中。
+可选的 LVGL 集成提供基于 LVGL 9.5.0 生成的 ``lvgl`` Python 模块和 ``lvgl_port`` 开发板集成，使用 ``esp_lvgl_port`` 2.9.2。目前仅支持乐动掌控Max。此板型默认启用两个模块。需要精简固件时，可传入 ``-D ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=OFF`` 关闭。显式设置会保留在该构建目录的 CMake 缓存中。
 
 先初始化绑定和解析器子模块，再使用 ESP-IDF 6.1 和仓库外的构建目录：
 
@@ -20,7 +20,7 @@ LVGL（实验性）
 
 LVGL 默认字体为内置的 22 像素 ``heiti_22`` 字体。它包含该字体提供的字形，并不覆盖全部 Unicode 字符；``example/06-Peripherals/05-LVGL/lvgl_chinese.py`` 展示中文文本和触摸交互。
 
-Ledong Max S31 的分区布局为应用保留 8 MiB，Flash 文件系统从 ``0x810000`` 开始。此前的布局为应用保留 7 MiB，文件系统从 ``0x710000`` 开始。扩大的应用分区与旧文件系统重叠，更新分区表不会迁移数据；安装新布局前请备份并迁移需要保留的文件。仅烧录应用无法安装此布局。未检测到文件系统时，开发板的 Flash 自动格式化策略可能会初始化文件系统；参见 :doc:`../storage/index`，不要通过格式化存储来掩盖挂载失败。
+乐动掌控Max 的标准分区表为应用分配 ``0x87D000`` 字节，Flash 文件系统从 ``0x88D000`` 开始。切换布局前备份文件并确认分区表。只烧录应用不会更改分区或迁移文件。存储挂载失败时请先查看 :doc:`../storage/index`。
 
 .. code-block:: python
 

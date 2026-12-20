@@ -7408,7 +7408,7 @@ int py_image_descriptor_from_roi(image_t *img, const char *path, rectangle_t *ro
 #endif // IMLIB_ENABLE_KEYPOINTS && IMLIB_ENABLE_IMAGE_FILE_IO
 
 #if ESP_VISION_HAS_IMAGE_CODEC
-// Load the board's frozen decoder only for encoded files or buffers.
+// Load the shared decoder lazily and bound decoded storage to the configured panel.
 static mp_obj_t py_image_load(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
     enum { ARG_source, ARG_background };
     static const mp_arg_t allowed[] = {
@@ -7418,8 +7418,11 @@ static mp_obj_t py_image_load(size_t n_args, const mp_obj_t *args, mp_map_t *kw_
     mp_arg_val_t parsed[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all(n_args, args, kw_args, MP_ARRAY_SIZE(allowed), allowed, parsed);
     mp_obj_t codec = mp_import_name(MP_QSTR__image_codec, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
-    return mp_call_function_2(mp_load_attr(codec, MP_QSTR_decode), parsed[ARG_source].u_obj,
-                              mp_obj_new_int(parsed[ARG_background].u_int));
+    mp_obj_t decode_args[] = {
+        parsed[ARG_source].u_obj, mp_obj_new_int(parsed[ARG_background].u_int),
+        MP_OBJ_NEW_SMALL_INT(ESP_VISION_LCD_WIDTH), MP_OBJ_NEW_SMALL_INT(ESP_VISION_LCD_HEIGHT),
+    };
+    return mp_call_function_n_kw(mp_load_attr(codec, MP_QSTR_decode), MP_ARRAY_SIZE(decode_args), 0, decode_args);
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(py_image_load_obj, 0, py_image_load);
 #endif

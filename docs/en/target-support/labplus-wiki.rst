@@ -17,6 +17,13 @@ The product introduction covers classroom use, specifications, pins and mechanic
 
 The common dictionary and detection rules live in ``knowledge/capabilities/``. Record board devices and exceptions in ``knowledge/hardware.json``, wiring in ``knowledge/gpio.json`` and accessories in ``knowledge/modules.json`` under each board. The generator checks interfaces, exports, libraries and prerequisite capabilities. Source-only declarations and build matches are labeled separately. Neither establishes runtime availability or electrical compatibility. Each board/profile directory contains a standalone wiki, ``capabilities.json`` and ``external-modules.json``.
 
+Programming guidance for agents
+-------------------------------
+
+Maintain bilingual guidance in ``knowledge/programming-guide.json``. The generator filters it by board, build capabilities and available examples before writing ``labplus.json``. Call ``get_programming_guide`` on ``labplus-knowledge`` with the exact board, profile and firmware version. The default response contains general guidance and ``availableTopics``. Select relevant topics using ``topics``, for example ``["pins", "i2c"]``. Keep the same ``snapshotVersion`` for subsequent queries.
+
+Local stdio and server-side Streamable HTTP share the same catalog. After installing a compatible service and development Skill once, regenerate and verify the catalog and restart the service to update advice. Device authorization stays local.
+
 Firmware Python inventory
 -------------------------
 

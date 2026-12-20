@@ -3,7 +3,7 @@ lcd_touch -- Touch Input
 
 :link_to_translation:`zh_CN:[中文]`
 
-The ``lcd_touch`` module reads the board's touchscreen. ``Touch()`` requires configured touch hardware and raises ``OSError`` on unsupported boards. On the LABPLUS Ledong Max S31, initialize ``display.Display()`` before creating ``Touch()`` and keep the display running until after touch is released; its in-cell touch controller requires the LCD output to scan.
+The ``lcd_touch`` module reads the board's touchscreen. ``Touch()`` requires configured touch hardware and raises ``OSError`` on unsupported boards. On the Ledong Max, initialize ``display.Display()`` before creating ``Touch()`` and keep the display running until after touch is released; its in-cell touch controller requires the LCD output to scan.
 
 Read Touch Coordinates
 ----------------------
@@ -34,6 +34,6 @@ The touch device is shared. Creating a new ``Touch()`` transfers ownership to th
 
    Runnable examples: ``example/06-Peripherals/03-Touch/touch_read.py`` and ``example/06-Peripherals/03-Touch/touch_lcd.py``.
 
-Run the ``touch_lcd.py`` example on Ledong Max S31, then drag across the screen to draw touch trails. Press Ctrl+C to release the touchscreen and display.
+Run the ``touch_lcd.py`` example on Ledong Max, then drag across the screen to draw touch trails. Press Ctrl+C to release the touchscreen and display.
 
 .. include:: _generated/lcd_touch.rst

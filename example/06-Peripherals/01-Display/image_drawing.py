@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: native drawing and Chinese text without starting LVGL.
+# Ledong Max: native drawing and Chinese text without starting LVGL.
 import display
 import image
 import time

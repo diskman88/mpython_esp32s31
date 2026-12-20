@@ -124,7 +124,7 @@ def native(header, preprocessed):
 
 def sources(board, port, names):
     mp = port.parents[1]
-    roots = [board, board / 'extensions', ROOT / 'drivers/labplus', ROOT / 'modules',
+    roots = [board, ROOT / 'modules/labplus', ROOT / 'modules',
              port / 'modules', mp / 'extmod', mp / 'extmod/asyncio']
     extra = {}
     filenames = {Path(f).name for f in names.values()}
@@ -200,19 +200,7 @@ def inspect_build(folder, board, version, extract):
                 if missing_deps:
                     dependencies[name] = sorted(set(dependencies[name]) | missing_deps)
                     changed = True
-    # mpython delegates public instance members to the supplied factory.
-    for node in getattr(trees.get('mpython'), 'body', []):
-        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
-                and isinstance(node.targets[0], ast.Name)):
-            factory = ast.unparse(node.value.func)
-            if factory == '_LazyPeripheral' and node.value.args:
-                factory = ast.unparse(node.value.args[0])
-            elif factory.startswith('_'):
-                continue
-            for key, member in list(modules['mpython'].items()):
-                if key.startswith(factory + '.') and '.' not in key[len(factory)+1:]:
-                    alias = node.targets[0].id + key[len(factory):]
-                    modules['mpython'].setdefault(alias, dict(member, evidence='reexport', via='mpython.' + key))
+    board_instances(getattr(trees.get('mpython'), 'body', []), modules, dependencies)
     return dict(referenceOnly={}, board=board['id'], target=board['target'], profile=board['profile'], firmwareVersion=version,
                 appSha256=hashlib.sha256(binary.read_bytes()).hexdigest(), missingSources=missing,
                 nativeCount=sum('native' in v for v in origins.values()), frozenCount=len(files),
@@ -236,6 +224,32 @@ def annotate(result, board):
                 modules[name][key]['signatures'] = item['signatures']
                 modules[name][key]['signatureSource'] = 'reference'
     result['referenceOnly'] = unmatched
+
+
+def board_instances(nodes, modules, dependencies):
+    # mpython delegates public instance members to the supplied factory.
+    for node in nodes:
+        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
+                and isinstance(node.targets[0], ast.Name)):
+            owner = 'mpython'
+            if node.targets[0].id.startswith('_'):
+                continue
+            factory = ast.unparse(node.value.func)
+            if factory == '_LazyPeripheral' and node.value.args:
+                factory = ast.unparse(node.value.args[0])
+            elif factory == '_BoardDevice' and len(node.value.args) == 2:
+                # Only expose methods backed by an actual frozen driver.
+                if not all(isinstance(a, ast.Constant) and isinstance(a.value, str) for a in node.value.args):
+                    continue
+                owner, factory = (a.value for a in node.value.args)
+                if owner not in modules or dependencies.get(owner):
+                    continue
+            elif factory.startswith('_'):
+                continue
+            for key, member in list(modules[owner].items()):
+                if key.startswith(factory + '.') and '.' not in key[len(factory)+1:]:
+                    alias = node.targets[0].id + key[len(factory):]
+                    modules['mpython'].setdefault(alias, dict(member, evidence='reexport', via=owner + '.' + key))
 
 
 def collect(nodes, entries, prefix='', conditional=False):

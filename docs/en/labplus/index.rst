@@ -8,7 +8,7 @@ Match the physical board
 
 Boards using the same chip can have different peripherals. A firmware export named ``sensor`` provides the camera API. Check for an installed camera before starting a capture experiment. Without a camera, firmware with ``image`` can still process saved images. Check the board identity, firmware profile and connections each time you switch boards.
 
-First steps with Ledong MAX
+First steps with Ledong Max
 ---------------------------
 
 On ``LABPLUS_LEDONG_MAX_S31``, use USB-OTG for Python and USB Serial/JTAG for flashing. Run this experiment without an external module. Cover the ambient light sensor, uncover it and compare readings in lux (lx).

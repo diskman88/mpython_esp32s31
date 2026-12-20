@@ -90,11 +90,11 @@ After building the intended board, use Linux tools ``mkfs.fat`` (dosfstools) and
 
 The command reports the partition offset and image size. It does not flash the image or add it to normal ``flash``/``app-flash`` operations. **Writing the image replaces the entire ffat partition**, including any existing scripts and user files; use it only for an explicitly selected factory installation with the matching layout. Reflashing only the application does not install or update these files. Startup still creates missing default files when the initialization marker is absent; existing default files supplied in the image are retained. Symbolic links are rejected.
 
-For example, after installing the matching Ledong Max S31 partition table and explicitly choosing to replace its filesystem, the reported offset for the current layout is ``0x810000``. With the ESP-IDF environment active, replace ``PORT`` with the ROM flashing interface:
+The current Ledong Max standard layout places ``ffat`` at ``0x88D000`` with size ``0x773000``. Back up the files and verify that the installed partition table matches this build. Set ``FFAT_OFFSET`` to the image tool's reported ``offset``. Only run the command below in the ESP-IDF environment on the ROM port if you intend to replace the entire filesystem. For routine updates use ``app-flash`` and skip this step.
 
 .. code-block:: sh
 
-   python -m esptool --chip esp32s31 -p PORT write-flash 0x810000 "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+   python -m esptool --chip esp32s31 -p PORT write-flash "${FFAT_OFFSET:?Set FFAT_OFFSET from the verified build}" "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
 
 For another layout, use the offset reported for that exact build and verify the installed layout first.
 

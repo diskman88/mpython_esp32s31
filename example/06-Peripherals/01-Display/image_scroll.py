@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: scroll the framebuffer and clear the newly exposed area.
+# Ledong Max: scroll the framebuffer and clear the newly exposed area.
 import display
 import image
 import time

@@ -16,7 +16,7 @@
 #include "esp_tts_voice_template.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
-#include "audio.h"
+#include "py_audio.h"
 #include "py_audio_model.h"
 
 #define TTS_VOICE_SIZE 2938039
@@ -29,10 +29,6 @@ static esp_tts_voice_t *s_voice;
 static esp_tts_handle_t s_tts;
 static _Atomic bool s_speaking;
 static _Atomic bool s_stop;
-int esp_vision_audio_output_volume(void);
-void esp_vision_audio_reap_completed(void);
-bool esp_vision_audio_sr_busy(void);
-bool esp_vision_xiaozhi_audio_busy(void);
 
 bool esp_vision_audio_tts_busy(void)
 {

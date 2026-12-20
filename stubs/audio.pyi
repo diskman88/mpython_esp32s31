@@ -1,4 +1,4 @@
-"""ES8390 audio on LABPLUS_LEDONG_MAX_S31."""
+"""Shared audio playback, recording and optional speech services."""
 
 def init(mode: str) -> None:
     """Initialize either 'play' or 'record' at 16 kHz, stereo, signed 16-bit PCM."""
@@ -30,6 +30,7 @@ def deinit() -> None: ...
 
 class _TTS:
     def model_init(self) -> None: ...
+    #: 先调用 audio.tts.model_init() 加载语音数据。
     def generate(self, text: str) -> None: ...
 
 tts: _TTS

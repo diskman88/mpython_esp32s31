@@ -4,12 +4,11 @@
 """读取四路光照并控制追光面板舵机。"""
 
 from typing import Any
-import mpython
 
 #: 读取四路光照并控制追光面板舵机。
-#: i2c: 可选的总线对象，默认复用主控的 I²C0。
+#: i2c: 必填的 I²C 总线实例。乐动掌控Max 可用 mpython.i2c() 获取共享总线。
 class SolarPanel:
-    def __init__(self, i2c: Any = mpython.i2c) -> None: ...
+    def __init__(self, i2c: Any) -> None: ...
     #: 选择追光舵机并设置角度。
     #: servo_num: 舵机编号，取 1 或 2。
     #: angle: 角度，单位为度。

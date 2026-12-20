@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-"""Run on a fresh Ledong Max S31 VM; requires its MMC5603 sensor."""
+"""Run on a fresh Ledong Max VM; requires its MMC5603 sensor."""
 
 import machine
-import magnetometer
+from mpython import magnetometer
 
+bus = machine.I2C(0, freq=100000)
 magnetometer.init()
 try:
-    bus = machine.I2C(0, freq=100000)
     assert machine.I2C(0) is bus
     addresses = bus.scan()
     assert 0x30 in addresses

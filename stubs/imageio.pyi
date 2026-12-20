@@ -8,7 +8,7 @@ from typing import Literal, overload
 
 from image import Image
 
-#: Stream backed by a file on storage (e.g. ``/sdcard/stream.bin``).
+#: Stream backed by a file on storage (e.g. ``/flash/stream.bin``).
 FILE_STREAM: int
 #: Stream backed by a fixed-size buffer in PSRAM/RAM.
 MEMORY_STREAM: int

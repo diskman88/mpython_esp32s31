@@ -6,7 +6,8 @@
         "digital_out"
       ],
       "interface": "digital",
-      "api": "labplus_io.DigitalOutput.off"
+      "api": "machine.Pin.value",
+      "template": "DigitalOutput"
     }
   ]
 }

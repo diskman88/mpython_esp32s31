@@ -8,7 +8,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[4]
 COMMON = ROOT / 'knowledge'
-DRIVERS = ROOT / 'drivers/labplus'
+DRIVERS = ROOT / 'modules/labplus'
 INTERFACES = {'analog': 'pin.analog', 'digital': 'pin.digital', 'pwm': 'pin.pwm',
               'uart': 'bus.uart', 'i2c': 'bus.i2c'}
 
@@ -26,16 +26,30 @@ def manifest_inputs(base):
         name = getattr(call.func, 'id', None)
         if name == 'require':
             libraries.add(ast.literal_eval(call.args[0]))
-        if name == 'freeze' and getattr(call.args[0], 'value', '') == '$(ESP_VISION_ROOT)/drivers/labplus':
+        if name == 'freeze' and getattr(call.args[0], 'value', '') == '$(ESP_VISION_ROOT)/modules/labplus':
             for file in ast.literal_eval(call.args[1]):
                 if not re.fullmatch(r'\w+\.py', file) or not (DRIVERS / file).is_file():
                     raise ValueError(f'Invalid shared driver: {file}')
                 shared[Path(file).stem] = DRIVERS / file
-    for path in [*shared.values(), *(base / 'extensions').glob('*.py'), *(base.glob('*.py'))]:
+    for path in [*shared.values(), *base.glob('*.py')]:
         for node in ast.walk(ast.parse(path.read_text(encoding='utf8'))):
-            if isinstance(node, ast.ImportFrom) and (node.module or '').startswith('_lp_'):
-                if node.module not in shared:
-                    raise ValueError(f'{path}: dependency missing from manifest: {node.module}')
+            if (isinstance(node, ast.Call) and getattr(node.func, 'id', '') == '_BoardDevice'
+                    and node.args and isinstance(node.args[0], ast.Constant)):
+                driver = node.args[0].value
+                if driver not in shared:
+                    raise ValueError(f'{path}: dependency missing from manifest: {driver}')
+                continue
+            if isinstance(node, ast.ImportFrom):
+                names = [node.module] if node.module else []
+            elif isinstance(node, ast.Import):
+                names = [item.name for item in node.names]
+            else:
+                continue
+            for name in names:
+                if name not in shared and (name.startswith('_lp_') or (DRIVERS / (name + '.py')).is_file()):
+                    raise ValueError(f'{path}: dependency missing from manifest: {name}')
+                if name == 'umqtt.simple' and name not in libraries:
+                    raise ValueError(f'{path}: missing require("umqtt.simple")')
     return shared, libraries
 
 
@@ -230,8 +244,13 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
         required = {INTERFACES[interface], *binding.get('requires', [])}
         if not required <= defs.keys() or not set(binding.get('libraries', [])) <= libraries:
             raise ValueError(f'{key}: unknown dependency')
-        if interface == 'i2c' and 'address' in m:
-            candidates = [k for k in candidates if f"{ports[k]['bus']}:{m['address']}" not in board['occupiedAddresses']]
+        if interface == 'i2c':
+            if 'address' in m:
+                candidates = [k for k in candidates if (ports[k].get('softI2c') and not m.get('hardwareI2cOnly'))
+                              or f"{ports[k]['bus']}:{m['address']}" not in board['occupiedAddresses']]
+            # Prefer fixed sockets, then configurable pairs in native GPIO order.
+            candidates.sort(key=lambda k: (ports[k].get('i2c', {}).get('configurable', False),
+                                           ports[k].get('i2c', {}).get('scl', -1)))
         if not candidates:
             continue
         if compiled and not {driver, *binding.get('libraries', [])} <= compiled[0]:
@@ -241,8 +260,9 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
         scope = 'shared' if driver in shared else 'library' if driver in libraries else 'board'
         source = sources[driver] if scope != 'library' else None
         if scope == 'board' and source.suffix == '.pyi':
-            source = next((p for p in (base / (driver + '.py'), base / 'extensions' / (driver + '.py'))
-                           if p.is_file()), source)
+            implementation = base / (driver + '.py')
+            if implementation.is_file():
+                source = implementation
         source = source.relative_to(ROOT).as_posix() if source else driver
         adapter = api.split('.')[0]
         board['externalModules'].append(dict(
@@ -251,7 +271,7 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
             candidatePorts=candidates, requires=sorted(required),
             status='supported' if binding['electricalVerified'] else 'conditional',
             electricalVerified=binding['electricalVerified']))
-    attach_io(board, module_defs, defs, data.get('genericIO', {}), visible, pins)
+    attach_io(board, module_defs, defs, data.get('genericIO', {}), compiled[1] if compiled else None, pins)
     board['features'] = []
     for key, feature in defs.items():
         binding = config.get('bindings', {}).get(key, {})
@@ -293,7 +313,7 @@ def attach_io(board, modules, defs, config, visible, pins):
             interface, modes = opt['interface'], opt['modes']
             if len(modes) != len(signals) or len(set(modes)) != 1:
                 raise ValueError(f'{key}: invalid IO channel count or mode')
-            if opt['api'] not in visible or INTERFACES[interface] not in board['capabilities']:
+            if (visible is not None and opt['api'] not in visible) or INTERFACES[interface] not in board['capabilities']:
                 continue
             choices = {}
             for name, port in board['ports'].items():
@@ -311,5 +331,5 @@ def attach_io(board, modules, defs, config, visible, pins):
             m, options=options, api=first['api'], interface=first['interface'], requires=first['requires'],
             signals=len(signals), signalNames=signals, provides=[o['provides'] for o in options],
             candidatePorts=sorted({p for o in options for p in o['candidatePorts']}),
-            driver='labplus_io', driverScope='generic', source='drivers/labplus/labplus_io.py',
+            driver='machine', driverScope='generic', source='machine',
             adapter=None, status='conditional', electricalVerified=False))

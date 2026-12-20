@@ -112,8 +112,10 @@
       ]
     }
   ],
+  "defaultI2cBus": "I2C0",
   "connectors": {
     "GPIO46/47": {
+      "i2cRoute": {"controller": 1, "scl": 46, "sda": 47, "softI2c": true},
       "pins": [
         "GPIO46",
         "GPIO47"
@@ -137,6 +139,7 @@
       ]
     },
     "GPIO42/43": {
+      "i2cRoute": {"controller": 1, "scl": 42, "sda": 43, "softI2c": true},
       "pins": [
         "GPIO42",
         "GPIO43"
@@ -160,6 +163,7 @@
       ]
     },
     "GPIO44/45": {
+      "i2cRoute": {"controller": 1, "scl": 44, "sda": 45, "softI2c": true},
       "pins": [
         "GPIO44",
         "GPIO45"

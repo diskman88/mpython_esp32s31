@@ -3,7 +3,7 @@ lcd_touch -- 触摸输入
 
 :link_to_translation:`en:[English]`
 
-``lcd_touch`` 模块读取开发板的触摸屏。``Touch()`` 要求开发板已配置触摸硬件，不支持的开发板会抛出 ``OSError``。LABPLUS Ledong Max S31 的内嵌触摸控制器需要 LCD 输出才能扫描：创建 ``Touch()`` 前先初始化 ``display.Display()``，并保持显示运行，直到触摸设备释放后再释放显示。
+``lcd_touch`` 模块读取开发板的触摸屏。``Touch()`` 要求开发板已配置触摸硬件，不支持的开发板会抛出 ``OSError``。乐动掌控Max 的内嵌触摸控制器需要 LCD 输出才能扫描：创建 ``Touch()`` 前先初始化 ``display.Display()``，并保持显示运行，直到触摸设备释放后再释放显示。
 
 读取触摸坐标
 ------------
@@ -34,6 +34,6 @@ lcd_touch -- 触摸输入
 
    可运行示例：``example/06-Peripherals/03-Touch/touch_read.py`` 和 ``example/06-Peripherals/03-Touch/touch_lcd.py``。
 
-在乐动 Max S31 上直接运行 ``touch_lcd.py`` 示例，在屏幕上滑动即可绘制轨迹。按 Ctrl+C 停止并释放触摸和显示设备。
+在乐动掌控Max 上直接运行 ``touch_lcd.py`` 示例，在屏幕上滑动即可绘制轨迹。按 Ctrl+C 停止并释放触摸和显示设备。
 
 .. include:: _generated/lcd_touch.rst

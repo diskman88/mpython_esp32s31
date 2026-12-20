@@ -30,7 +30,7 @@ class SpeechModelPartitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             executable = Path(directory) / 'speech_model_test'
             subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror',
-                            '-I' + str(ROOT / 'tools/tests/speech_model_stubs'), '-I' + str(BOARD),
-                            str(BOARD / 'speech_model.c'), str(ROOT / 'tools/tests/speech_model_host_test.c'),
+                            '-I' + str(ROOT / 'tools/tests/speech_model_stubs'), '-I' + str(ROOT / 'platform'),
+                            str(ROOT / 'platform/speech_model.c'), str(ROOT / 'tools/tests/speech_model_host_test.c'),
                             '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)

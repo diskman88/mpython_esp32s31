@@ -6,14 +6,16 @@
         "digital_out"
       ],
       "interface": "digital",
-      "api": "labplus_io.DigitalOutput.off"
+      "api": "machine.Pin.value",
+      "template": "DigitalOutput"
     },
     {
       "modes": [
         "pwm"
       ],
       "interface": "pwm",
-      "api": "labplus_io.PWMOutput.write"
+      "api": "machine.PWM.duty_u16",
+      "template": "PWMOutput"
     }
   ]
 }

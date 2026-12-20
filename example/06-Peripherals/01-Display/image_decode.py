@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31. Try a baseline JPEG, then a non-interlaced 8-bit PNG.
+# Ledong Max. Try a baseline JPEG, then a non-interlaced 8-bit PNG.
 import display
 import errno
 import image

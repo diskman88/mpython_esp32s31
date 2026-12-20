@@ -1,7 +1,8 @@
 {
   "id": "LABPLUS_LEDONG_MAX_S31",
   "target": "esp32s31",
-  "name": "Ledong Max S31",
+  "name": "乐动掌控Max",
+  "nameEn": "Ledong Max",
   "summary": "一块面向课堂与创客项目的 MicroPython 开发板。用手遮住光照传感器，就能看到数据变化。再把读数画到屏幕上，让程序根据环境作出反应。",
   "profiles": {
     "standard": {
@@ -9,22 +10,12 @@
     }
   },
   "modules": [
-    "mpython",
-    "servo",
-    "hcsr04",
-    "audio",
-    "rfid",
-    "imu",
-    "barometer",
-    "magnetometer",
-    "light",
-    "shield"
+    "mpython"
   ],
-  "extensions": true,
   "resources": [
     {
       "kind": "pinout",
-      "name": "Ledong MAX 接口与器件位置图 · V1",
+      "name": "乐动掌控Max 接口与器件位置图 · V1",
       "source": "Labplus",
       "file": "photos/Ledong-MAX-v1.png"
     },
@@ -95,7 +86,7 @@
       "doc": "电池电压，单位 mV。",
       "requires": {
         "capabilities": [
-          "ledong.shield"
+          "power.battery_voltage"
         ]
       }
     },
@@ -105,19 +96,21 @@
     "mpython.barometer.read": {
       "doc": "返回 (温度 °C, 气压 Pa)，转换 hPa 时将气压除以 100。"
     },
-    "mpython.MPythonPin": {
-      "doc": "使用与 machine.Pin 一致的 GPIO 编号 42–47。"
+    "mpython.PIN_MAP": {
+      "doc": "本板丝印到原生 GPIO 的字典。按 P 标签查一次，数字和 IO/GPIO 编号直接使用。请检查引脚占用。"
     },
     "educore.pin": {
       "doc": "传入 GPIO 编号 42–47，使用完毕调用 deinit()。"
-    },
-    "audio.tts.generate": {
-      "doc": "先调用 audio.tts.model_init() 加载语音数据。"
     }
   },
   "wiring": [
+    "P0、P1 等丝印通过本板 PIN_MAP 转换一次。裸数字、IO 和 GPIO 前缀均表示原生 GPIO。P5 是按键 A，P19 和 P20 是板载 I²C0。未登记的 P 标签不可用。",
     "扩展口接 LED 时，信号线经 330 Ω 串联电阻接 LED 正极，负极接 GND。断电后接线。",
     "模拟输入按 0–2 V 校准，超出此范围的信号需要适配。GPIO24、GPIO25 与板载器件共享 I²C0，勿重新驱动。",
+    "I²C0 的 A、B、C 插座共用地址空间。地址冲突时，可从空闲的 GPIO42/43、44/45、46/47 中选一组配置 I²C1，前者接 SCL，后者接 SDA。三组共用一个控制器，同时只能选一组。",
+    "GPIO 扩展口和 I²C0 插座线序不同。断电后按信号逐线转接，先核对 GND、供电、逻辑电平和上拉。用 machine.I2C 创建一次 I²C1，将实例传给外设驱动。",
+    "板载 MFRC522 使用 I²C0 地址 0x2f。外接同地址的 MFRC522 要用独立硬件 I²C1，传入 rfid.Reader(bus)。",
+    "对支持软件总线的模块，可在另一组空闲引脚上创建 machine.SoftI2C。每组软件总线独立使用两根开漏引脚，不占 I²C1 控制器。建议从 100 kHz 开始，实际速率受软件时序影响。",
     "电机接 M1 或 M2，先固定空载电机，确认供电和转轴周围安全再通电。若停机指令失败，请切断电源。"
   ],
   "start": [
@@ -126,20 +119,12 @@
     "用手遮住光照传感器，移开后再次运行。若照度始终不变，检查板型、固件版本以及传感器是否被外壳挡住。"
   ],
   "first": "light",
-  "native": {
-    "audio": "py_audio",
-    "rfid": "py_rfid",
-    "imu": "py_environment",
-    "barometer": "py_environment",
-    "magnetometer": "py_environment",
-    "light": "py_environment",
-    "shield": "py_shield"
-  },
+  "native": {},
   "partition": "partitions-16MiB-esp-vision.csv",
   "photos": [
     {
       "file": "photos/Ledong-MAX-product.png",
-      "alt": "Ledong MAX 产品外观与开机画面",
+      "alt": "乐动掌控Max 产品外观与开机画面",
       "credit": "Labplus"
     }
   ],

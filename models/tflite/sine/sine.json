@@ -4,7 +4,7 @@
     "api": "tflite.Model",
     "task": "regression",
     "input": "1",
-    "inputFormat": "FLOAT32",
+    "inputFormat": "INT8",
     "dataset": "Synthetic",
     "labels": [],
     "sizeBytes": 2488,

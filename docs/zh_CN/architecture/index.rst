@@ -21,7 +21,8 @@ ESP-VISION 将主机工具、在线知识与设备固件分开：IDE 和自定�
 - **Device Core** （``host/device-core``）：独立版本的 ``@esp-vision/device-core`` npm 包负责协议解析、请求关联、会话、保活与操作生命周期。图中只选有代表性的 API 名称，完整契约见 :doc:`../device-core/api`。
 - **EV-MUX v4：** Core 与固件之间的运行时线协议，在 USB CDC、USJ、UART、TCP 上统一帧格式、逻辑通道、所有权与 VM epoch。主机适配器和网络桥只传字节，不另建会话 owner。
 - **设备应用：** MicroPython 脚本运行于开发板并调用 Python 绑定；主机断开后，设备应用仍可独立运行。
-- **绑定层**\ （\ ``modules/``\ ）：即 ``USER_C_MODULES`` 层。主要模块 ``image``、 ``sensor``、``display``、``espdl`` 和 ``tflite`` 通过 ``MP_REGISTER_MODULE`` 自注册。 ``py_imageio.c`` 提供 ``image.ImageIO`` 类型，``py_helper.c`` 为共享辅助代码。 绑定层只做对象转换与轻量 API 适配，重逻辑放在纯 C 或 ``platform/`` 中。
+- **原生绑定** 在 ``modules/`` 中通过 ``USER_C_MODULES`` 接入。主要模块 ``image``、``sensor``、``display``、``espdl`` 和 ``tflite`` 通过 ``MP_REGISTER_MODULE`` 自注册。``py_imageio.c`` 提供 ``image.ImageIO`` 类型，``py_helper.c`` 为共享辅助代码。绑定层只做对象转换与轻量 API 适配，重逻辑放在纯 C 或 ``platform/`` 中。
+- **Labplus 公共 Python 模块** 放在 ``modules/labplus/``，由各板的 ``manifest.py`` 选择要冻结的文件。用户脚本通过顶层模块名导入冻结的 Python 模块和原生模块，例如 ``import sht20`` 和 ``import display``。
 - **平台服务**\ （\ ``platform/``\ ）：自研的 ESP32 胶水层。``ev_channel.c`` / ``ev_mux.c`` / ``ev_control_transport.c`` / ``ev_stdio.c``\ （EV-MUX / EV-ATP 底层传输）、``preview.c``\ （EV-MUX JPEG 预览）、``display.c``\ （通用显示层）、``sdcard.c``\ （挂载到 ``/sdcard``\ ）、 ``usb_msc.c``\ （通过 TinyUSB MSC 暴露 ``ffat`` 分区）、``usb_auto_download.c``\ （S3/P4 OTG CDC 复位/下载协议）、``jpeg.c``\ （硬件或软件 JPEG）、 ``debug.c``\ ，以及 ``main.c``\ （启动初始化与软复位循环）。
 - **imlib 组件**\ （\ ``components/imlib/``\ ）：纯 C 视觉算法，作为以 MIT 维护的 IDF 组件， 源自 OpenMV ``lib/imlib``。
 - **板级后端**\ （\ ``boards/<BOARD>/``\ ）：各板配置及真实的相机/显示/SD 卡实现。 P4X 与 S31 使用 ``esp_video``/V4L2，P4X 还使用 PPA；S3 使用 ``esp32-camera``。
@@ -89,7 +90,9 @@ ESP-VISION 将主机工具、在线知识与设备固件分开：IDE 和自定�
    * - ``platform/``
      - 共享运行时服务（相机、预览、存储、显示、USB、JPEG）。
    * - ``modules/``
-     - MicroPython C/C++ 绑定（``sensor``、``image``、``display``、``imageio``、 ``espdl``、``tflite``，以及随芯片启用的 ``h264`` 和 ``rtsp``）。
+     - MicroPython C/C++ 绑定和共享固件初始化代码。
+   * - ``modules/labplus/``
+     - 各板按需冻结的公共 Python 模块，包括外设驱动和算法。
    * - ``components/``
      - ESP-IDF 组件，包括 OpenMV ``imlib`` 与 ZXing 后端。
    * - ``models/``

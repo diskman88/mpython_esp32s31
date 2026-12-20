@@ -1,12 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-from labplus_io import DualAnalogInput
+from machine import ADC, Pin
 
 
 def sample(first, second):
-    with DualAnalogInput(first, second) as sensor:
-        return sensor.read()
-
-
-# 按已核实的左右或 X/Y 顺序传参，例如 print(sample(42, 43))
+    if first == second:
+        raise ValueError("two distinct GPIOs required")
+    x = ADC(Pin(first))
+    try:
+        y = ADC(Pin(second))
+        try:
+            return x.read_u16(), y.read_u16()
+        finally:
+            if hasattr(y, "deinit"):
+                y.deinit()
+    finally:
+        if hasattr(x, "deinit"):
+            x.deinit()

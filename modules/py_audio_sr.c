@@ -18,7 +18,7 @@
 #include "model_path.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
-#include "audio.h"
+#include "py_audio.h"
 #include "py_audio_model.h"
 
 #define SR_MODEL_SIZE 2972489
@@ -45,14 +45,6 @@ static int s_timeout;
 static bool s_pending_clear;
 static int16_t *s_prompt;
 static size_t s_prompt_samples;
-bool esp_vision_audio_tts_busy(void);
-bool esp_vision_xiaozhi_audio_busy(void);
-void esp_vision_audio_tts_ensure(void);
-esp_err_t esp_vision_audio_render_prompt(const char *text, int16_t **pcm, size_t *samples);
-void esp_vision_audio_tts_reset(void);
-int esp_vision_audio_output_volume(void);
-void esp_vision_audio_reap_completed(void);
-void esp_vision_audio_sr_reset(void);
 
 bool esp_vision_audio_sr_busy(void)
 {

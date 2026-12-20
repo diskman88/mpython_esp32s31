@@ -1,0 +1,12 @@
+{
+  "id": "mfrc522",
+  "name": "MFRC522 外接读卡器（硬件 I²C）",
+  "provides": [
+    "rfid.mfrc522"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 47,
+  "hardwareI2cOnly": true,
+  "note": "传入硬件 machine.I2C 和模块的 7 位地址。与板载读卡器同地址时使用另一条硬件总线。"
+}

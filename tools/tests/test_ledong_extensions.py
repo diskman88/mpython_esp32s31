@@ -1,18 +1,18 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-"""Ledong classroom APIs, with no live network, GPIO or storage writes."""
+"""Ledong Max classroom APIs, with no live network, GPIO or storage writes."""
 import importlib
 import json
 from pathlib import Path
 import sys
 import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-EXT = ROOT / "boards/LABPLUS_LEDONG_MAX_S31/extensions"
+EXT = ROOT / "modules/labplus"
 MQTT = ROOT / "lib/micropython/lib/micropython-lib/micropython/umqtt.simple"
 
 
@@ -20,10 +20,13 @@ class TestExtensions(unittest.TestCase):
     def setUp(self):
         from tools.tests.test_ledong_mpython import load_facade
         self.board = Mock()
-        self.board._gpio = load_facade()._gpio
+        facade = load_facade()
+        self.board._gpio = facade._gpio
+        self.board.i2c.sda = facade.i2c.sda
+        self.board.i2c.scl = facade.i2c.scl
         for context in (
             patch.dict(sys.modules, mpython=self.board, machine=Mock()),
-            patch.object(sys, "path", [str(EXT), str(ROOT / "drivers/labplus"), str(MQTT)] + sys.path),
+            patch.object(sys, "path", [str(EXT), str(MQTT)] + sys.path),
             patch.object(time, "ticks_diff", lambda a, b: a - b, create=True),
             patch.object(time, "sleep_ms", lambda ms: None, create=True),
         ):
@@ -49,52 +52,131 @@ class TestExtensions(unittest.TestCase):
         self.assertEqual(educore.light().read(), 42)
         self.assertTrue(educore._shared_i2c(25, 24))
         self.assertFalse(educore._shared_i2c(20, 19))
+        self.board.i2c.sda, self.board.i2c.scl = 20, 19
+        self.assertTrue(educore._shared_i2c(20, 19))
+        self.assertFalse(educore._shared_i2c(25, 24))
+        self.assertTrue(educore._shared_i2c(None, None))
         with self.assertRaises(ValueError):
             educore.pin(0)
         p = educore.pin(47)
         p.write_analog(512)
         p.deinit()
-        self.board.MPythonPin.return_value.deinit.assert_called_once()
+        sys.modules["machine"].PWM.return_value.deinit.assert_called_once()
 
     def test_bluebit_exports_and_injected_inputs(self):
         import bluebit
         from sht20 import SHT20
         from ultrasonic import Ultrasonic
         from mfrc import Scan_Rfid
-        from _lp_gas import GasSensor
+        from gas import GasSensor
         self.assertIs(bluebit.SHT20, SHT20)
         self.assertIs(bluebit.Ultrasonic, Ultrasonic)
         self.assertIs(bluebit.Scan_Rfid_Edu, Scan_Rfid)
-        self.assertIs(SHT20().i2c, self.board.i2c)
-        adc = Mock()
-        adc.read_analog.return_value = 2000
-        self.assertTrue(GasSensor(adc).detect())
-        self.board.MPythonPin.assert_not_called()
-        self.board.MPythonPin.return_value = adc
-        self.assertFalse(bluebit.IRObstacle(0).detect())
-        self.board.MPythonPin.assert_called_once_with(0, self.board.PinMode.ANALOG)
+        bus = self.board.i2c()
+        self.assertIs(SHT20(bus).i2c, bus)
+        self.assertIs(bluebit.GasSensor, GasSensor)
+        machine = sys.modules["machine"]
+        adc = machine.ADC.return_value
+        for cls, threshold, high in [(GasSensor, 2000, True), (bluebit.IRObstacle, 1500, False),
+                                     (bluebit.WaterLevelSensor, 1500, True),
+                                     (bluebit.SoilHumiditySensor, 2500, False)]:
+            for pin in ("P0", 0, 24, 25, 61):
+                with self.assertRaises(ValueError):
+                    cls(pin)
+            sensor = cls(42)
+            machine.Pin.assert_called_with(42)
+            for value in (0, threshold - 1, threshold, threshold + 1, 4095):
+                adc.read_u16.return_value = round(value * 65535 / 4095)
+                self.assertEqual(sensor.get_raw_val(), value)
+                self.assertEqual(sensor.detect(), value >= threshold if high else value <= threshold)
+            sensor.deinit()
+        self.assertEqual(adc.deinit.call_count, 4)
+
+    def test_shared_i2c_drivers_use_only_the_supplied_bus(self):
+        from sht20 import SHT20
+        from ultrasonic import Ultrasonic
+        bus = Mock()
+        bus.readfrom.side_effect = [b"\x80\x03", b"\x40\x03", b"\x78\x00"]
+        climate = SHT20(bus)
+        distance = Ultrasonic(bus)
+        self.assertAlmostEqual(climate.temperature(), 41.01)
+        self.assertAlmostEqual(climate.humidity(), 25.25)
+        self.assertEqual(distance.distance(), 12)
+        self.assertEqual(bus.mock_calls, [
+            call.writeto(0x40, b"\xf3"), call.readfrom(0x40, 2),
+            call.writeto(0x40, b"\xf5"), call.readfrom(0x40, 2),
+            call.writeto(0x0b, b"\x01"), call.readfrom(0x0b, 2),
+        ])
+        self.board.i2c.assert_not_called()
+        with self.assertRaises(TypeError):
+            SHT20()
+
+    def test_classroom_i2c_uses_board_instance(self):
+        import educore
+        bus = self.board.i2c.return_value
+        bus.readfrom.side_effect = [b"\x64\x00", b"\x00\x64"]
+        self.assertEqual(educore.ultrasonic().distance(), 10)
+        self.assertEqual(educore.force().dev.common_measure(), 1)
+        self.assertEqual(bus.readfrom.call_args_list, [call(0x0b, 2), call(0x6f, 2)])
 
     def test_portable_protocols_do_not_import_board_drivers(self):
         import ast
-        for path in (ROOT / "drivers/labplus").glob("*.py"):
-            if path.name == "labplus_io.py":
-                # Public IO facade delegates hardware creation to the board backend.
-                self.assertIn("from mpython import MPythonPin, PinMode", path.read_text(encoding="utf8"))
-                continue
+        for path in (ROOT / "modules/labplus").glob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf8"))
             names = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
             names.update(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
-            self.assertFalse(names & {"machine", "mpython", "_ledong_adc", "bluebit"}, path.name)
+            self.assertFalse(names & {"_ledong_adc", "bluebit"}, path.name)
+            if path.stem == "educore":
+                continue  # This adapter consumes the selected board's public peripherals.
+            if path.stem == "siot":
+                self.assertNotIn("mpython", names)
+                continue
+            if path.stem not in ("_lp_analog", "hcsr04", "servo", "pm25", "ir_remote"):
+                self.assertFalse(names & {"machine", "mpython"}, path.name)
+            else:
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.ImportFrom) and node.module == "mpython":
+                        self.assertEqual([n.name for n in node.names], ["_gpio"])
 
     def test_uid(self):
         from mfrc import Rfid
-        self.board.rfid.uid.side_effect = [None, b"\x01\x02\x03\x04"]
-        reader = Rfid()
-        self.assertIsNone(reader.get_serial_num())
-        self.assertEqual(reader.serial_number(), "67305985")
-        self.board.rfid.uid.side_effect = OSError("FIFO self-test")
-        with self.assertRaises(OSError):
-            reader.get_serial_num()
+        driver = Mock()
+        native = driver.Reader.return_value
+        native.uid.side_effect = [None, b"\x01\x02\x03\x04", OSError("FIFO self-test")]
+        with patch.dict(sys.modules, rfid=driver):
+            reader = Rfid()
+            driver.Reader.assert_not_called()
+            self.assertIsNone(reader.get_serial_num())
+            self.assertEqual(reader.serial_number(), "67305985")
+            with self.assertRaises(OSError):
+                reader.get_serial_num()
+            driver.Reader.assert_called_once_with(None, address=None)
+            reader.deinit()
+            reader.deinit()
+            native.deinit.assert_called_once()
+
+    def test_rfid_accepts_legacy_bus_provider(self):
+        from mfrc import Rfid
+        driver = Mock()
+        driver.Reader.return_value.uid.return_value = None
+        with patch.dict(sys.modules, rfid=driver):
+            reader = Rfid(self.board.i2c)
+            self.board.i2c.assert_not_called()
+            self.assertIsNone(reader.get_serial_num())
+            driver.Reader.assert_called_once_with(self.board.i2c.return_value, address=None)
+            reader.deinit()
+
+    def test_external_rfid_needs_no_board_module(self):
+        from mfrc import Scan_Rfid
+        driver = Mock()
+        bus = object()
+        driver.Reader.return_value.uid.return_value = b"1234"
+        with patch.dict(sys.modules, rfid=driver, mpython=None):
+            scanner = Scan_Rfid(bus, 0x28)
+            self.assertEqual(scanner.scanning().uid, b"1234")
+            driver.Reader.assert_called_once_with(bus, address=0x28)
+            scanner.deinit()
+            driver.Reader.return_value.deinit.assert_called_once()
 
     def test_i2c(self):
         import bluebit
@@ -334,11 +416,11 @@ class TestExtensions(unittest.TestCase):
 
     def test_dust_led_off_on_failure(self):
         import pm25
-        adc, led = Mock(), Mock()
-        self.board.MPythonPin.side_effect = [adc, led]
-        dust = pm25.PM25()
-        adc.read_analog_mv.side_effect = OSError()
+        adc = sys.modules["machine"].ADC.return_value
+        led = sys.modules["machine"].Pin.return_value
+        dust = pm25.PM25(42, 43)
+        adc.read_uv.side_effect = OSError()
         with patch.object(time, "sleep_us", create=True):
             with self.assertRaises(OSError):
                 dust.read()
-        led.write_digital.assert_called_with(0)
+        led.value.assert_called_with(0)

@@ -72,11 +72,11 @@ Start in [knowledge/](knowledge/README.md) at the repository root for [cross-boa
 
 The [generator](tools/ci/mcp/labplus/build.py) builds a static wiki and a local catalog. The [Labplus Skill](host/labplus-plugin/skills/labplus-development/SKILL.md) queries the catalog through the [local MCP service](host/knowledge-mcp/scripts/labplus.mjs). See the [maintenance guide](knowledge/README.md) for setup and cross-machine synchronization. Use the [knowledge maintenance skill](host/labplus-plugin/skills/labplus-knowledge-maintainer/SKILL.md) to update board data and rebuild the manual.
 
-See the [driver guide](drivers/labplus/README.md) for shared protocols and board adapters, the [capability catalog](knowledge/capabilities/catalog.json) for shared definitions and the [external modules](knowledge/modules/) for product requirements.
+See the [driver guide](modules/labplus/README.md) for shared protocols and board adapters, the [capability catalog](knowledge/capabilities/catalog.json) for shared definitions and the [external modules](knowledge/modules/) for product requirements.
 
 ## Quickstart
 
-For Ledong Max S31 firmware on Windows, follow the [Labplus Windows build guide](tools/windows/README.md). The included PowerShell script checks the toolchain and activates ESP-IDF without requiring an agent or plugin.
+For Ledong Max firmware on Windows, follow the [Labplus Windows build guide](tools/windows/README.md). The included PowerShell script checks the toolchain and activates ESP-IDF without requiring an agent or plugin.
 
 Prerequisites: ESP-IDF v5.5.6 for ESP32-P4/S3, or release/v6.1 for ESP32-S31 with the export script sourced (`idf.py` on `PATH`), and a [supported board](https://docs.espressif.com/projects/esp-vision/en/latest/esp32p4/target-support/index.html).
 

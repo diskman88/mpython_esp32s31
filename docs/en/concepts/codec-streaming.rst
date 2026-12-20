@@ -10,7 +10,7 @@ Still-image codecs: JPEG and PNG
 
 :py:meth:`image.Image.to_jpeg` (and its alias :py:meth:`image.Image.compress`) encodes a frame to JPEG. JPEG is lossy: the ``quality`` keyword (1-100) trades size for fidelity, and ``subsampling`` controls how aggressively chroma is reduced (``JPEG_SUBSAMPLING_420`` is smallest, ``444`` is best quality). On boards with a hardware JPEG encoder this is offloaded; otherwise a software encoder (``esp_new_jpeg``) is used.
 
-On Ledong Max S31, ``image.load(path)`` or ``image.load(data)`` reads a non-interlaced 8-bit PNG or baseline JPEG into an RGB565 image. See :doc:`/api-reference/image` for limits and transparency. The generic ``image.Image(path)`` constructor raises ``OSError`` for PNG. Both :py:meth:`image.Image.to_png` and saving an uncompressed image to ``.png`` raise ``RuntimeError``.
+On Ledong Max, ``image.load(path)`` or ``image.load(data)`` reads a non-interlaced 8-bit PNG or baseline JPEG into an RGB565 image. See :doc:`/api-reference/image` for limits and transparency. The generic ``image.Image(path)`` constructor raises ``OSError`` for PNG. Both :py:meth:`image.Image.to_png` and saving an uncompressed image to ``.png`` raise ``RuntimeError``.
 
 Recording sequences: ImageIO
 ----------------------------

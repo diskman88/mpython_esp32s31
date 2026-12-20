@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-from labplus_io import DigitalOutput
+from machine import Pin
 
 
 def idle(pin, active_level):
-    # 仅在核实模块有效电平后调用，保持关闭。
-    with DigitalOutput(pin, active_level=active_level) as output:
-        output.off()
+    if active_level not in (0, 1):
+        raise ValueError("verify the active level")
+    return Pin(pin, Pin.OUT, value=1 - active_level)

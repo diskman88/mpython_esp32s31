@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: RGB565 image drawing primitives.
+# Ledong Max: RGB565 image drawing primitives.
 import display
 import image
 import time

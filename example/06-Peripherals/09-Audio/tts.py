@@ -7,4 +7,4 @@ from audio import tts
 
 audio.set_volume(80)
 tts.model_init()
-tts.generate('你好，欢迎使用乐动')
+tts.generate('你好，欢迎使用乐动掌控Max')

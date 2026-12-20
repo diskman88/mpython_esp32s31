@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: handle debounced BOOT button interrupts via callbacks.
+# Ledong Max: handle debounced BOOT button interrupts via callbacks.
 from mpython import button_a
 import time
 

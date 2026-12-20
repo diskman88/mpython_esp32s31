@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: transparent overlays, binary images and PNG decoding.
+# Ledong Max: transparent overlays, binary images and PNG decoding.
 import image
 import display
 import time

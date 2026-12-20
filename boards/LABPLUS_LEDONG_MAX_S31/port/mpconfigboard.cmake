@@ -7,6 +7,8 @@ endif()
 
 set(SDKCONFIG_DEFAULTS
     boards/sdkconfig.base
+    boards/sdkconfig.ble
+    boards/sdkconfig.esp_vision_audio
     boards/LABPLUS_LEDONG_MAX_S31/sdkconfig.s31_ledong_max
     boards/LABPLUS_LEDONG_MAX_S31/sdkconfig.defaults.board
     boards/LABPLUS_LEDONG_MAX_S31/sdkconfig.board

@@ -1,9 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise WAV streaming with a fake audio device and real filesystem files."""
+"""Exercise WAV and Ogg/Opus recording with a fake audio device and real filesystem files."""
 
 import importlib.util
-import struct
 import sys
 import tempfile
 import types
@@ -13,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location('_audiofile', ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/_audiofile.py')
+SPEC = importlib.util.spec_from_file_location('_audiofile', ROOT / 'modules/_audiofile.py')
 audiofile = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audiofile)
 
@@ -22,7 +21,6 @@ class AudioDevice:
     def __init__(self):
         self.mode = None
         self.closed = 0
-        self.output = bytearray()
         self.read_error = False
 
     def init(self, mode):
@@ -35,13 +33,6 @@ class AudioDevice:
             raise OSError('microphone failed')
         buffer[:] = b'\x01\x02\x03\x04' * (len(buffer) // 4)
         return len(buffer)
-
-    def write(self, buffer):
-        self.output.extend(buffer)
-        return len(buffer)
-
-    def volume(self, value):
-        self.level = value
 
     def deinit(self):
         self.closed += 1
@@ -70,16 +61,13 @@ class WavAudioTests(unittest.TestCase):
         self.assertEqual(Path(self.path).read_bytes(), original)
         self.assertEqual(self.driver.closed, 2)
 
-    def test_play_mono_duplicates_channels_and_skips_unknown_chunks(self):
-        samples = b'\x01\x02\x03\x04'
-        fmt = struct.pack('<HHIIHH', 1, 1, 16000, 32000, 2, 16)
-        chunks = b'JUNK' + struct.pack('<I', 3) + b'abc\0' + b'fmt ' + struct.pack('<I', 16) + fmt
-        chunks += b'data' + struct.pack('<I', len(samples)) + samples
-        Path(self.path).write_bytes(b'RIFF' + struct.pack('<I', len(chunks) + 4) + b'WAVE' + chunks)
-        self.assertEqual(audiofile.play_wav(self.path, volume=40), 2)
-        self.assertEqual(self.driver.output, b'\x01\x02\x01\x02\x03\x04\x03\x04')
-        self.assertEqual(self.driver.level, 40)
+    def test_record_releases_device_on_short_input(self):
+        self.driver.readinto = lambda buffer: len(buffer) - 4
+        with self.assertRaisesRegex(OSError, 'short audio read'):
+            audiofile._record(self.path, .05, 16, 2, 16000)
         self.assertEqual(self.driver.closed, 1)
+        with wave.open(self.path, 'rb') as stream:
+            self.assertEqual(stream.getnframes(), 0)
 
     def test_reference_record_defaults_to_mono_and_replaces_file(self):
         Path(self.path).write_bytes(b'old recording')
@@ -136,11 +124,10 @@ class WavAudioTests(unittest.TestCase):
         self.assertEqual(self.driver.mode, 'record')
         self.assertEqual(self.driver.closed, 0)
 
-    def test_invalid_or_truncated_file_never_opens_audio(self):
-        Path(self.path).write_bytes(audiofile._header(16) + b'\0' * 4)
-        with self.assertRaisesRegex(ValueError, 'truncated'):
-            audiofile.play_wav(self.path)
-        self.assertIsNone(self.driver.mode)
+    def test_invalid_channels_never_open_device(self):
+        with self.assertRaises(ValueError):
+            audiofile._record(self.path, .1, 16, 3, 16000)
+        self.assertFalse(Path(self.path).exists())
         self.assertEqual(self.driver.closed, 0)
 
     def test_read_failure_releases_device_and_finalizes_partial_wav(self):

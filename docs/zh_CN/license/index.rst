@@ -50,18 +50,18 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - MIT
    * - `micropython-lib <https://github.com/micropython/micropython-lib>`__ ntptime
      - ``lib/micropython/lib/micropython-lib/micropython/net/ntptime``
-     - 冻结进 Ledong Max S31 固件的 NTP 客户端
+     - 冻结进乐动掌控Max 固件的 NTP 客户端
      - MIT；上游许可文本位于 ``lib/micropython/lib/micropython-lib/LICENSE``
    * - Labplus mPython 传感器兼容接口
-     - ``boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py``
+     - ``boards/LABPLUS_LEDONG_MAX_S31/mpython.py``
      - 运动和磁力接口适配自参考项目的 mPython 板级模块；光照接口适配现有 ESP-VISION 驱动
-     - MIT；源码中保留上游署名和许可声明
-   * - Ledong Max S31 扩展接口
-     - ``boards/LABPLUS_LEDONG_MAX_S31/{mpython,servo,hcsr04}.py``
+     - Apache-2.0 AND MIT。源码中保留上游署名和许可声明。
+   * - 乐动掌控Max 扩展接口
+     - ``modules/labplus/{servo,hcsr04}.py``
      - 独立实现。接口参照 labplus-cn/labplus_mpython_esp32s3 的 a88e7ad0 版本，``port/boards/labplus_Ledong_v2/modules/{mpython,servo}.py`` 标注 MIT，``port/modules/hcsr04.py`` 标注 Apache-2.0。
      - 本仓库实现采用 Apache-2.0
-   * - Ledong Max S31 教育扩展
-     - ``boards/LABPLUS_LEDONG_MAX_S31/extensions/``
+   * - Labplus 公共驱动与乐动掌控Max 教育扩展
+     - ``modules/labplus/``
      - 教育接口、外设、串口、网络和图形。参考接口与声明见 :doc:`/target-support/labplus`。
      - 独立实现为 Apache-2.0
    * - micropython-lib 扩展依赖
@@ -120,6 +120,10 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Component Registry
      - 模型推理运行时
      - MIT
+   * - `ESP-DL human_face_detect / human_face_recognition <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/>`__
+     - 单独下载的模型文件
+     - 人脸检测、关键点与特征提取
+     - MIT
    * - `TensorFlow Lite Micro / esp-tflite-micro <https://github.com/espressif/esp-tflite-micro>`__
      - Component Registry
      - TensorFlow Lite Micro 推理运行时
@@ -134,7 +138,7 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Apache-2.0
    * - `esp_lcd_st7102 <https://components.espressif.com/components/kevincoooool/esp_lcd_st7102/versions/1.0.4/readme>`__ v1.0.4
      - Component Registry
-     - Ledong Max S31 的 ST7102 液晶面板驱动
+     - 乐动掌控Max 的 ST7102 液晶面板驱动
      - 包元数据和 LICENSE 标注 Apache-2.0，源码头部另有用途限制
    * - `KSDIY S31 4.3 BSP <https://components.espressif.com/components/kevincoooool/ksdiy_s31_43_bsp/versions/0.1.0/readme>`__ v0.1.0
      - 板卡源码
@@ -142,43 +146,35 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Apache-2.0 AND CC-BY-4.0
    * - `esp_lcd_touch_st7123 <https://components.espressif.com/components/espressif/esp_lcd_touch_st7123/versions/1.0.2/readme>`__ v1.0.2
      - Component Registry
-     - Ledong Max S31 的 ST7123 触摸驱动
+     - 乐动掌控Max 的 ST7123 触摸驱动
      - Apache-2.0
    * - `rc522 <https://components.espressif.com/components/abobija/rc522/versions/4.0.1/readme>`__ v4.0.1
      - Component Registry
-     - Ledong Max S31 的 MFRC522 RFID 读卡器驱动
+     - 公共 MFRC522 硬件 I²C 读卡器驱动
      - Apache-2.0
    * - `esp_codec_dev <https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.6.2/readme>`__ v1.6.2
      - Component Registry
-     - Ledong Max S31 的 ES8390 音频编解码驱动
+     - 乐动掌控Max 的 ES8390 音频编解码驱动
      - Apache-2.0
    * - `esp_audio_codec <https://components.espressif.com/components/espressif/esp_audio_codec/versions/2.5.0/readme>`__ v2.5.0
      - Component Registry
-     - Ledong Max S31 的 Opus 编解码器
+     - 乐动掌控Max 的 Opus 编解码器
      - Espressif Modified MIT，仅限乐鑫产品；详见组件 LICENSE
    * - `esp_audio_simple_player <https://components.espressif.com/components/espressif/esp_audio_simple_player/versions/1.0.0~2/readme>`__ v1.0.0~2 与 GMF audio、core、I/O 和 FFT 组件
      - Component Registry
-     - Ledong Max S31 音频播放管线及格式转换，包括 esp_asrc、esp_audio_effects 和 esp_muxer
+     - 乐动掌控Max 音频播放管线及格式转换，包括 esp_asrc、esp_audio_effects 和 esp_muxer
      - Espressif Modified MIT，仅限乐鑫产品；详见各组件 LICENSE
    * - `esp-sr <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0/readme>`__ v2.6.0
      - Component Registry
-     - Ledong Max S31 语音处理组件
+     - 乐动掌控Max 语音处理组件
      - Espressif MIT，仅限乐鑫产品；详见组件 LICENSE
    * - `esp_xiaozhi <https://components.espressif.com/components/espressif/esp_xiaozhi/versions/0.2.0/readme>`__ v0.2.0 及其 MCP、WebSocket 和 MQTT 依赖
      - Component Registry
-     - Ledong Max S31 的小智协议与传输
+     - 乐动掌控Max 的小智协议与传输
      - Apache-2.0；详见各组件许可证文件
    * - `cjson <https://components.espressif.com/components/espressif/cjson/versions/1.7.19~2/readme>`__ v1.7.19~2
      - Component Registry
      - ESP-SR 和小智使用的 JSON 支持
-     - MIT
-   * - `qmi8658 <https://components.espressif.com/components/waveshare/qmi8658/versions/2.0.2/readme>`__ v2.0.2
-     - Component Registry
-     - Ledong Max S31 的 QMI8658 运动传感器驱动
-     - 包内许可证文件为 Apache-2.0
-   * - `spl06 <https://components.espressif.com/components/ningzixi/spl06/versions/0.1.0/readme>`__ v0.1.0
-     - Component Registry
-     - Ledong Max S31 的 SPL06 气压和温度传感器驱动
      - MIT
    * - `ESP-IDF <https://github.com/espressif/esp-idf>`__
      - 外部 SDK

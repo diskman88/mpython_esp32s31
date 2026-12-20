@@ -4,19 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       firmware_version:
-        description: Full firmware version reported by the device
+        description: Version label for the source-only preview
         required: true
         type: string
   pull_request:
     paths:
       - '.github/workflows/labplus-wiki.yml'
       - 'boards/**'
-      - 'drivers/labplus/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'cmake/labplus.cmake'
+      - 'tools/tests/test_labplus_*.py'
+      - 'tools/tests/test_audiofile.py'
       - 'knowledge/**'
       - 'docs/**'
       - 'example/**'
       - 'stubs/**'
       - 'host/knowledge-mcp/**'
+      - 'host/labplus-plugin/skills/**'
       - 'tools/ci/mcp/labplus/**'
       - 'tools/tests/test_ledong_*.py'
 
@@ -34,7 +39,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: python -m pip install jsonschema==4.25.1
+      - name: Load the pinned MQTT client for the driver tests
+        run: |
+          git submodule update --init lib/micropython
+          git -C lib/micropython submodule update --init lib/micropython-lib
+      - run: python -m pip install -r tools/ci/mcp/labplus/requirements.txt
       - run: npm --prefix host/knowledge-mcp ci --ignore-scripts --no-audit --no-fund
       - name: Build and check the static site and catalog
         env:
@@ -43,11 +52,17 @@ jobs:
         run: |
           site="$RUNNER_TEMP/labplus-wiki"
           python -B tools/ci/mcp/labplus/build.py --version "${FIRMWARE_VERSION:-dev-$GITHUB_SHA}" --out "$site"
-          python -B -m unittest tools.tests.test_ledong_mpython tools.tests.test_ledong_extensions
+          python -B -m unittest tools.tests.test_ledong_mpython tools.tests.test_ledong_extensions \
+            tools.tests.test_ledong_factory tools.tests.test_labplus_sensors \
+            tools.tests.test_ledong_image_codec tools.tests.test_audiofile
           python -B tools/ci/mcp/labplus/test_build.py
           node host/knowledge-mcp/scripts/check-labplus.mjs "$site/labplus.json"
+          for folder in "$site"/*/*/mcp-pack.json; do
+            folder="${folder%/*}"
+            python -B tools/ci/mcp/labplus/manual.py --folder "$folder" --out "$folder/manual"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: labplus-wiki
+          name: labplus-wiki-preview
           path: ${{ runner.temp }}/labplus-wiki/
           if-no-files-found: error

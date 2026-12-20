@@ -1,5 +1,10 @@
 {
   "symbols": {
+    "mpython.i2c": {
+      "capabilities": [
+        "bus.i2c"
+      ]
+    },
     "mpython.motor": {
       "capabilities": [
         "motor.dc"
@@ -73,11 +78,6 @@
         "display.touch"
       ]
     },
-    "rfid": {
-      "capabilities": [
-        "rfid.mfrc522"
-      ]
-    },
     "audio.tts": {
       "capabilities": [
         "audio.tts"
@@ -130,28 +130,33 @@
         "HC-SR04 · Echo 需兼容 3.3 V"
       ]
     },
-    "imu": {
+    "qmi8658": {
       "anyCapabilities": [
         "sensor.accelerometer",
         "sensor.gyroscope"
       ]
     },
-    "barometer": {
+    "spl06": {
       "capabilities": [
         "sensor.barometer"
       ]
     },
-    "magnetometer": {
+    "mmc5603": {
       "capabilities": [
         "sensor.magnetometer"
       ]
     },
-    "light": {
+    "ltr308": {
       "capabilities": [
         "sensor.light"
       ]
     },
-    "shield.set_motor": {
+    "stm8.STM8.battery_mv": {
+      "capabilities": [
+        "power.battery_voltage"
+      ]
+    },
+    "stm8.STM8.set_motor": {
       "capabilities": [
         "motor.dc"
       ]
@@ -207,31 +212,6 @@
       ],
       "external": [
         "PWM 舵机"
-      ]
-    },
-    "labplus_io.AnalogInput": {
-      "capabilities": [
-        "pin.analog"
-      ]
-    },
-    "labplus_io.DualAnalogInput": {
-      "capabilities": [
-        "pin.analog"
-      ]
-    },
-    "labplus_io.DigitalInput": {
-      "capabilities": [
-        "pin.digital"
-      ]
-    },
-    "labplus_io.DigitalOutput": {
-      "capabilities": [
-        "pin.digital"
-      ]
-    },
-    "labplus_io.PWMOutput": {
-      "capabilities": [
-        "pin.pwm"
       ]
     },
     "water_level": {
@@ -398,6 +378,11 @@
         "audio.record",
         "audio.playback"
       ]
+    },
+    "espdl.FaceRecognizer": {
+      "capabilities": [
+        "ai.face_recognition"
+      ]
     }
   },
   "examples": [
@@ -412,6 +397,9 @@
         ],
         "symbols": [
           "mpython.light.read"
+        ],
+        "capabilities": [
+          "sensor.light"
         ]
       }
     },
@@ -426,12 +414,15 @@
         ],
         "symbols": [
           "mpython.button_a.status"
+        ],
+        "capabilities": [
+          "button.a"
         ]
       }
     },
     {
       "id": "led",
-      "path": "example/06-Peripherals/07-MPythonPin/digital_output.py",
+      "path": "example/06-Peripherals/07-GPIO/digital_output.py",
       "title": "点亮外接 LED",
       "description": "GPIO42 经限流电阻接 LED，观察每半秒切换。",
       "requires": {
@@ -439,13 +430,16 @@
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
-          "mpython.MPythonPin.write_digital"
+          "mpython.PIN_MAP"
         ],
         "capabilities": [
           "pin.digital"
         ],
         "external": [
           "LED + 330 Ω"
+        ],
+        "accessories": [
+          "led"
         ]
       }
     },
@@ -481,6 +475,9 @@
         ],
         "symbols": [
           "mpython.accelerometer.get_x"
+        ],
+        "capabilities": [
+          "sensor.accelerometer"
         ]
       }
     },
@@ -495,6 +492,9 @@
         ],
         "symbols": [
           "mpython.gyroscope.get_x"
+        ],
+        "capabilities": [
+          "sensor.gyroscope"
         ]
       }
     },
@@ -509,6 +509,9 @@
         ],
         "symbols": [
           "mpython.barometer.read"
+        ],
+        "capabilities": [
+          "sensor.barometer"
         ]
       }
     },
@@ -523,6 +526,9 @@
         ],
         "symbols": [
           "mpython.battery.voltage"
+        ],
+        "capabilities": [
+          "power.battery_voltage"
         ]
       }
     },
@@ -540,6 +546,9 @@
         ],
         "external": [
           "M1 电机"
+        ],
+        "capabilities": [
+          "motor.dc"
         ]
       }
     },
@@ -557,6 +566,32 @@
         ],
         "external": [
           "测试卡"
+        ],
+        "capabilities": [
+          "rfid.mfrc522"
+        ]
+      }
+    },
+    {
+      "id": "external_card",
+      "path": "example/06-Peripherals/Sensors/rfid_external.py",
+      "title": "外接 MFRC522 读卡",
+      "description": "乐动掌控Max 使用空闲 I²C1，P0 接 SCL、P1 接 SDA。与板载读卡器同地址时需分开总线。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "symbols": [
+          "rfid.Reader.uid"
+        ],
+        "external": [
+          "硬件 I²C 接口的 MFRC522（0x2f）和测试卡"
+        ],
+        "accessories": [
+          "mfrc522"
+        ],
+        "capabilities": [
+          "bus.i2c"
         ]
       }
     },
@@ -614,6 +649,9 @@
         "capabilities": [
           "display.lcd",
           "camera"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
         ]
       }
     },
@@ -689,6 +727,9 @@
           "display.lvgl",
           "display.lcd",
           "camera"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
         ]
       }
     },
@@ -723,7 +764,9 @@
           "audio.tts.generate"
         ],
         "capabilities": [
-          "audio.playback"
+          "audio.playback",
+          "audio.tts",
+          "storage.flash"
         ],
         "files": [
           "/flash/models/esp_tts_voice_data_xiaole.dat"
@@ -744,7 +787,9 @@
         ],
         "capabilities": [
           "audio.record",
-          "audio.tts"
+          "audio.tts",
+          "audio.sr",
+          "storage.flash"
         ],
         "files": [
           "/flash/models/srmodels.bin",
@@ -762,11 +807,18 @@
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
+          "mpython.i2c",
           "ultrasonic.Ultrasonic.distance"
         ],
         "external": [
           "bluebit-ultrasonic",
           "已核实供电和信号电平"
+        ],
+        "accessories": [
+          "bluebit-ultrasonic"
+        ],
+        "capabilities": [
+          "bus.i2c"
         ]
       }
     },
@@ -785,6 +837,12 @@
         "external": [
           "hcsr04",
           "已核实供电和信号电平"
+        ],
+        "accessories": [
+          "hcsr04"
+        ],
+        "capabilities": [
+          "pin.digital"
         ]
       }
     },
@@ -798,11 +856,18 @@
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
+          "mpython.i2c",
           "sht20.SHT20.temperature"
         ],
         "external": [
           "sht20",
           "已核实供电和信号电平"
+        ],
+        "accessories": [
+          "sht20"
+        ],
+        "capabilities": [
+          "bus.i2c"
         ]
       }
     },
@@ -821,6 +886,12 @@
         "external": [
           "dht11",
           "已核实供电和信号电平"
+        ],
+        "accessories": [
+          "dht11"
+        ],
+        "capabilities": [
+          "pin.digital"
         ]
       }
     },
@@ -839,20 +910,2373 @@
         "external": [
           "ws2812",
           "已核实供电和信号电平"
+        ],
+        "accessories": [
+          "ws2812"
+        ],
+        "capabilities": [
+          "pin.digital"
+        ]
+      }
+    },
+    {
+      "id": "tf_sine",
+      "path": "example/03-Machine-Learning/01-TFLite/sine_once.py",
+      "title": "第一次推理：预测正弦值",
+      "description": "无需摄像头。用 2488 字节的 sine.tflite 学习 INT8 量化、回归和释放。输入 1.57，结果约为 1。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.tflite",
+          "storage.flash"
+        ],
+        "symbols": [
+          "tflite.Model.predict",
+          "tflite.Model.deinit"
+        ],
+        "files": [
+          "/flash/sine.tflite"
+        ]
+      }
+    },
+    {
+      "id": "hand_photo",
+      "path": "example/03-Machine-Learning/00-ESP-DL/hand_photo.py",
+      "title": "在照片中找手掌并画框",
+      "description": "无需摄像头。手掌检测使用 ESPDet Pico Hand 和基线 JPEG，向上位机预览。手势分类需要另配模型。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.ESPDet.detect",
+          "espdl.ESPDet.deinit",
+          "image.load",
+          "image.Image.draw_rectangle",
+          "image.Image.flush"
+        ],
+        "files": [
+          "/flash/espdet_pico_224_224_hand.espdl",
+          "/flash/hand.jpg"
+        ]
+      }
+    },
+    {
+      "id": "tf_person",
+      "path": "example/03-Machine-Learning/01-TFLite/person_detection.py",
+      "title": "判断有没有人",
+      "description": "画面中是否有人？用 MobileNet 对 96×96 灰度图做二分类，输出有人和无人分数。需要行人框请查 pedestrian。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.tflite",
+          "camera",
+          "storage.flash"
+        ],
+        "symbols": [
+          "tflite.Model.predict",
+          "tflite.Model.deinit",
+          "image.Image.flush",
+          "sensor.snapshot"
+        ],
+        "files": [
+          "/flash/person_detect.tflite"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "pedestrian",
+      "path": "example/03-Machine-Learning/00-ESP-DL/pedestrian_detect.py",
+      "title": "行人检测与定位",
+      "description": "找出画面中的人并画框。PicoDet 行人模型使用 PedestrianDetect 解码，返回位置和分数。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.PedestrianDetect.detect",
+          "espdl.PedestrianDetect.deinit",
+          "image.Image.flush",
+          "sensor.snapshot"
+        ],
+        "files": [
+          "/flash/pedestrian_detect/pedestrian_detect_pico.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "espdet_face",
+      "path": "example/03-Machine-Learning/00-ESP-DL/espdet_pico.py",
+      "title": "人脸检测与画框",
+      "description": "只定位人脸，不能识别身份。实时手掌检测可将 MODEL 换成 espdet_pico_224_224_hand.espdl 并核对路径。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.ESPDet.detect",
+          "espdl.ESPDet.deinit",
+          "image.Image.flush",
+          "sensor.snapshot"
+        ],
+        "files": [
+          "/flash/espdet_pico_224_224_face.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "yolo_lcd",
+      "path": "example/03-Machine-Learning/00-ESP-DL/yolo11_lcd.py",
+      "title": "通用物体检测并在屏幕画框",
+      "description": "识别多个物品及其位置，用 YOLO11n COCO 80 类模型。需要独占 LCD。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "display.lcd",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.YOLO11.detect",
+          "espdl.YOLO11.deinit",
+          "display.Display.deinit",
+          "sensor.snapshot",
+          "display.Display.write"
+        ],
+        "files": [
+          "/flash/espdet_yolo11n_160_160_coco.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      }
+    },
+    {
+      "id": "pose",
+      "path": "example/03-Machine-Learning/00-ESP-DL/yolo11n_pose.py",
+      "title": "人体姿态与骨架关键点",
+      "description": "YOLO11n Pose 输出人体框和 17 个关键点，不做手指关节定位。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.YOLO11nPose.detect",
+          "espdl.YOLO11nPose.deinit",
+          "image.Image.flush",
+          "sensor.snapshot"
+        ],
+        "files": [
+          "/flash/espdet_yolo11n_pose_160_160_coco.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "single_object",
+      "path": "example/03-Machine-Learning/00-ESP-DL/imagenet_cls_lcd.py",
+      "title": "识别单件物品并显示名称",
+      "description": "只识别一个物品时居中取景，用 MobileNetV2 做 ImageNet 分类。另备兼容权重，显示最高分标签，部分有中文翻译，无位置框。需要独占 LCD。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "display.lcd",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.ImageNetCls.classify",
+          "espdl.ImageNetCls.deinit",
+          "display.Display.deinit",
+          "image.Image.draw_string_utf8",
+          "sensor.snapshot",
+          "display.Display.write"
+        ],
+        "files": [
+          "/flash/imagenet_cls_mobilenetv2_s8_v1.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      }
+    },
+    {
+      "id": "espdl_raw",
+      "path": "example/03-Machine-Learning/00-ESP-DL/espdet_pico_python.py",
+      "title": "自定义图像模型的输出解码",
+      "description": "以 ESPDet Pico Face 为例读取原始张量，用 Python 解码和还原目标位置。换模型要重新核对输出布局。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.Model.predict",
+          "espdl.Model.deinit",
+          "espdl.Model.inputs",
+          "espdl.Model.outputs",
+          "image.Image.flush",
+          "sensor.snapshot"
+        ],
+        "files": [
+          "/flash/espdet_pico_224_224_face.espdl"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "pico_photo",
+      "path": "example/03-Machine-Learning/00-ESP-DL/espdet_photo.py",
+      "title": "一张照片试六种 ESPDet 模型",
+      "description": "默认用 cat_dog 分辨猫狗。准备基线 JPEG，只上传 TASK 对应的一个权重。改成 cat、dog、hand、face 或 hardhat 时替换默认模型文件。face 只定位人脸。结果输出到串口和电脑预览。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.ESPDet.detect",
+          "espdl.ESPDet.deinit",
+          "image.load",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.draw_string"
+        ],
+        "files": [
+          "/flash/espdet_pico_224_224_cat_dog.espdl",
+          "/flash/photo.jpg"
+        ]
+      }
+    },
+    {
+      "id": "track_photos",
+      "path": "example/03-Machine-Learning/00-ESP-DL/nanotrack_photos.py",
+      "title": "用两张照片跟踪同一个物体",
+      "description": "准备两张同尺寸的基线 JPEG，建议 320×240。第一张将目标放在画面中心，目标宽高约 80 像素，第二张只移动少许。观察打印的坐标是否跟随移动。None 表示没有可靠匹配。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.NanoTrack.init",
+          "espdl.NanoTrack.track",
+          "espdl.NanoTrack.deinit",
+          "image.load",
+          "image.Image.flush",
+          "image.Image.draw_rectangle"
+        ],
+        "files": [
+          "/flash/template_deploy.espdl",
+          "/flash/search_deploy.espdl",
+          "/flash/head_deploy.espdl",
+          "/flash/first.jpg",
+          "/flash/second.jpg"
+        ]
+      }
+    },
+    {
+      "id": "tf_curve",
+      "path": "example/03-Machine-Learning/01-TFLite/sine.py",
+      "title": "对比预测曲线和正弦曲线",
+      "description": "将同一个正弦模型放在 SD 卡根目录，打开电脑预览。观察绿色预测曲线与灰色参考曲线的差异。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.tflite",
+          "storage.flash"
+        ],
+        "symbols": [
+          "tflite.Model.predict",
+          "tflite.Model.deinit",
+          "image.Image.flush",
+          "image.Image.draw_line",
+          "image.Image.draw_circle"
+        ],
+        "files": [
+          "/flash/sine.tflite"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "face_identity",
+      "path": "example/03-Machine-Learning/00-ESP-DL/face_identity.py",
+      "title": "人脸识别：登记、比对和删除",
+      "description": "无需摄像头。用两人的单人照片登记，再用第三张照片查询身份与相似度，演示删除。请征得本人同意。模板仅在本次运行中有效。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "ai.face_recognition",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.FaceRecognizer.enroll",
+          "espdl.FaceRecognizer.recognize",
+          "espdl.FaceRecognizer.deinit",
+          "image.load",
+          "espdl.FaceRecognizer.ids",
+          "espdl.FaceRecognizer.delete"
+        ],
+        "files": [
+          "/flash/human_face_detect_msr_s8_v1.espdl",
+          "/flash/human_face_detect_mnp_s8_v1.espdl",
+          "/flash/human_face_feat_mfn_s8_v1.espdl",
+          "/flash/alice.jpg",
+          "/flash/bob.jpg",
+          "/flash/query.jpg"
+        ]
+      }
+    },
+    {
+      "id": "face_identity_lcd",
+      "path": "example/03-Machine-Learning/00-ESP-DL/face_identity_lcd.py",
+      "title": "摄像头人脸识别与屏幕标注",
+      "description": "登记两张单人照片，用摄像头识别已登记人员并在 LCD 显示姓名或未知。请征得本人同意。模板仅在本次运行中有效。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "ai.face_recognition",
+          "camera",
+          "display.lcd",
+          "storage.flash"
+        ],
+        "symbols": [
+          "espdl.FaceRecognizer.enroll",
+          "espdl.FaceRecognizer.recognize",
+          "espdl.FaceRecognizer.deinit",
+          "image.load",
+          "display.Display.write",
+          "display.Display.deinit",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.draw_rectangle",
+          "image.Image.draw_string"
+        ],
+        "files": [
+          "/flash/human_face_detect_msr_s8_v1.espdl",
+          "/flash/human_face_detect_mnp_s8_v1.espdl",
+          "/flash/human_face_feat_mfn_s8_v1.espdl",
+          "/flash/alice.jpg",
+          "/flash/bob.jpg"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      }
+    },
+    {
+      "id": "water_level_threshold",
+      "path": "example/labplus/environment/water_level_threshold.py",
+      "title": "水位原始值与阈值",
+      "description": "把信号线接 GPIO42（P0），改变探头接触水面的深度，保持控制板干燥。",
+      "observe": "每半秒输出一次 0～4095 的读数和触发状态。驱动在读数大于等于阈值时触发，detect 会再采样一次。",
+      "change": "分别记下两种状态的典型值，把 THRESHOLD 改成两者中点，再观察触发位置。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.analog"
+        ],
+        "symbols": [
+          "water_level.WaterLevelSensor.get_raw_val",
+          "water_level.WaterLevelSensor.set_threshold",
+          "water_level.WaterLevelSensor.detect",
+          "water_level.WaterLevelSensor.deinit"
+        ],
+        "external": [
+          "water_level",
+          "确认模拟输出和 GPIO42 的输入范围匹配"
+        ],
+        "accessories": [
+          "water_level"
+        ]
+      }
+    },
+    {
+      "id": "gas_threshold",
+      "path": "example/labplus/environment/gas_threshold.py",
+      "title": "气体原始值与阈值",
+      "description": "把信号线接 GPIO42（P0），按模块说明预热，记录通风环境下的基线。只观察相对变化，不用于安全报警。",
+      "observe": "每半秒输出一次 0～4095 的读数和触发状态。驱动在读数大于等于阈值时触发，detect 会再采样一次。",
+      "change": "分别记下两种状态的典型值，把 THRESHOLD 改成两者中点，再观察触发位置。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.analog"
+        ],
+        "symbols": [
+          "gas.GasSensor.get_raw_val",
+          "gas.GasSensor.set_threshold",
+          "gas.GasSensor.detect",
+          "gas.GasSensor.deinit"
+        ],
+        "external": [
+          "gas",
+          "确认模拟输出和 GPIO42 的输入范围匹配"
+        ],
+        "accessories": [
+          "gas"
+        ]
+      }
+    },
+    {
+      "id": "soil_humidity_threshold",
+      "path": "example/labplus/environment/soil_humidity_threshold.py",
+      "title": "土壤湿度原始值与阈值",
+      "description": "把信号线接 GPIO42（P0），比较干土和湿土的读数，不把原始值当成百分比。",
+      "observe": "每半秒输出一次 0～4095 的读数和触发状态。驱动在读数小于等于阈值时触发，detect 会再采样一次。",
+      "change": "分别记下两种状态的典型值，把 THRESHOLD 改成两者中点，再观察触发位置。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.analog"
+        ],
+        "symbols": [
+          "soil_humidity.SoilHumiditySensor.get_raw_val",
+          "soil_humidity.SoilHumiditySensor.set_threshold",
+          "soil_humidity.SoilHumiditySensor.detect",
+          "soil_humidity.SoilHumiditySensor.deinit"
+        ],
+        "external": [
+          "soil_humidity",
+          "确认模拟输出和 GPIO42 的输入范围匹配"
+        ],
+        "accessories": [
+          "soil_humidity"
+        ]
+      }
+    },
+    {
+      "id": "ir_obstacle_threshold",
+      "path": "example/labplus/environment/ir_obstacle_threshold.py",
+      "title": "红外避障原始值与阈值",
+      "description": "把信号线接 GPIO42（P0），把白纸靠近探头再移开。",
+      "observe": "每半秒输出一次 0～4095 的读数和触发状态。驱动在读数小于等于阈值时触发，detect 会再采样一次。",
+      "change": "分别记下两种状态的典型值，把 THRESHOLD 改成两者中点，再观察触发位置。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.analog"
+        ],
+        "symbols": [
+          "ir_obstacle.IRObstacle.get_raw_val",
+          "ir_obstacle.IRObstacle.set_threshold",
+          "ir_obstacle.IRObstacle.detect",
+          "ir_obstacle.IRObstacle.deinit"
+        ],
+        "external": [
+          "ir_obstacle",
+          "确认模拟输出和 GPIO42 的输入范围匹配"
+        ],
+        "accessories": [
+          "ir_obstacle"
+        ]
+      }
+    },
+    {
+      "id": "wire_temperature",
+      "path": "example/labplus/environment/wire_temperature.py",
+      "title": "DS18B20 单总线测温",
+      "description": "数据线接 GPIO42，核对供电和上拉。先搜索地址，同一条数据线可接多个探头。",
+      "observe": "一轮转换完成后打印每个探头的地址和摄氏温度。找不到地址时先检查上拉。",
+      "change": "再接一个探头，观察地址和温度如何对应。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "ds18x20.DS18X20.scan",
+          "ds18x20.DS18X20.convert_temp",
+          "ds18x20.DS18X20.read_temp"
+        ],
+        "external": [
+          "ds18b20"
+        ],
+        "modules": [
+          "onewire"
+        ],
+        "accessories": [
+          "ds18b20"
+        ]
+      }
+    },
+    {
+      "id": "servo_center",
+      "path": "example/labplus/control/servo_center.py",
+      "title": "舵机回中与小角度摆动",
+      "description": "将信号线接 GPIO42。先核对角度范围和脉宽，独立供电并共地，卸下负载。",
+      "observe": "舵机从中位向两边小幅移动后回中，最后关闭 PWM。",
+      "change": "只在舵机标称范围内调整角度序列。若抖动，先核查供电。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.pwm"
+        ],
+        "symbols": [
+          "servo.Servo.write_angle",
+          "servo.Servo.deinit"
+        ],
+        "external": [
+          "servo"
+        ],
+        "accessories": [
+          "servo"
+        ]
+      }
+    },
+    {
+      "id": "nec_keys",
+      "path": "example/labplus/input/nec_keys.py",
+      "title": "接收 NEC 红外遥控器按键",
+      "description": "把解调接收头输出接 GPIO42，按下遥控器上的按键。",
+      "observe": "收到完整帧时输出键码与重复次数。长按会出现重复帧。",
+      "change": "在检测到新按键且重复次数为零时才增加计数。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "ir_remote.IRReceiver.scan"
+        ],
+        "external": [
+          "ir-remote"
+        ],
+        "accessories": [
+          "ir-remote"
+        ]
+      }
+    },
+    {
+      "id": "dust_sample",
+      "path": "example/labplus/environment/dust_sample.py",
+      "title": "粉尘模块采样与平均值",
+      "description": "按模块规格确认分压和基线。模拟输出接 GPIO42，LED 控制接 GPIO43，参数仅为起点。",
+      "observe": "输出一次估算值和五次平均值。未标定的数值只用于比较相对变化。",
+      "change": "保持环境相同，比较不同采样次数的波动。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "pin.analog",
+          "pin.digital"
+        ],
+        "symbols": [
+          "pm25.PM25.read",
+          "pm25.PM25.dustDensity_average",
+          "pm25.PM25.deinit"
+        ],
+        "external": [
+          "pm25"
+        ],
+        "accessories": [
+          "pm25"
+        ]
+      }
+    },
+    {
+      "id": "ambient_light_demo",
+      "path": "example/labplus/environment/ambient_light_demo.py",
+      "title": "外接光照传感器",
+      "description": "接到默认 I²C 插座，核对地址 0x23。程序复用板载总线。",
+      "observe": "遮挡探头时读数变小。",
+      "change": "把外接和板载光照探头朝向不同方向，比较读数。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "ambient_light.AmbientLight.getLight"
+        ],
+        "external": [
+          "ambient_light"
+        ],
+        "accessories": [
+          "ambient_light"
+        ]
+      }
+    },
+    {
+      "id": "forece_demo",
+      "path": "example/labplus/environment/forece_demo.py",
+      "title": "称重和力的换算",
+      "description": "接到默认 I²C 插座，核对地址 0x50。程序复用板载总线。",
+      "observe": "出现克和牛顿两列。驱动限制克数范围为 0～2000。",
+      "change": "用两件质量不同的物品比较两列比值。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "forece.Forece.read_sensor_data",
+          "forece.Forece.read"
+        ],
+        "external": [
+          "forece"
+        ],
+        "accessories": [
+          "forece"
+        ]
+      }
+    },
+    {
+      "id": "delvebit_demo",
+      "path": "example/labplus/environment/delvebit_demo.py",
+      "title": "DelveBit 力传感器",
+      "description": "接到默认 I²C 插座，核对地址 0x6f。程序复用板载总线。",
+      "observe": "读数来自有符号大端整数除以 100，单位以探头为准。",
+      "change": "比较无负载和轻压状态下的数值与符号。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "delvebit.DelveBit.common_measure"
+        ],
+        "external": [
+          "delvebit-force"
+        ],
+        "accessories": [
+          "delvebit-force"
+        ]
+      }
+    },
+    {
+      "id": "solar_demo",
+      "path": "example/labplus/environment/solar_demo.py",
+      "title": "太阳能追光板四路光强",
+      "description": "接到默认 I²C 插座，核对地址 0x12。程序复用板载总线。",
+      "observe": "四路读数中最亮的一路用下标 0～3 表示。",
+      "change": "依次遮住四个区域，标出下标对应的物理方向。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "solar.SolarPanel.get_light_val"
+        ],
+        "external": [
+          "solar"
+        ],
+        "accessories": [
+          "solar"
+        ]
+      }
+    },
+    {
+      "id": "max30102_demo",
+      "path": "example/labplus/input/max30102_demo.py",
+      "title": "MAX30102 双通道光学采样",
+      "description": "接到默认 I²C 插座，核对地址 0x57。程序复用板载总线。",
+      "observe": "打印红光和红外两组原始采样，结束时关闭传感器。",
+      "change": "比较遮挡前后的数值。仅作光学实验，不用于医疗判断。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "max30102.MAX30102.read_fifo",
+          "max30102.MAX30102.setup",
+          "max30102.MAX30102.read_sequential",
+          "max30102.MAX30102.shutdown"
+        ],
+        "external": [
+          "max30102"
+        ],
+        "accessories": [
+          "max30102"
+        ]
+      }
+    },
+    {
+      "id": "apds9960_demo",
+      "path": "example/labplus/input/apds9960_demo.py",
+      "title": "APDS9960 手势识别",
+      "description": "接到默认 I²C 插座，核对地址 0x39。程序复用板载总线。",
+      "observe": "手在探头前划过时出现手势结果。",
+      "change": "改变方向和距离，比较输出。没有数据时检查遮挡和光照。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "apds9960.Gesture.readGesture",
+          "apds9960.Gesture.enableGestureSensor",
+          "apds9960.Gesture.isGestureAvailable",
+          "apds9960.Gesture.disablePower"
+        ],
+        "external": [
+          "apds9960"
+        ],
+        "accessories": [
+          "apds9960"
+        ]
+      }
+    },
+    {
+      "id": "paj7620_demo",
+      "path": "example/labplus/input/paj7620_demo.py",
+      "title": "PAJ7620 芯片检查与手势码",
+      "description": "接到默认 I²C 插座，核对地址 0x73。程序复用板载总线。",
+      "observe": "默认只验证芯片 ID 为 0x20。提供厂商的寄存器配置后才读取手势。",
+      "change": "将 profile 换成与模块匹配的寄存器和值的二元组列表，再挥手观察非零码。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "paj7620.PAJ7620.return_gesture",
+          "paj7620.PAJ7620.paj7620ReadReg"
+        ],
+        "external": [
+          "paj7620"
+        ],
+        "accessories": [
+          "paj7620"
+        ]
+      }
+    },
+    {
+      "id": "mddrv8837_demo",
+      "path": "example/labplus/robot/mddrv8837_demo.py",
+      "title": "四路电机扩展板点动",
+      "description": "接到默认 I²C 插座，核对地址 0x20。先断开其他负载，确认驱动板供电并架空轮子。",
+      "observe": "初始化会重设四路输出，1 号电机短暂转动后停止。",
+      "change": "先断电换线，再把电机编号改成实际接入的通道。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c",
+          "mddrv8837.MDDRV8837.set_motor",
+          "mddrv8837.MDDRV8837.begin",
+          "mddrv8837.MDDRV8837.stop_motor"
+        ],
+        "external": [
+          "mddrv8837"
+        ],
+        "accessories": [
+          "mddrv8837"
+        ]
+      }
+    },
+    {
+      "id": "atgm336h_uart",
+      "path": "example/labplus/serial/atgm336h_uart.py",
+      "title": "定位模块读取 RMC 报文",
+      "description": "UART1 的 TX 接 GPIO42，RX 接 GPIO43，收发交叉且共地。示例使用 9600 波特，运行前核对模块设置。",
+      "observe": "有效定位时输出 UTC 时间。无定位时先检查卫星信号与报文类型。",
+      "change": "修改串口超时时间，比较无响应和正常响应的等待时间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "ATGM336H_5N.GPS.GNSS_Read",
+          "ATGM336H_5N.GPS.GNSS_Parese"
+        ],
+        "external": [
+          "atgm336h",
+          "确认线序、接口电平和波特率"
+        ],
+        "accessories": [
+          "atgm336h"
+        ]
+      }
+    },
+    {
+      "id": "weather_uart",
+      "path": "example/labplus/serial/weather_uart.py",
+      "title": "气象站 Modbus 雨量",
+      "description": "UART1 的 TX 接 GPIO42，RX 接 GPIO43，收发交叉且共地。示例使用 9600 波特，运行前核对模块设置。",
+      "observe": "读取站号 10 的雨量寄存器。RS-485 设备需要匹配的收发转换器。",
+      "change": "修改串口超时时间，比较无响应和正常响应的等待时间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "weather.WEATHER.read_rainfall"
+        ],
+        "external": [
+          "weather",
+          "确认线序、接口电平和波特率"
+        ],
+        "accessories": [
+          "weather"
+        ]
+      }
+    },
+    {
+      "id": "xgo_uart",
+      "path": "example/labplus/serial/xgo_uart.py",
+      "title": "XGO 机器人电量查询",
+      "description": "UART1 的 TX 接 GPIO42，RX 接 GPIO43，收发交叉且共地。示例使用 115200 波特，运行前核对模块设置。",
+      "observe": "输出电池读数，不发送动作指令。",
+      "change": "修改串口超时时间，比较无响应和正常响应的等待时间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "xgo.XGO.read_battery"
+        ],
+        "external": [
+          "xgo",
+          "确认线序、接口电平和波特率"
+        ],
+        "accessories": [
+          "xgo"
+        ]
+      }
+    },
+    {
+      "id": "camera_uart_receive",
+      "path": "example/labplus/serial/camera_uart_receive.py",
+      "title": "串口视觉模块接收数据帧",
+      "description": "UART1 的 TX 接 GPIO42，RX 接 GPIO43，收发交叉且共地。示例使用 115200 波特，运行前核对模块设置。",
+      "observe": "视觉模块需主动发送匹配协议的帧。收到后打印命令、子类型和原始数据。",
+      "change": "按实际模块选择 K210、K230 或 V831。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "camera_uart.CameraUART.receive"
+        ],
+        "external": [
+          "camera-uart",
+          "确认线序、接口电平和波特率"
+        ],
+        "accessories": [
+          "camera-uart"
+        ]
+      }
+    },
+    {
+      "id": "wifi_station",
+      "path": "example/06-Peripherals/08-WiFi/station.py",
+      "title": "Wi-Fi 连接与地址检查",
+      "description": "在自己电脑上的示例副本填写 SSID 和密码，使用可接入的热点。",
+      "observe": "串口打印 IP、子网掩码、网关和 DNS。已连接时沿用当前网络。",
+      "change": "断网后重试，观察 10 秒超时。请勿把含密码的副本发给 AI。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.wifi"
+        ],
+        "external": [
+          "可用的 Wi-Fi 和本地凭据"
+        ],
+        "modules": [
+          "network"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "wifi_signal",
+      "path": "example/labplus/network/wifi_signal.py",
+      "title": "Wi-Fi 扫描和信号强度",
+      "description": "用 STA 接口扫描可见的热点，无需输入密码。",
+      "observe": "按信号从强到弱打印前五项的名称、信道和 RSSI，结束时恢复接口原有开关状态。",
+      "change": "改变开发板位置再测一次。RSSI 越接近零，接收信号通常越强。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.wifi"
+        ],
+        "modules": [
+          "network"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "mqtt_loopback",
+      "path": "example/labplus/network/mqtt_loopback.py",
+      "title": "MQTT 第一次发布和订阅",
+      "description": "先连接 Wi-Fi，填写局域网测试 Broker 地址，给每组同学分配不同 TOPIC。订阅完成后向同一主题发一条消息。",
+      "observe": "串口出现 hello 时才证明消息走完发布、转发和接收。超时先核对主题、权限与网络。",
+      "change": "在电脑上订阅同一主题，对照板端的发送和接收。明文示例只发测试数据。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.mqtt.client"
+        ],
+        "symbols": [
+          "siot.MqttClient.connect",
+          "siot.MqttClient.publish",
+          "siot.MqttClient.disconnect",
+          "siot.MqttClient.subscribe",
+          "siot.MqttClient.message",
+          "siot.MqttClient.mqtt_check_msg"
+        ],
+        "external": [
+          "已连接 Wi-Fi",
+          "自己控制的测试 MQTT Broker，允许该主题收发"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "mqtt_light",
+      "path": "example/labplus/network/mqtt_light.py",
+      "title": "MQTT 发布 JSON 光照数据",
+      "description": "先完成回环实验。填写 BROKER，用电脑订阅 TOPIC，然后遮挡光照传感器。",
+      "observe": "每秒发一条带序号和 lux 的 JSON 消息，共十条。",
+      "change": "为每组设备设置独立主题，修改采样周期并检查序号。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.mqtt.client",
+          "sensor.light",
+          "data.json"
+        ],
+        "symbols": [
+          "siot.MqttClient.connect",
+          "siot.MqttClient.publish",
+          "siot.MqttClient.disconnect",
+          "mpython.light.init",
+          "mpython.light.read",
+          "mpython.light.deinit"
+        ],
+        "external": [
+          "已连接 Wi-Fi",
+          "自己控制的测试 MQTT Broker，允许该主题收发"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "mqtt_receive",
+      "path": "example/labplus/network/mqtt_receive.py",
+      "title": "MQTT 订阅指令与回调",
+      "description": "填写 BROKER，电脑向 lab/desk01/command 发布文本 ON 或 OFF。程序只在本地打印。",
+      "observe": "回调没有参数，通过 message 读取最新文本。30 秒内持续轮询，只接受列出的两条命令。",
+      "change": "尝试发送其他字符串，确认它们被忽略。勿直接执行收到的文本。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.mqtt.client"
+        ],
+        "symbols": [
+          "siot.MqttClient.connect",
+          "siot.MqttClient.subscribe",
+          "siot.MqttClient.message",
+          "siot.MqttClient.mqtt_check_msg",
+          "siot.MqttClient.disconnect"
+        ],
+        "external": [
+          "已连接 Wi-Fi",
+          "自己控制的测试 MQTT Broker，允许该主题收发"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "mqtt_home",
+      "path": "example/labplus/network/mqtt_home.py",
+      "title": "智能家居端点注册与状态上报",
+      "description": "先连 Wi-Fi。填写 BROKER，电脑订阅 sh/v1/desk01，按一次 A 键。",
+      "observe": "先看到 register，再看到十次 state 消息。内容包含端点编号和按键状态。",
+      "change": "改变 topic_key 和客户端编号，比较两块板的消息来源。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.mqtt.client",
+          "button.a"
+        ],
+        "symbols": [
+          "smart_home_mqtt.SmartHomeMQTT.register_endpoint",
+          "smart_home_mqtt.SmartHomeMQTT.connect",
+          "smart_home_mqtt.SmartHomeMQTT.publish_state",
+          "smart_home_mqtt.SmartHomeMQTT.disconnect",
+          "mpython.button_a.is_pressed"
+        ],
+        "external": [
+          "已连接 Wi-Fi",
+          "自己控制的测试 MQTT Broker，允许该主题收发"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "http_status",
+      "path": "example/labplus/network/http_status.py",
+      "title": "局域网 HTTP 查询按键",
+      "description": "先连可信局域网。电脑浏览器打开串口打印的网址，刷新页面时按住 A 键。",
+      "observe": "浏览器收到含 pressed 的 JSON。程序阻塞等待一次请求，处理后退出。",
+      "change": "把路径换成未注册的地址观察 404。这个实验不提供远程执行功能。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.http.local",
+          "button.a"
+        ],
+        "symbols": [
+          "tinywebio.Server.route",
+          "tinywebio.Server.start",
+          "tinywebio.Server.poll",
+          "tinywebio.Server.stop",
+          "mpython.button_a.is_pressed"
+        ],
+        "external": [
+          "同一可信局域网内的浏览器"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "udp_echo",
+      "path": "example/labplus/network/udp_echo.py",
+      "title": "UDP 本机回环",
+      "description": "用两个 UDP 套接字在开发板内部收发数据，无需第二台设备。",
+      "observe": "收到 bytes 类型的 ping。超时后会释放两个套接字。",
+      "change": "将消息改成 JSON 编码的字节串，比较发送长度。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.socket"
+        ],
+        "modules": [
+          "socket"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "audio_level",
+      "path": "example/labplus/audio/audio_level.py",
+      "title": "声音强弱与实时电平",
+      "description": "安静几秒，再轻轻拍手。麦克风只采样，不保存录音。",
+      "observe": "每 100 毫秒打印一次相对电平，拍手时一般会升高。读数没有经过声压级校准。",
+      "change": "收集 20 次环境读数，再选一个高于背景的触发阈值。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.record"
+        ],
+        "symbols": [
+          "audio.recorder_init",
+          "audio.loudness",
+          "audio.recorder_deinit"
+        ]
+      }
+    },
+    {
+      "id": "audio_tone",
+      "path": "example/labplus/audio/audio_tone.py",
+      "title": "不用音频文件播放提示音",
+      "description": "调低音量。用数学函数合成 440 Hz 正弦波，直接写入左右声道。",
+      "observe": "听到约半秒的提示音。每帧有两个有符号 16 位采样值，采样率 16000 Hz。",
+      "change": "把 440 改成 880，保持音量不变，比较音高。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.playback",
+          "data.binary",
+          "python.math"
+        ],
+        "symbols": [
+          "audio.init",
+          "audio.volume",
+          "audio.write",
+          "audio.deinit"
+        ]
+      }
+    },
+    {
+      "id": "audio_pcm",
+      "path": "example/labplus/audio/audio_pcm.py",
+      "title": "在内存中录音并回放",
+      "description": "获得同意后再运行。短录音仅保存在内存中，先释放麦克风再启用扬声器。",
+      "observe": "先说一个字，随后听到约一秒回放。缓冲区共 64000 字节。",
+      "change": "把块数从 50 减到 25，解释时长为何减半。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.record",
+          "audio.playback"
+        ],
+        "symbols": [
+          "audio.init",
+          "audio.readinto",
+          "audio.write",
+          "audio.volume",
+          "audio.deinit"
+        ]
+      }
+    },
+    {
+      "id": "audio_wav",
+      "path": "example/labplus/audio/audio_wav.py",
+      "title": "录制 WAV 文件",
+      "description": "录音前先征得同意，确认 /flash 可写且有空间。为避免覆盖旧录音，已有同名文件时会停止。",
+      "observe": "录音三秒后打印路径与文件字节数。随后可运行本地播放实验。",
+      "change": "换一个新文件名并改用 .opus 扩展名，比较相同时长的文件大小。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.record",
+          "storage.flash"
+        ],
+        "symbols": [
+          "audio.recorder_init",
+          "audio.record",
+          "audio.recorder_deinit"
+        ],
+        "external": [
+          "可写的 /flash 和充足空间"
+        ]
+      }
+    },
+    {
+      "id": "audio_file",
+      "path": "example/labplus/audio/audio_file.py",
+      "title": "本地播放 WAV 或 MP3",
+      "description": "先录制 lesson.wav，或把 SOURCE 换成自己上传的 MP3 路径。",
+      "observe": "后台播放器播放文件，最长演示 30 秒。状态 4 表示自然结束。",
+      "change": "改用同一段音频的不同格式，观察耗时。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.playback",
+          "storage.files",
+          "storage.flash"
+        ],
+        "symbols": [
+          "audio.player_init",
+          "audio.set_volume",
+          "audio.play",
+          "audio.player_status",
+          "audio.stop",
+          "audio.player_deinit"
+        ],
+        "files": [
+          "/flash/lesson.wav"
+        ]
+      }
+    },
+    {
+      "id": "audio_buttons",
+      "path": "example/labplus/audio/audio_buttons.py",
+      "title": "按键暂停与恢复音乐",
+      "description": "上传长度超过十秒的 MP3。播放时短按 A 键暂停，再按一次恢复。",
+      "observe": "播放状态在 1 和 2 之间切换。示例 30 秒后停止并释放播放器。",
+      "change": "把 30 秒改长，测试歌曲自然结束的状态。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.playback",
+          "storage.files",
+          "button.a",
+          "storage.flash"
+        ],
+        "symbols": [
+          "audio.player_init",
+          "audio.set_volume",
+          "audio.play",
+          "audio.player_status",
+          "audio.stop",
+          "audio.player_deinit",
+          "audio.pause",
+          "audio.resume",
+          "mpython.button_a.was_pressed"
+        ],
+        "files": [
+          "/flash/music.mp3"
+        ]
+      }
+    },
+    {
+      "id": "audio_stream",
+      "path": "example/labplus/audio/audio_stream.py",
+      "title": "播放局域网 HTTP 音频",
+      "description": "先连 Wi-Fi，把 SOURCE 填为自有局域网服务器上可直接访问的 MP3 文件地址。",
+      "observe": "最多试听 30 秒。若无法播放，先在同网段电脑核对地址能否直接返回音频。",
+      "change": "比较相同文件在本地和局域网开始播放的时间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.playback",
+          "network.wifi"
+        ],
+        "symbols": [
+          "audio.player_init",
+          "audio.set_volume",
+          "audio.play",
+          "audio.player_status",
+          "audio.stop",
+          "audio.player_deinit"
+        ],
+        "external": [
+          "已连接 Wi-Fi",
+          "局域网音频服务器"
+        ],
+        "modules": [
+          "network"
+        ]
+      }
+    },
+    {
+      "id": "vision_pixels",
+      "path": "example/labplus/vision/vision_pixels.py",
+      "title": "像素、裁剪和放大",
+      "description": "创建 RGB565 画布，在左上角画红块，读取一个像素。",
+      "observe": "串口打印颜色和裁剪后的尺寸。预览中只剩选中的局部。",
+      "change": "改变 roi 的起点，检查预览中红块的位置。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.get_pixel",
+          "image.Image.draw_rectangle",
+          "image.Image.copy",
+          "image.Image.width",
+          "image.Image.height",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_stats",
+      "path": "example/labplus/vision/vision_stats.py",
+      "title": "灰度直方图和区域统计",
+      "description": "画一张半暗半亮的灰度图。ROI 由左上角坐标和宽高组成。",
+      "observe": "左右区域平均亮度分别为 40 和 200，整幅图均值约 120。",
+      "change": "把亮半边改为 100，预测平均值再运行。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.draw_rectangle",
+          "image.Image.get_statistics",
+          "image.Image.get_histogram",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_threshold",
+      "path": "example/labplus/vision/vision_threshold.py",
+      "title": "灰度阈值与二值化",
+      "description": "生成八个从暗到亮的色阶，保留 128～255 之间的像素。",
+      "observe": "左半变黑、右半变白。程序打印阈值两侧的像素。",
+      "change": "把下限改成 64，数一数白色色阶增加了几段。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.draw_rectangle",
+          "image.Image.binary",
+          "image.Image.get_pixel",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_noise",
+      "path": "example/labplus/vision/vision_noise.py",
+      "title": "用中值滤波去掉孤立噪点",
+      "description": "在黑色背景加入白色方块和几个独立的白点。",
+      "observe": "串口对比同一噪点处理前后的灰度。方块内部保持明亮。",
+      "change": "把 median(1) 改为 mean(1)，比较噪点残留。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.draw_rectangle",
+          "image.Image.median",
+          "image.Image.get_pixel",
+          "image.Image.set_pixel",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_morph",
+      "path": "example/labplus/vision/vision_morph.py",
+      "title": "腐蚀和膨胀清理小亮点",
+      "description": "先腐蚀再膨胀，观察一个孤立点和大方块的区别。",
+      "observe": "孤立点消失，大块区域仍然存在。",
+      "change": "反转操作顺序，在方块内部加一个黑点，观察能否补洞。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.set_pixel",
+          "image.Image.draw_rectangle",
+          "image.Image.erode",
+          "image.Image.dilate",
+          "image.Image.get_pixel",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_delta",
+      "path": "example/labplus/vision/vision_delta.py",
+      "title": "图像差分定位变化",
+      "description": "用两张画布模拟物体移动。对比前后两帧，标出发生变化的区域。",
+      "observe": "出现两个变化块，分别对应旧位置和新位置。",
+      "change": "让两个方块部分重叠，解释为何重叠位置变黑。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas",
+          "vision.blobs"
+        ],
+        "symbols": [
+          "image.Image.draw_rectangle",
+          "image.Image.difference",
+          "image.Image.find_blobs",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_colors",
+      "path": "example/labplus/vision/vision_colors.py",
+      "title": "用 LAB 阈值查找红色色块",
+      "description": "在同一画布放红色和绿色两个圆。打印红色的 LAB 值，再用阈值筛选。",
+      "observe": "红色圆被白框圈出，串口打印色块中心。",
+      "change": "改用绿色的 LAB 值调整阈值。实际摄像头画面要重新采样。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas",
+          "vision.blobs"
+        ],
+        "symbols": [
+          "image.Image.draw_circle",
+          "image.Image.find_blobs",
+          "image.Image.draw_rectangle",
+          "image.Image.flush",
+          "image.rgb_to_lab"
+        ]
+      }
+    },
+    {
+      "id": "vision_qr_roundtrip",
+      "path": "example/labplus/vision/vision_qr_roundtrip.py",
+      "title": "生成二维码并在内存中识别",
+      "description": "画一个带留白的二维码，直接读取同一幅图，无需摄像头。",
+      "observe": "输出 labplus-42。没有结果时检查二维码大小、对比度和周围留白。",
+      "change": "改成自己的短文本，保持整码在画布内。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.qrcode",
+          "vision.qrcode"
+        ],
+        "symbols": [
+          "image.Image.draw_qrcode",
+          "image.Image.draw_rectangle",
+          "image.Image.find_qrcodes",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "vision_encode",
+      "path": "example/labplus/vision/vision_encode.py",
+      "title": "内存中压缩 JPEG 并重新解码",
+      "description": "创建彩色图形，将它编码为 JPEG 字节，再直接解码。",
+      "observe": "输出压缩前后的字节数，预览为重新解码的图。",
+      "change": "调整 quality，观察文件大小和边缘细节。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.draw_circle",
+          "image.Image.to_jpeg",
+          "image.Image.size",
+          "image.Image.bytearray",
+          "image.Image.flush",
+          "image.load"
+        ]
+      }
+    },
+    {
+      "id": "flash_space",
+      "path": "example/labplus/data/flash_space.py",
+      "title": "文件系统状态和剩余空间",
+      "description": "先检查挂载状态，再读取 /flash 的可用字节数。只读操作。",
+      "observe": "能看到挂载状态、总容量和可用空间。未挂载时优先保留错误信息。",
+      "change": "对比上传文件前后的剩余字节，不要自动格式化。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "storage.flash"
+        ],
+        "symbols": [
+          "storage.status"
+        ]
+      }
+    },
+    {
+      "id": "json_log",
+      "path": "example/labplus/data/json_log.py",
+      "title": "用 JSON Lines 记录光照",
+      "description": "确认 /flash 可写。实验文件不存在时才创建，保留已有文件。",
+      "observe": "每行存储一个 JSON 对象。读回时顺序打印五条记录。",
+      "change": "增加时间间隔，记录遮挡与恢复照明的过程。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "storage.files",
+          "storage.flash",
+          "data.json",
+          "sensor.light"
+        ],
+        "symbols": [
+          "mpython.light.init",
+          "mpython.light.read",
+          "mpython.light.deinit"
+        ],
+        "external": [
+          "可写的 /flash"
+        ]
+      }
+    },
+    {
+      "id": "packet_codec",
+      "path": "example/labplus/data/packet_codec.py",
+      "title": "结构化二进制和 Base64",
+      "description": "把编号和带符号的温度读数打包成四个字节，再将其变成可打印文本。",
+      "observe": "解包得到编号 7、温度 23.5。发送和接收两边必须使用相同字节序。",
+      "change": "改为负温度，检查有符号字段能否还原。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "data.binary",
+          "data.base64"
+        ],
+        "modules": [
+          "binascii"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "regex_frame",
+      "path": "example/labplus/data/regex_frame.py",
+      "title": "用正则表达式筛选串口文本",
+      "description": "先在内存中准备三条样例报文，只有完整匹配才转换为数字。",
+      "observe": "输出 23.5 和 -2.0，忽略错误行。",
+      "change": "将测试字符串换成 UART.readline() 解码后的文本。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "python.regex"
+        ],
+        "modules": [
+          "re"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "numpy_samples",
+      "path": "example/labplus/data/numpy_samples.py",
+      "title": "ulab 数组均值和波动",
+      "description": "创建六个读数的浮点数组，计算均值、标准差和相对均值的偏差。",
+      "observe": "输出中心值与离散程度，偏差数组既有正值又有负值。",
+      "change": "去掉异常高值再比较标准差。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "data.numpy"
+        ],
+        "modules": [
+          "ulab"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "random_walk",
+      "path": "example/labplus/data/random_walk.py",
+      "title": "随机数和数学函数模拟步行",
+      "description": "每步随机选择方向，用正弦和余弦更新位置。",
+      "observe": "程序输出 10 个落点和离原点的直线距离。",
+      "change": "将步数改为 100，比较路径长度和直线距离。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "python.random",
+          "python.math"
+        ],
+        "modules": [
+          "random"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "async_tasks",
+      "path": "example/labplus/runtime/async_tasks.py",
+      "title": "asyncio 同时安排两个周期任务",
+      "description": "用协程分别每 100 毫秒和 250 毫秒打印标记。",
+      "observe": "两列名称交替出现，较慢任务等待时较快任务仍在运行。",
+      "change": "加入第三个任务，注意协程要主动让出执行时间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "runtime.asyncio",
+          "python.time"
+        ],
+        "modules": [
+          "asyncio"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "heap_watch",
+      "path": "example/labplus/runtime/heap_watch.py",
+      "title": "垃圾回收与连续内存",
+      "description": "比较分配一块缓冲前后以及释放后的 Python 堆，同时查看 IDF 数据堆。",
+      "observe": "第二次 Python 空闲量下降，释放并回收后通常回升。IDF 返回多块堆，包含不同内存区域。",
+      "change": "把 8192 减半，比较 Python 堆变化。数据堆最大块不能直接代表内部 DMA 空间。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "runtime.gc"
+        ],
+        "modules": [
+          "esp32"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "thread_result",
+      "path": "example/labplus/runtime/thread_result.py",
+      "title": "线程与共享结果",
+      "description": "让工作线程计算平方和，主线程定时检查结果。线程只处理数字。",
+      "observe": "主线程在两秒内读到 328350，锁保护共享列表，等待期间不持锁。",
+      "change": "缩小计算范围，比较结果。不要让两个线程同时操作同一屏幕。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "runtime.thread",
+          "python.time"
+        ],
+        "modules": [
+          "_thread"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "local_rule",
+      "path": "example/labplus/runtime/local_rule.py",
+      "title": "按键防抖与本地自动化规则",
+      "description": "在 15 秒内按住 A 键超过 200 毫秒，松开后再按。无需网络。",
+      "observe": "持续按住只触发一次，松开并超过冷却时间后可再次触发。",
+      "change": "将 debounce_ms 改为 800，比较短按与长按。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "button.a",
+          "python.time"
+        ],
+        "symbols": [
+          "smart_home_rules.SmartHomeRules.add_event",
+          "smart_home_rules.SmartHomeRules.tick",
+          "mpython.button_a.is_pressed"
+        ]
+      }
+    },
+    {
+      "id": "live_qr",
+      "path": "example/labplus/camera/live_qr.py",
+      "title": "摄像头读取二维码",
+      "description": "把完整二维码放在画面中央，四周留白。",
+      "observe": "串口打印解码内容，电脑预览出现外框。",
+      "change": "改变距离，比较最小可读尺寸。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera",
+          "vision.qrcode"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.find_qrcodes"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "live_barcode",
+      "path": "example/labplus/camera/live_barcode.py",
+      "title": "读取一维条形码",
+      "description": "对准高对比度的一维商品条码，将所有条纹及两侧空白放入画面。",
+      "observe": "串口显示类型和内容，预览标出位置。",
+      "change": "先使用水平放置的清晰条码，再逐渐旋转。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.find_barcodes"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "live_tag",
+      "path": "example/labplus/camera/live_tag.py",
+      "title": "AprilTag 定位与编号",
+      "description": "打印 TAG36H11 标记并保留白边。",
+      "observe": "打印标记族和编号，预览出现定位框。",
+      "change": "对照两个不同编号的标记，检查画面中的框。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.find_apriltags"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "live_color",
+      "path": "example/labplus/camera/live_color.py",
+      "title": "实时颜色追踪",
+      "description": "准备明亮的红色物体，先运行静态色块实验了解 LAB 阈值。",
+      "observe": "串口输出色块中心坐标。",
+      "change": "调整 a、b 范围，减少背景干扰。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera",
+          "vision.blobs"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.find_blobs"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "live_shapes",
+      "path": "example/labplus/camera/live_shapes.py",
+      "title": "寻找直线和圆形",
+      "description": "对准画有黑色粗线和圆圈的白纸。",
+      "observe": "串口显示直线和圆的数量。两种检测均在绘制前完成。",
+      "change": "限制圆的半径区间，观察误检是否减少。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.find_lines",
+          "image.Image.find_circles",
+          "image.Image.draw_line",
+          "image.Image.draw_circle"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "live_rect",
+      "path": "example/labplus/camera/live_rect.py",
+      "title": "寻找矩形边框",
+      "description": "把一张带黑框的卡片放到浅色背景上。",
+      "observe": "打印检测框的左上角坐标与宽高。",
+      "change": "调高阈值，过滤对比度较弱的背景边缘。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "camera"
+        ],
+        "symbols": [
+          "sensor.reset",
+          "sensor.snapshot",
+          "sensor.shutdown",
+          "image.Image.flush",
+          "image.Image.draw_rectangle",
+          "image.Image.find_rects"
+        ],
+        "external": [
+          "兼容的摄像头",
+          "电脑预览窗口"
+        ]
+      }
+    },
+    {
+      "id": "lcd_scroll",
+      "path": "example/06-Peripherals/01-Display/image_scroll.py",
+      "title": "画布滚动与局部清除",
+      "description": "用普通显示路径运行，先关闭 LVGL。",
+      "observe": "文字和色块向右移动，新露出的左边区域被清成黑色。",
+      "change": "修改滚动步长，同时修改要清空的条带宽度。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.Image.scroll",
+          "display.Display.write",
+          "display.Display.deinit"
+        ]
+      }
+    },
+    {
+      "id": "lv_chinese",
+      "path": "example/06-Peripherals/05-LVGL/lvgl_chinese.py",
+      "title": "LVGL 中文触摸计数",
+      "description": "先释放普通显示对象，再运行 LVGL 示例。",
+      "observe": "点按中文按钮，标签更新点击次数。",
+      "change": "给按钮换一段中文提示。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "display.touch"
+        ],
+        "symbols": [
+          "lvgl_port.init",
+          "lvgl_port.deinit",
+          "lvgl.button",
+          "lvgl.label",
+          "lvgl.screen_active"
+        ]
+      }
+    },
+    {
+      "id": "usb_chart",
+      "path": "example/17-UVC/04-fixed-image.py",
+      "title": "USB 摄像头输出彩条",
+      "description": "用 USB OTG 数据线连接电脑，在支持 UVC 的摄像头应用中选择本板。",
+      "observe": "电脑视频窗口显示由板子生成的彩条。本实验不需要外接摄像头。",
+      "change": "关闭电脑视频窗口后重新打开，观察如何按协商尺寸生成画布。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "uvc.set_frame",
+          "uvc.is_streaming",
+          "uvc.reset",
+          "uvc.get_mode",
+          "image.Image.draw_rectangle"
+        ],
+        "external": [
+          "USB OTG 和 UVC 主机应用"
+        ]
+      }
+    },
+    {
+      "id": "magnetic_heading",
+      "path": "example/06-Peripherals/Sensors/magnetic.py",
+      "title": "磁场强度与航向角",
+      "description": "将板平放，远离磁性物品后水平缓慢转动。",
+      "observe": "观察三轴磁场分量和角度。未校准时角度可能存在偏差。",
+      "change": "比较转动前后的强度变化，记录附近金属物体造成的影响。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "sensor.magnetometer"
+        ],
+        "symbols": [
+          "mpython.magnetic.get_heading",
+          "mpython.magnetic.get_field_strength",
+          "mpython.magnetometer.deinit"
+        ]
+      }
+    },
+    {
+      "id": "bus_scan",
+      "path": "example/labplus/serial/bus_scan.py",
+      "title": "扫描共享 I²C 总线",
+      "description": "先在不连接外接模块时记录地址，再断电接入模块后比较。",
+      "observe": "GPIO24、25 上显示多个十六进制地址，包含板载外设。",
+      "change": "区分总线上原有的地址和新出现的地址。相同地址请改用另一条总线。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "mpython.i2c"
+        ]
+      }
+    },
+    {
+      "id": "second_i2c",
+      "path": "example/labplus/serial/second_i2c.py",
+      "title": "用 I²C1 解决同地址冲突",
+      "description": "将 SHT20 接到空闲的 GPIO42 为 SCL、GPIO43 为 SDA，按信号逐线连接，核对上拉。",
+      "observe": "从第二条硬件总线的 0x40 读到温度和湿度。",
+      "change": "不要同时用两种方式占用相同引脚。换到其他空闲接口时同时调整两根信号线。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "sht20.SHT20.temperature",
+          "sht20.SHT20.humidity"
+        ],
+        "external": [
+          "sht20",
+          "空闲 GPIO42/43 和相应上拉"
+        ],
+        "accessories": [
+          "sht20"
+        ]
+      }
+    },
+    {
+      "id": "soft_i2c",
+      "path": "example/labplus/serial/soft_i2c.py",
+      "title": "用 SoftI2C 连接温湿度模块",
+      "description": "将 SHT20 接到空闲的 GPIO42 为 SCL、GPIO43 为 SDA，按信号逐线连接，核对上拉。",
+      "observe": "从软件总线的 0x40 读到温度和湿度。",
+      "change": "不要同时用两种方式占用相同引脚。换到其他空闲接口时同时调整两根信号线。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "bus.soft_i2c"
+        ],
+        "symbols": [
+          "sht20.SHT20.temperature",
+          "sht20.SHT20.humidity"
+        ],
+        "external": [
+          "sht20",
+          "空闲 GPIO42/43 和相应上拉"
+        ],
+        "accessories": [
+          "sht20"
+        ]
+      }
+    },
+    {
+      "id": "ble_advertise",
+      "path": "example/labplus/wireless/ble_advertise.py",
+      "title": "蓝牙 BLE 广播设备名称",
+      "description": "在无其他 BLE 程序运行时启动。用手机上的 BLE 扫描工具查看附近广播。",
+      "observe": "20 秒内可以看到 Labplus-S31。实验结束关闭广播并释放蓝牙。",
+      "change": "修改 ASCII 名称再扫描。广播数据是公开的，只放演示文字。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.ble"
+        ],
+        "external": [
+          "支持 BLE 扫描的手机或另一块板"
+        ],
+        "modules": [
+          "bluetooth"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "ble_observe",
+      "path": "example/labplus/wireless/ble_observe.py",
+      "title": "蓝牙 BLE 扫描广播",
+      "description": "先在另一块板运行广播实验。示例只统计带指定名称的广播，不保存附近设备地址。",
+      "observe": "扫描五秒，打印匹配次数和最近一次信号强度，没有匹配时为 None。",
+      "change": "在广播板和扫描板上同时改名，改变距离再观察。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.ble"
+        ],
+        "external": [
+          "正在广播 Labplus-S31 的 BLE 设备"
+        ],
+        "modules": [
+          "bluetooth"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "espnow_receive",
+      "path": "example/labplus/wireless/espnow_receive.py",
+      "title": "ESP-NOW 接收端与本机地址",
+      "description": "先启动接收板，记录打印的 STA MAC 和信道。两板必须在同一 Wi-Fi 信道，无需 MQTT。",
+      "observe": "程序等待 20 秒，收到一帧后打印数据，超时提示 No packet。",
+      "change": "在发送端改一段消息，再启动接收端测试。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.espnow",
+          "network.wifi"
+        ],
+        "external": [
+          "同信道 ESP-NOW 发送板"
+        ],
+        "modules": [
+          "espnow",
+          "network",
+          "binascii"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "espnow_send",
+      "path": "example/labplus/wireless/espnow_send.py",
+      "title": "ESP-NOW 单播发送端",
+      "description": "将接收板的 12 位十六进制 STA MAC 填入 TARGET。先核对信道，演示仅发送公开测试文字。",
+      "observe": "发送端显示链路确认结果，请同时在接收板核对实际内容。",
+      "change": "两板加入同一热点后重试，检查信道是否一致。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "network.espnow",
+          "network.wifi"
+        ],
+        "external": [
+          "同信道 ESP-NOW 接收板及其 STA MAC"
+        ],
+        "modules": [
+          "espnow",
+          "network",
+          "binascii"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "gpio_map",
+      "path": "example/labplus/start/gpio_map.py",
+      "title": "把外壳 P 编号换成 GPIO",
+      "description": "只读取板级映射表，不切换引脚状态。",
+      "observe": "P0 对应 GPIO42，P1 对应 GPIO43。P5、P19 和 P20 已有板载用途。",
+      "change": "换板后重新打印映射，再把查到的数字传给 machine.Pin 或驱动。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "education.mpython"
+        ],
+        "symbols": [
+          "mpython.PIN_MAP"
+        ]
+      }
+    },
+    {
+      "id": "pylink",
+      "path": "example/labplus/data/pylink.py",
+      "title": "PyLink 数据帧打包与拆包",
+      "description": "不接飞控，在内存中组装一条三字节消息。",
+      "observe": "解包得到功能号 1 和原载荷。程序没有发送任何控制命令。",
+      "change": "把最后一个字节改掉再解包，观察校验失败。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "data.binary"
+        ],
+        "symbols": [
+          "helloFly.pyLink_pack",
+          "helloFly.unpack"
+        ]
+      }
+    },
+    {
+      "id": "vision_sequence",
+      "path": "example/labplus/vision/vision_sequence.py",
+      "title": "ImageIO 在内存里记录和回读图像",
+      "description": "建立能容纳三帧的小型内存流，逐帧画一个向右移动的方块。",
+      "observe": "回到第零帧依次读出，串口的采样点从亮变暗。",
+      "change": "改变每次移动的距离并比较回放。帧数越多，预分配空间越大。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "graphics.canvas"
+        ],
+        "symbols": [
+          "image.ImageIO.write",
+          "image.ImageIO.read",
+          "image.ImageIO.seek",
+          "image.ImageIO.close",
+          "image.Image.flush"
+        ]
+      }
+    },
+    {
+      "id": "lv_slider",
+      "path": "example/06-Peripherals/05-LVGL/lvgl_touch_slider.py",
+      "title": "LVGL 触摸滑块调值",
+      "description": "只使用 LVGL 显示路径，拖动滑块。",
+      "observe": "界面上的数值跟随滑块在 0～100 范围内变化。",
+      "change": "改变初始值，同时更新标签初始文字。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "display.touch"
+        ],
+        "symbols": [
+          "lvgl_port.init",
+          "lvgl_port.deinit",
+          "lvgl.slider",
+          "lvgl.label",
+          "lvgl.screen_active"
+        ]
+      }
+    },
+    {
+      "id": "python_basics",
+      "path": "example/labplus/start/python_basics.py",
+      "title": "用列表、循环和函数算平均值",
+      "description": "先用三条固定数据学习 Python，不接外设。",
+      "observe": "第一次输出 20.0，第二次为空列表，程序捕获异常并打印原因。",
+      "change": "将列表换成三次实际测量值，再输出最大和最小值。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "python.builtins"
+        ],
+        "symbols": []
+      }
+    },
+    {
+      "id": "sr_simple",
+      "path": "example/labplus/audio/sr_simple.py",
+      "title": "单模型离线命令识别",
+      "description": "只准备 srmodels.bin 并取得麦克风使用许可。程序主动进入识别状态，无需语音合成文件。",
+      "observe": "在识别窗口内说“开灯”或“关灯”，串口显示命令编号。实验只识别，不实际开关设备。",
+      "change": "替换一条命令的拼音并修改打印内容，更新词表后再测试。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ],
+        "capabilities": [
+          "audio.record",
+          "audio.sr",
+          "storage.flash"
+        ],
+        "symbols": [
+          "audio.sr.init",
+          "audio.sr.add",
+          "audio.sr.update",
+          "audio.sr.trigger_wakeup",
+          "audio.sr.get_latest_id",
+          "audio.sr.deinit"
+        ],
+        "files": [
+          "/flash/models/srmodels.bin"
         ]
       }
     }
   ],
   "chapters": {
     "display": [
-      "camera",
       "display.lcd"
-    ],
-    "image": [
-      "camera"
-    ],
-    "imageio": [
-      "camera"
     ],
     "lvgl": [
       "display.lvgl",

@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
+import zipfile
 from pathlib import Path, PurePosixPath
 
 import jsonschema
@@ -136,6 +136,11 @@ def api_symbols(name, path, shared=None):
         methods(key, key, set())
     for instance, cls in objects.items():
         methods(cls, instance, set())
+        # Expose callable instances such as mpython.i2c() under their public name.
+        if cls in classes:
+            for method in classes[cls].body:
+                if isinstance(method, ast.FunctionDef) and method.name == '__call__':
+                    emit(instance, method, 'function', method)
     for alias, cls in aliases.items():
         if cls in classes and not alias.startswith('_'):
             symbols[alias] = dict(symbols[cls], name=alias, signatures=[alias])
@@ -179,15 +184,71 @@ def sources(base, board):
             raise ValueError(f'{name}: not frozen by manifest')
         stub = module_stub(base, name)
         paths[name] = stub if stub.exists() else inside(base, name + '.py')
-    if board['extensions']:
-        if base.name + '/extensions' not in manifest:
-            raise ValueError('extensions directory not frozen')
-        for path in sorted((base / 'extensions').glob('*.py')):
-            if path.stem.startswith('_'):
-                continue
-            stub = module_stub(base, path.stem)
-            paths[path.stem] = stub if stub.exists() else path
     return paths
+
+
+def i2c_routes(layout):
+    """Resolve only explicitly declared connector routes, independent of GPIO numbering."""
+    pins = {f"GPIO{p['gpio']}": p for p in layout['pins']}
+    fixed = {}
+    for name, port in layout['connectors'].items():
+        if 'i2c' not in port['interfaces']:
+            continue
+        roles = dict(zip(port['roles'], port['pins']))
+        bus = port.get('bus')
+        if (not bus or set(roles) != {'scl', 'sda'} or not set(roles.values()) <= pins.keys()
+                or (bus in fixed and fixed[bus] != roles)):
+            raise ValueError(f'{name}: inconsistent fixed I2C wiring')
+        fixed[bus] = roles
+        port['i2c'] = dict(configurable=False, **{k: pins[v]['gpio'] for k, v in roles.items()})
+    if 'defaultI2cBus' in layout and layout['defaultI2cBus'] not in fixed:
+        raise ValueError('Unknown default I2C bus')
+    for name, port in layout['connectors'].items():
+        if 'i2cRoute' not in port:
+            continue
+        route = port.pop('i2cRoute')
+        software = route.pop('softI2c', False) if isinstance(route, dict) else False
+        if (not isinstance(route, dict) or set(route) != {'controller', 'scl', 'sda'}
+                or type(software) is not bool
+                or any(type(v) is not int or v < 0 for v in route.values())):
+            raise ValueError(f'{name}: invalid I2C route')
+        bus = f"I2C{route['controller']}"
+        pair = {f"GPIO{route[k]}" for k in ('scl', 'sda')}
+        if (bus in fixed or 'bus' in port or len(pair) != 2 or pair != set(port['pins'])
+                or not pair <= pins.keys() or any(pair.intersection(roles.values()) for roles in fixed.values())):
+            raise ValueError(f'{name}: unavailable I2C controller or pins')
+        for p in pair:
+            if pins[p]['reserved'] or not {'digital_in', 'digital_out'} <= set(pins[p]['capabilities']):
+                raise ValueError(f'{name}: unavailable I2C pin {p}')
+            for mode in (('i2c', 'soft_i2c') if software else ('i2c',)):
+                if mode not in pins[p]['capabilities']:
+                    pins[p]['capabilities'].append(mode)
+        port.update(bus=bus, i2c=dict(configurable=True, **route))
+        if software:
+            port['softI2c'] = True
+        port['interfaces'].append('i2c')
+
+
+def board_pin_map(base, pins):
+    """Read the board's literal table without importing hardware modules."""
+    source = base / 'mpython.py'
+    if not source.is_file():
+        return {}
+    tables = [n.value for n in ast.parse(read(source)).body if isinstance(n, ast.Assign)
+              and any(isinstance(dst, ast.Name) and dst.id == 'PIN_MAP' for dst in n.targets)]
+    if not tables:
+        return {}
+    if len(tables) != 1 or not isinstance(tables[0], ast.Dict):
+        raise ValueError('Expected a single literal PIN_MAP')
+    mapping = ast.literal_eval(tables[0])
+    gpios = {p['gpio'] for p in pins}
+    if len(mapping) != len(tables[0].keys) or any(
+            not isinstance(label, str) or not re.fullmatch(r'P(0|[1-9][0-9]*)', label)
+            or type(gpio) is not int or gpio not in gpios for label, gpio in mapping.items()):
+        raise ValueError('Invalid PIN_MAP label or missing GPIO')
+    for pin in pins:
+        pin['labels'] = [label for label, gpio in mapping.items() if gpio == pin['gpio']]
+    return mapping
 
 
 def pinout(base, board):
@@ -198,21 +259,38 @@ def pinout(base, board):
     pins = layout['pins']
     if len({p['gpio'] for p in pins}) != len(pins) or any(type(p['gpio']) is not int for p in pins):
         raise ValueError('Expected unique GPIO numbers')
+    board['pinMap'] = board_pin_map(base, pins)
+    i2c_routes(layout)
     board['ports'] = layout['connectors']
+    if 'defaultI2cBus' in layout:
+        board['defaultI2cBus'] = layout['defaultI2cBus']
     board['pinSemantics'] = {m: 'gpio' for m in (
-        'mpython.MPythonPin', 'mpython.Button', 'educore.pin', 'servo.Servo', 'machine.Pin',
-        'labplus_io', 'hcsr04.HCSR04', 'ir_remote.IRReceiver', 'pm25.PM25')}
-    interfaces = board.setdefault('product', {}).setdefault('interfaces', {})
-    for name, port in layout['connectors'].items():
-        labels = dict(zip(port['roles'], port['pins']))
-        contacts = [labels.get(k, k) for k in port.get('contacts', port['roles'])]
-        interfaces[name] = ' ｜ '.join(filter(None, (port.get('side'), '、'.join(contacts), port.get('bus'))))
+        'mpython.Button', 'educore.pin', 'servo.Servo', 'machine.Pin',
+        'machine.ADC', 'gas.GasSensor', 'water_level.WaterLevelSensor', 'ir_obstacle.IRObstacle',
+        'soil_humidity.SoilHumiditySensor', 'hcsr04.HCSR04', 'ir_remote.IRReceiver', 'pm25.PM25')}
     return [dict(entry, port='GPIO%d' % entry['gpio'],
                  digital=' / '.join(t for mode, t in [('digital_in', '输入'), ('digital_out', '输出')]
                                     if mode in entry['capabilities']) or '—',
                  analog='ADC1_CH%d' % entry['adcChannel'] if 'adc' in entry['capabilities'] else '—',
                  pwm='输出' if 'pwm' in entry['capabilities'] else '—')
             for entry in pins]
+
+
+def connector_labels(board):
+    interfaces = board.setdefault('product', {}).setdefault('interfaces', {})
+    for name, port in board.get('ports', {}).items():
+        if 'bus.soft_i2c' not in board['capabilities']:
+            port.pop('softI2c', None)
+        labels = dict(zip(port['roles'], port['pins']))
+        contacts = [labels.get(k, k) for k in port.get('contacts', port['roles'])]
+        bus = port.get('bus')
+        if 'i2c' in port:
+            route = port['i2c']
+            if port.get('softI2c'):
+                bus += ' / SoftI2C'
+            bus = ('可配置 ' if route['configurable'] else '') + f"{bus} SCL=GPIO{route['scl']} SDA=GPIO{route['sda']}"
+            port['i2cLabel'] = bus
+        interfaces[name] = ' ｜ '.join(filter(None, (port.get('side'), '、'.join(contacts), bus)))
 
 
 def copy_asset(base, file, output, extensions):
@@ -255,14 +333,36 @@ def materials(base, board, output):
     return board
 
 
+EXAMPLE_RUNTIME_MODULES = {
+    'network', 'espnow', 'bluetooth', 'binascii', 'socket', 'asyncio', '_thread',
+    'esp32', 'random', 're', 'onewire', 'ulab',
+}
+
+
 def examples_for(board, profile, rules, modules, symbols, compiled=None):
     results = []
     for item in rules['examples']:
         req = item['requires']
         if not matches(req, board, profile, modules, symbols):
             continue
+        candidates = {m['id'] for m in board.get('externalModules', [])}
+        if not set(req.get('accessories', [])) <= candidates:
+            continue
+        if 'mpython.i2c' in req.get('symbols', []) and 'defaultI2cBus' in board:
+            if any(m['interface'] == 'i2c' and m['api'] in req['symbols'] and
+                   not any(board['ports'][k]['bus'] == board['defaultI2cBus'] for k in m['candidatePorts'])
+                   for m in board['externalModules']):
+                continue
         path = inside(ROOT / 'example', PurePosixPath(item['path']).relative_to('example'))
         code = read(path)
+        # A board can reuse a portable upstream model lesson without exposing
+        # another board's removable storage paths in exported code or errors.
+        if item.get('modelStorage') == 'flash':
+            if 'storage.flash' not in board['capabilities']:
+                continue
+            code = code.replace('/sdcard/', '/flash/')
+        if any(f.startswith('/sdcard/') for f in req.get('files', [])) and 'storage.sd' not in board['capabilities']:
+            continue
         tree = ast.parse(code)
         used = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         used.update(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
@@ -333,6 +433,16 @@ def build_board(path, profile, rules, output, common, inv=None):
     materials(base, board, output)
     paths = sources(base, board)
     shared, libraries = catalog.manifest_inputs(base)
+    shared_native = {}
+    features = set(re.findall(r'(?m)^\s*set\(ESP_VISION_ENABLE_(\w+)\s+ON\s*\)', read(base / 'board.cmake')))
+    for name in ('rfid', 'audio'):
+        if name.upper() in features:
+            shared_native[name] = ROOT / 'modules' / f'py_{name}.c'
+            paths[name] = module_stub(base, name)
+    if 'mfrc' in shared and 'rfid' not in shared_native:
+        raise ValueError('mfrc requires ESP_VISION_ENABLE_RFID')
+    if 'audio' in shared_native and '_audiofile.py' not in read(base / 'manifest.py'):
+        raise ValueError('audio.record requires the shared _audiofile.py helper')
     for key, path in shared.items():
         if not key.startswith('_'):
             stub = module_stub(base, key)
@@ -343,6 +453,14 @@ def build_board(path, profile, rules, output, common, inv=None):
             if stub.is_file():
                 paths[name] = stub
     extra = {n: api_symbols(n, p, shared) for n, p in paths.items()}
+    if 'audio' in extra and 'AUDIO_SPEECH' not in features:
+        extra['audio'] = {k: v for k, v in extra['audio'].items() if k.split('.')[0] not in ('tts', 'sr')}
+    if 'rfid' in extra and not re.search(r'(?m)^\s*#define\s+ESP_VISION_RFID_ONBOARD_I2C\b', header):
+        # A board can include the driver without having an onboard reader.
+        extra['rfid'] = {k: v for k, v in extra['rfid'].items() if k == 'Reader' or k.startswith('Reader.')}
+    if board.get('pinMap') and 'mpython' in extra:
+        extra['mpython']['PIN_MAP'] = dict(name='PIN_MAP', kind='attribute', signatures=['PIN_MAP: dict[str, int]'],
+                                           doc='', params={}, value=board['pinMap'])
     # The shared port has a public stub. The display.lvgl rule and compiled
     # exports below gate it independently of the generated LVGL bindings.
     extra['lvgl_port'] = api_symbols('lvgl_port', module_stub(base, 'lvgl_port'), shared)
@@ -366,6 +484,7 @@ def build_board(path, profile, rules, output, common, inv=None):
     overrides = board.pop('overrides')
     ids = {m + '.' + k for m, group in extra.items() for k in group}
     catalog.derive(board, settings, definitions, ids, libraries, config['exclude'], inv)
+    connector_labels(board)
     if 'display.lcd' in board['capabilities']:
         size = [re.search(r'#define\s+ESP_VISION_LCD_' + axis + r'\s+\(?(\d+)', header)
                 for axis in ('WIDTH', 'HEIGHT')]
@@ -415,7 +534,7 @@ def build_board(path, profile, rules, output, common, inv=None):
     for dev in board['peripherals']:
         if dev['api'] not in visible:
             raise ValueError(f"Missing peripheral API: {dev['api']}")
-    catalog.attach(base, board, settings, definitions, shared, libraries, paths, visible, ids, module_data)
+    catalog.attach(base, board, settings, definitions, {**shared, **shared_native}, libraries, paths, visible, ids, module_data)
     usable = {m['api'] for m in board['externalModules']}
     for binding in module_data.get('modules', {}).values():
         if binding['api'] not in usable:
@@ -424,56 +543,168 @@ def build_board(path, profile, rules, output, common, inv=None):
         visible &= settings['compiled'][1]
     # LVGL widgets are generated from the selected firmware.
     example_modules = set(modules)
+    # Some MicroPython libraries have no Labplus stub. Require their actual
+    # compiled module (including import dependencies) before offering a lesson.
+    if not inv and 'imageio' in modules:
+        # The source reference lists ImageIO separately. Its firmware name is image.ImageIO.
+        visible.update('image.' + (s['name'] if s['name'].startswith('ImageIO') else 'ImageIO.' + s['name'])
+                       for s in modules['imageio'])
+    if inv:
+        example_modules.update(settings['compiled'][0] & EXAMPLE_RUNTIME_MODULES)
     if inv and 'display.lvgl' in board['capabilities']:
         example_modules.update({'lvgl', 'lvgl_port'} & settings['compiled'][0])
         visible.update(s for s in settings['compiled'][1] if s.startswith(('lvgl.', 'lvgl_port.')))
     board['examples'] = examples_for(board, profile, rules, example_modules, visible,
                                       settings['compiled'][0] if inv else None)
+    io_usage = {
+        'AnalogInput': '调用 print(sample(gpio))，观察输入变化时的采样值。',
+        'DualAnalogInput': '调用 print(sample(x_gpio, y_gpio))，分别移动两个方向，观察两个读数。',
+        'DigitalInput': '调用 print(sample(gpio, active_level))，比较触发和松开时的布尔值。',
+        'DigitalOutput': '调用 pin = idle(gpio, active_level)，核对输出保持在非触发电平。',
+        'PWMOutput': '仅用于高电平有效的负载。调用 pwm = idle(gpio, freq)，退出时调用 pwm.deinit()。',
+    }
     for module in board['externalModules']:
         for opt in module.get('options', []):
-            template = opt['api'].split('.')[1]
+            if inv and opt['api'] not in settings['compiled'][1]:
+                continue
+            template = opt['template']
             src = inside(ROOT / 'example', 'labplus/io/' + template + '.py')
             code = read(src)
             ast.parse(code)
             board['examples'].append(dict(
                 id='io_' + module['id'] + '_' + template, moduleId=module['id'],
                 title=module['name'] + ' · ' + template, description=module['note'],
-                path=src.relative_to(ROOT).as_posix(), code=code, modules=['labplus_io'],
-                requires=dict(symbols=[opt['api']], external=[module['name'], '请先确认供电、线序和电平'])))
+                path=src.relative_to(ROOT).as_posix(), code=code, modules=['machine'],
+                observe='模板仅定义函数。' + io_usage[template],
+                change='按本板候选接口填入实际 GPIO 编号，先核实模块规格和有效电平，再调用函数。',
+                requires=dict(boards=[board['id']], profiles=[profile], accessories=[module['id']],
+                              symbols=[opt['api']], external=[module['name'], '请先确认供电、线序和电平'])))
     if board['first'] not in {e['id'] for e in board['examples']}:
         # A trimmed build may not have the hardware or module for the introductory exercise.
         board['first'] = None
         board['start'] = []
-    board['guides'] = [dict(id=doc, lang=lang, title=title, body=text)
+    paths = {e['path'] for e in board['examples']}
+    board['guides'] = [dict(id=doc, lang=lang, title=title, body=without_programs(text, paths))
                        for doc in board['guides'] for lang in ('zh_CN', 'en')
                        for title, text, _ in [gen_mcp._rst_prose(str(inside(ROOT / 'docs' / lang, doc + '.rst')))]]
+    lessons = {x['id'] for x in board['examples']}
+    topics = wiki_topics()['examples']
+    folders = {key: group['id'] for group in topics for key in group['items']}
+    if len(lessons) != len(board['examples']):
+        raise ValueError('Duplicate board example ID')
+    for e in board['examples']:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', e['id']):
+            raise ValueError('Unsafe example ID')
+        key = 'io:' + e['moduleId'] if 'moduleId' in e else e['id']
+        e['downloadPath'] = folders.get(key, 'other') + '/' + e['id'] + '.py'
+    guide_groups = {g[field]: g['items'] for g in topics for field in ('guide', 'reference') if field in g}
     for article in sorted((base / 'knowledge' / 'guides').glob('*/*.md')):
+        if article.stem == 'first-program' and not board['first']:
+            continue
+        if article.stem in guide_groups and lessons.isdisjoint(guide_groups[article.stem]):
+            continue
         if article.parent.name not in ('en', 'zh_CN'):
             raise ValueError(f'Unknown language: {article}')
         title, _, body = read(article).partition('\n')
         if not title.startswith('# ') or not body.strip():
             raise ValueError(f'Missing guide title or body: {article}')
-        board['guides'].append(dict(id=article.stem, lang=article.parent.name, title=title[2:], body=body))
+        body = filter_lesson_links(body, lessons, article.parent.name)
+        body, embedded = guide_examples(body, board['examples'], article.parent.name)
+        board['guides'].append(dict(id=article.stem, lang=article.parent.name, title=title[2:],
+                                    body=body, embeddedExamples=embedded))
+    board['programmingGuide'] = programming_guide(board, example_modules, visible)
     return board
 
 
+def programming_guide(board, modules, symbols):
+    """Bind advice to the same filtered APIs, lessons and guides as the MCP tools."""
+    rules = load(KNOWLEDGE / 'programming-guide.json')
+    validate(rules, 'programmingGuide')
+    examples = {e['id'] for e in board['examples']}
+    concepts = {(g['id'], g['lang']) for g in board['guides']}
+    accessories = {m['id'] for m in board['externalModules']}
+    sections = []
+    for rule in rules:
+        req = rule.get('requires', {})
+        if rule.get('buildOnly') and board['capabilityBasis'] != 'build':
+            continue
+        if not matches(req, board, board['profile'], modules, symbols):
+            continue
+        if not set(req.get('accessories', [])) <= accessories:
+            continue
+        if 'example' in rule and rule['example'] not in examples:
+            continue
+        if 'concept' in rule and any((rule['concept'], lang) not in concepts for lang in ('zh_CN', 'en')):
+            continue
+        sections.append({k: v for k, v in rule.items() if k not in ('requires', 'buildOnly')})
+    if not any(s['topic'] == 'general' for s in sections):
+        raise ValueError('Missing general programming guidance for ' + board['id'])
+    return sections
+
+
+def without_programs(text, paths):
+    # Upstream prose is useful, but generic snippets have no board requirements.
+    prose = re.sub(r'(?ms)^```[^\n]*\n.*?^```[ \t]*$', '', text)
+    return '\n'.join(line for line in prose.splitlines()
+                     if set(re.findall(r'\bexample/[\w./-]+\.py\b', line)) <= paths)
+
+
+def filter_lesson_links(body, available, lang):
+    """Keep prose useful without advertising a hidden program to MCP or UI clients."""
+    reference = re.compile(r'\[([^\]]+)\]\(example:([\w-]+)\)')
+    clean = []
+    for section in re.split(r'(?m)(?=^## )', body):
+        keys = {key for _, key in reference.findall(section)}
+        keys.update(re.findall(r'(?m)^```example\n([\w-]+)\n```$', section))
+        if keys and keys.isdisjoint(available):
+            continue
+        clean.extend(section.splitlines())
+    lines, clean = clean, []
+    for line in lines:
+        refs = reference.findall(line)
+        if refs and all(key not in available for _, key in refs):
+            continue
+        def replace(match):
+            if match[2] in available:
+                return match[0]
+            return '本配置未提供该实验' if lang == 'zh_CN' else 'experiment unavailable on this build'
+        clean.append(reference.sub(replace, line))
+    return '\n'.join(clean) + '\n'
+
+
+def guide_examples(body, examples, lang):
+    """Insert the selected build's runnable examples into a teaching article."""
+    embedded = []
+    available = {e['id']: e['code'] for e in examples}
+
+    def expand(match):
+        key = match[1]
+        source = available.get(key)
+        if source is None:
+            # An unverified binding or missing hardware must suppress the program.
+            return ('当前知识包未确认这个示例所需的功能，暂不展示运行代码。' if lang == 'zh_CN' else
+                    'Code is hidden because this catalog does not confirm the required features.')
+        embedded.append(key)
+        lines = source.splitlines()
+        while lines and (lines[0].startswith('#') or not lines[0].strip()):
+            lines.pop(0)
+        return '```python\n' + '\n'.join(lines) + '\n```'
+
+    return re.sub(r'(?m)^```example\n([a-z0-9_]+)\n```$', expand, body), embedded
+
+
 def api_chapter(path):
-    """Extract narrative sections, code and tables from the maintained Chinese API guides."""
+    """Extract narrative sections and tables from the maintained Chinese API guides."""
     content = path.read_text(encoding='utf-8').split('.. include:: _generated/')[0]
     blocks = []
     for section in re.split(r'(?m)^(?=\S)', content):
         section = section.strip()
         if not section or section.startswith((':link_to_translation:', '.. seealso::')):
             continue
-        if section.startswith('.. code-block::'):
-            language, _, body = section.partition('\n')
-            if language.endswith('python'):
-                blocks.append(dict(code=textwrap.dedent(body).strip()))
-        elif section.startswith('.. literalinclude::'):
-            sample = (path.parent / section.splitlines()[0].split('::', 1)[1].strip()).resolve()
-            if sample.is_relative_to(ROOT / 'example') and sample.suffix == '.py' and sample.is_file():
-                blocks.append(dict(code=sample.read_text(encoding='utf-8').strip()))
-        elif section.startswith('.. list-table::'):
+        if section.startswith(('.. code-block::', '.. literalinclude::')):
+            # Programs enter both readers exclusively via the filtered example catalog.
+            continue
+        if section.startswith('.. list-table::'):
             rows = [re.split(r'\n\s+- ', row.strip()) for row in re.split(r'\n\s+\* - ', section)[1:]]
             if rows:
                 blocks.append(dict(rows=rows))
@@ -496,10 +727,50 @@ def api_chapters(boards):
     for board in boards:
         names.update(board['modules'])
         names.update((board.get('inventory') or {}).get('modules', {}))
-    chapters = {p.stem: api_chapter(p) for p in sorted(root.glob('*.rst')) if p.stem in names and p.stem != 'index'}
-    for name, blocks in load(KNOWLEDGE / 'api-guides.json').items():
-        if name in names:
-            chapters.setdefault(name, []).extend(blocks)
+    examples = {e['id']: e for e in boards[0]['examples']}
+    for board in boards[1:]:
+        local = {e['id']: e for e in board['examples']}
+        examples = {key: e for key, e in examples.items() if e == local.get(key)}
+    guides = load(KNOWLEDGE / 'api-guides.json')
+    chapters = {}
+    for name in sorted(names):
+        source = root / (name + '.rst')
+        sections = {'': []}
+        current = sections['']
+        if source.is_file():
+            for block in api_chapter(source):
+                if 'heading' in block:
+                    current = sections.setdefault(block['heading'], [])
+                if 'text' in block:
+                    text = re.sub(r':(?:py:)?\w+:`([^`]+)`', r'\1', block['text']).replace('\\ ', '')
+                    block = dict(text=text.removesuffix('：') + ('。' if text.endswith('：') else ''))
+                current.append(block)
+        # Opt in to reviewed sections. Upstream narrative can refer to other
+        # boards, unavailable APIs or code snippets the reader cannot use.
+        plan = guides.get(name)
+        if plan is None:
+            if not source.is_file():
+                continue
+            plan = [dict(section=title) for title in sections]
+        blocks = []
+        for item in plan:
+            if not set(item.get('requiresExamples', [])) <= examples.keys():
+                continue
+            if 'section' in item:
+                blocks.extend(sections[item['section']])
+            elif 'example' in item:
+                e = examples.get(item['example'])
+                if e:
+                    needs = e['requires'].get('external', []) + e['requires'].get('files', [])
+                    blocks.append(dict(heading=e['title'] + ' · ' + e['id']))
+                    if needs:
+                        blocks.append(dict(text='运行前请准备' + '、'.join(needs) + '。'))
+                    blocks.append(dict(code=e['code'].strip()))
+            elif 'text' in item:
+                blocks.append(dict(text=item['text']))
+            else:
+                raise ValueError(f'Unrecognized {name} guide entry: {item}')
+        chapters[name] = blocks
     return chapters
 
 
@@ -533,7 +804,13 @@ def wiki_topics():
 
 
 def render_site(out, boards, version, sha, standalone=False):
-    payload = dict(schemaVersion=1, wikiTopics=wiki_topics(),
+    topics = wiki_topics()
+    available = {('io:' + e['moduleId'] if 'moduleId' in e else e['id'])
+                 for board in boards for e in board['examples']}
+    for group in topics['examples']:
+        group['items'] = [key for key in group['items'] if key in available]
+    topics['examples'] = [group for group in topics['examples'] if group['items']]
+    payload = dict(schemaVersion=1, wikiTopics=topics,
                    sourceCommit=sha, firmwareVersion=version, boards=boards)
     snapshot = hashlib.sha256(dump(payload).encode()).hexdigest()
     payload['snapshotVersion'] = snapshot
@@ -588,18 +865,18 @@ def board_pack(base, board, topics):
                             targets=[target], doc='', evidence=member['evidence'])
                        for key, member in actual.items() if not key.startswith('_')]
             modules[name] = dict(name=name, source=sources[name], targets=[target], symbols=entries)
-    # Stock MiniSearch keys examples by file path. Several modules share one I/O template.
-    by_path = {}
-    for entry in board['examples']:
-        path = entry['path']
-        if path in by_path:
-            by_path[path]['title'] += ' / ' + entry['title']
-        else:
-            by_path[path] = dict(entry, targets=[target])
-    examples = list(by_path.values())
+    # MiniSearch keys examples by path. Shared I/O templates have different
+    # wiring requirements, so index each program by its path in the board ZIP.
+    examples = [dict(e, path=e['downloadPath'], targets=[target]) for e in board['examples']]
     # A generic upstream example is not evidence that a board can run it.
-    docs = [dict(page, targets=[target]) for page in base['docs']
+    paths = {e['path'] for e in board['examples']}
+    docs = [dict(page, targets=[target], bodyMd=without_programs(page['bodyMd'], paths)) for page in base['docs']
             if page['id'] in ('how-to/agent-code-generation', 'concepts/micropython', 'storage/index')]
+    if 'storage.sd' not in board['capabilities']:
+        for doc in docs:
+            if doc['id'] == 'storage/index':
+                doc['bodyMd'] = ('This board configuration has no SD storage. Ignore SD-specific details in '
+                                 'the general recovery reference below.\n\n' + doc['bodyMd'])
     for guide in board['guides']:
         docs.append(dict(id=guide['lang'] + '/' + guide['id'], kind='labplus', title=guide['title'],
                          bodyMd=guide['body'], targets=[target]))
@@ -621,6 +898,35 @@ def board_pack(base, board, topics):
     caps = dict(target=target, modules=sorted(modules), boards=[board['id']], features=flags)
     return dict(schemaVersion=base['schemaVersion'], meta=meta, capabilities=[caps],
                 modules=list(modules.values()), docs=docs, examples=examples)
+
+
+def example_archive(folder, board, topics, version):
+    """Distribute exactly the source shown by this board's Wiki and MCP."""
+    readme = [f"# {board['name']} · {board['profile']}", '', f"固件版本 {version}，板型 `{board['id']}`。",
+              '一次打开一个程序，按说明准备接线、模型和网络。模板只定义函数，需按板型填写参数再调用。',
+              'Run one file at a time. Check wiring, models and network settings first. Call template functions with verified GPIOs.', '']
+    if 'inventory' in board:
+        readme.append('Application SHA-256 `' + board['inventory']['appSha256'] + '`')
+    else:
+        readme.append('源码预览，未经固件清单核实。Source preview only.')
+    with zipfile.ZipFile(folder / 'examples.zip', 'w') as archive:
+        def add(path, content):
+            archive.writestr(zipfile.ZipInfo(path), content.encode('utf8'), compress_type=zipfile.ZIP_DEFLATED)
+
+        grouped = {}
+        for e in board['examples']:
+            path = e['downloadPath']
+            add(path, e['code'])
+            needs = e['requires'].get('external', []) + e['requires'].get('files', [])
+            detail = '。请准备' + '、'.join(needs) if needs else ''
+            if e.get('moduleId'):
+                detail += '。' + e['observe'] + e['change']
+            grouped.setdefault(path.split('/')[0], []).append(f"- [{e['title']}]({path}) · `{e['id']}`" + detail)
+        for group in topics['examples'] + [dict(id='other', title='其他实验')]:
+            if group['id'] in grouped:
+                readme.extend(['', '## ' + group['title'], '', *grouped[group['id']]])
+        add('README.md', '\n'.join(readme) + '\n')
+        add('LICENSE', read(ROOT / 'LICENSE'))
 
 
 def generate(out, version, firmware=None, profile="standard"):
@@ -646,7 +952,9 @@ def generate(out, version, firmware=None, profile="standard"):
         spec = board_spec(path)
         for current in spec['profiles']:
             inv = None
-            if (spec['id'], current) == selected:
+            if firmware and (spec['id'], current) != selected:
+                continue
+            if firmware:
                 inv = inventory.inspect_build(firmware, dict(spec, profile=current), version, api_symbols)
             board = build_board(path, current, rules, out, common, inv)
             if inv:
@@ -659,7 +967,9 @@ def generate(out, version, firmware=None, profile="standard"):
     build_only = {key for key, spec in recognition.items() if spec.get('buildApi')}
     expected = set()
     for example in rules['examples']:
-        if build_only.intersection(example['requires'].get('capabilities', [])):
+        requires = example['requires']
+        if (build_only.intersection(requires.get('capabilities', []))
+                or EXAMPLE_RUNTIME_MODULES.intersection(requires.get('modules', []))):
             path = inside(ROOT / 'example', PurePosixPath(example['path']).relative_to('example'))
             ast.parse(read(path), filename=str(path))
         else:
@@ -690,6 +1000,7 @@ def generate(out, version, firmware=None, profile="standard"):
         for file in set(files):
             (folder / 'assets').mkdir(exist_ok=True)
             shutil.copy2(inside(out, file), folder / file)
+        example_archive(folder, board, wiki_topics(), version)
         render_site(folder, [board], version, sha, standalone=True)
         (folder / 'mcp-pack.json').write_text(dump(board_pack(official, board, wiki_topics())), encoding='utf8')
     snapshot = render_site(out, boards, version, sha)

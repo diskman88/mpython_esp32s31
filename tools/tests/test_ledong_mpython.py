@@ -36,14 +36,27 @@ class FakePin:
         return ('irq', args, kwargs)
 
 
+def driver_modules(bus=None, **drivers):
+    if bus is None:
+        bus = object()
+    modules = {'machine': types.SimpleNamespace(Pin=FakePin, I2C=lambda n: bus)}
+    def constructor(driver):
+        def create(i2c, *args):
+            assert i2c is bus
+            driver.init(*args)
+            if args:
+                driver.gain = args[0]
+            return driver
+        return create
+    for name, driver in drivers.items():
+        modules[name] = types.SimpleNamespace(**{name.upper(): constructor(driver)})
+    return modules
+
+
 def load_facade():
     spec = importlib.util.spec_from_file_location('ledong_mpython_test', ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/mpython.py')
     module = importlib.util.module_from_spec(spec)
-    sensor_spec = importlib.util.spec_from_file_location('ledong_sensors', ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/ledong_sensors.py')
-    sensor_module = importlib.util.module_from_spec(sensor_spec)
-    sensor_spec.loader.exec_module(sensor_module)
-    modules = {'machine': sys.modules.get('machine', types.SimpleNamespace(Pin=FakePin)),
-               'ledong_sensors': sensor_module}
+    modules = {'machine': sys.modules.get('machine', types.SimpleNamespace(Pin=FakePin))}
     with patch.dict(sys.modules, modules):
         spec.loader.exec_module(module)
     return module
@@ -51,58 +64,49 @@ def load_facade():
 
 class BoardFacadeTests(unittest.TestCase):
     def setUp(self):
-        ctx = patch.object(sys, "path", [str(ROOT / "drivers/labplus")] + sys.path)
+        ctx = patch.object(sys, "path", [str(ROOT / "modules/labplus")] + sys.path)
         ctx.start()
         self.addCleanup(ctx.stop)
 
     def test_native_gpio_only(self):
-        class Pin(FakePin):
-            objects = {}
+        board = load_facade()
+        self.assertEqual(board.PIN_MAP, {
+            'P0': 42, 'P1': 43, 'P2': 44, 'P3': 45, 'P4': 46, 'P6': 47,
+            'P5': 61, 'P19': 24, 'P20': 25,
+        })
+        self.assertNotIn('P7', board.PIN_MAP)
+        for gpio in range(42, 48):
+            self.assertEqual(board._gpio(gpio), gpio)
+        for invalid in (0, 1, 5, True, 61, 24, 25, "P0", "PORT2", "GPIO42"):
+            with self.assertRaises(ValueError):
+                board._gpio(invalid)
 
-            def __new__(cls, number, *args):
-                return cls.objects.setdefault(number, object.__new__(cls))
-
-        with patch.dict(sys.modules, machine=types.SimpleNamespace(Pin=Pin)):
-            board = load_facade()
-            self.assertEqual(board.MPythonPin(Pin(42)).id, 42)
-            for invalid in (0, True, 61, 24, 25, "P0", "PORT2", "GPIO42"):
-                with self.assertRaises(ValueError):
-                    board.MPythonPin(invalid)
-
-    def test_io_modes_and_cleanup(self):
-        class Pin(FakePin):
-            def __init__(self, *args, value=None):
-                super().__init__(*args)
-                self.level = value
+    def test_io_examples_and_cleanup(self):
         from unittest.mock import Mock
-        pwm = Mock()
-        machine = types.SimpleNamespace(Pin=Pin, PWM=lambda *a, **kw: pwm)
-        adc = types.SimpleNamespace(read_mv=lambda gpio: {42: 0, 43: 2000}[gpio])
-        with patch.dict(sys.modules, machine=machine, _ledong_adc=adc, mpython=load_facade()):
-            from labplus_io import AnalogInput, DualAnalogInput, DigitalOutput, DigitalInput, PWMOutput
-            with DualAnalogInput(42, 43) as stick:
-                self.assertEqual(stick.read(), (0, 4095))
-            with self.assertRaises(ValueError):
-                DualAnalogInput(42, 42)
-            with self.assertRaises(ValueError):
-                DualAnalogInput(24, 25)
-            with AnalogInput(43) as knob:
-                self.assertEqual(knob.percent(), 100)
-                self.assertTrue(knob.detect(4095))
-            with DigitalOutput(42, active_level=0) as out:
-                self.assertEqual(out._pin.Pin.level, 1)
-                out.on()
-                self.assertEqual(out._pin.Pin.level, 0)
-            self.assertEqual(out._pin.Pin.level, 1)
-            with DigitalInput(42) as button:
-                button._pin.Pin.level = 0
-                self.assertTrue(button.active(0))
-            with PWMOutput(43, freq=500) as led:
-                led.write(512)
-                with self.assertRaises(ValueError):
-                    led.write(1024)
-            pwm.duty.assert_called_with(0)
-            pwm.deinit.assert_called_once()
+        machine = Mock()
+        machine.ADC.return_value.read_u16.return_value = 32768
+        with patch.dict(sys.modules, machine=machine):
+            for name in ('AnalogInput', 'DualAnalogInput', 'DigitalInput', 'DigitalOutput', 'PWMOutput'):
+                namespace = {}
+                exec((ROOT / 'example/labplus/io' / (name + '.py')).read_text(encoding='utf8'), namespace)
+                if name == 'AnalogInput':
+                    self.assertEqual(namespace['sample'](18), 32768)
+                    machine.Pin.assert_called_with(18)
+                    machine.ADC.return_value.deinit.assert_called_once()
+                elif name == 'DualAnalogInput':
+                    self.assertEqual(namespace['sample'](0, 3), (32768, 32768))
+                    with self.assertRaises(ValueError):
+                        namespace['sample'](3, 3)
+                    self.assertEqual(machine.ADC.return_value.deinit.call_count, 3)
+                elif name == 'DigitalInput':
+                    machine.Pin.return_value.value.return_value = 0
+                    self.assertTrue(namespace['sample'](18, 0))
+                elif name == 'DigitalOutput':
+                    namespace['idle'](18, 0)
+                    machine.Pin.assert_called_with(18, machine.Pin.OUT, value=1)
+                else:
+                    namespace['idle'](18, 500)
+                    machine.PWM.assert_called_once_with(machine.Pin.return_value, freq=500, duty_u16=0)
 
     def test_ledong_display_examples_use_available_modules(self):
         examples = ROOT / 'example/06-Peripherals/01-Display'
@@ -141,7 +145,7 @@ class BoardFacadeTests(unittest.TestCase):
         driver = types.SimpleNamespace(init=lambda: calls.append(('init',)),
                                        battery_mv=lambda: 3921, set_motor=set_motor,
                                        power_off=lambda: calls.append(('power_off',)), deinit=close)
-        with patch.dict(sys.modules, {'shield': driver}):
+        with patch.dict(sys.modules, driver_modules(stm8=driver)):
             board = load_facade()
             self.assertEqual(calls, [])
             self.assertEqual(board.battery.voltage(), 3921)
@@ -159,24 +163,6 @@ class BoardFacadeTests(unittest.TestCase):
             self.assertEqual(calls.count(('deinit',)), 2)
             self.assertEqual(board.battery.voltage(), 3921)
             self.assertEqual(calls.count(('init',)), 2)
-
-    def test_sensor_startup_waits_once_per_open(self):
-        board = load_facade()
-        calls = []
-        def driver(name):
-            return types.SimpleNamespace(init=lambda: calls.append((name, 'init')),
-                                         read=lambda: calls.append((name, 'read')),
-                                         deinit=lambda: calls.append((name, 'deinit')))
-        with patch.dict(sys.modules, imu=driver('imu'), barometer=driver('pressure')), \
-                patch.object(time, 'sleep', lambda seconds: calls.append(('wait', seconds))):
-            for sensor, name, delay in [(board.imu, 'imu', 0.05), (board.barometer, 'pressure', 0.26)]:
-                calls.clear()
-                for _ in range(2):
-                    sensor.read()
-                    sensor.read()
-                    sensor.deinit()
-                self.assertEqual(calls, [(name, 'init'), ('wait', delay), (name, 'read'),
-                                         (name, 'read'), (name, 'deinit')] * 2)
 
     def test_reference_sensors_share_managed_i2c_and_drivers(self):
         calls = []
@@ -198,8 +184,8 @@ class BoardFacadeTests(unittest.TestCase):
         magnetic = fake_driver('magnetometer', (1.0, -2.0, 3.0))
         light = fake_driver('light', (42.56, 212))
         machine = types.SimpleNamespace(Pin=FakePin, I2C=lambda *a: calls.append(('i2c', a)) or bus)
-        modules = {'machine': machine, 'esp32': types.SimpleNamespace(NVS=NVS),
-                   'imu': imu, 'magnetometer': magnetic, 'light': light}
+        modules = driver_modules(bus, qmi8658=imu, mmc5603=magnetic, ltr308=light)
+        modules.update(machine=machine, esp32=types.SimpleNamespace(NVS=NVS))
         with patch.dict(sys.modules, modules):
             board = load_facade()
             with patch.dict(sys.modules, {'mpython': board}):
@@ -214,7 +200,7 @@ class BoardFacadeTests(unittest.TestCase):
                 board.imu.deinit()
                 calls.clear()
                 self.assertAlmostEqual(direct_accel.get_x(), 1.0)
-                self.assertEqual(calls[:3], [('imu', 'init', ()),
+                self.assertEqual([c for c in calls if c[0] == 'imu'][:3], [('imu', 'init', ()),
                                              ('imu', 'configure', (False, True, 1)),
                                              ('imu', 'configure', (False, False, 6))])
                 board.gyroscope.set_ODR(4)
@@ -239,7 +225,7 @@ class BoardFacadeTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     board.LTR_308ALS(bus, gain=0).read()
                 with self.assertRaises(ValueError):
-                    board.LTR_308ALS(object())
+                    board.LTR_308ALS(gain=5)
                 board.deinit()
                 self.assertIn(('light', 'deinit'), calls)
                 self.assertIn(('imu', 'deinit'), calls)
@@ -248,56 +234,22 @@ class BoardFacadeTests(unittest.TestCase):
                 self.assertIn(('light', 'init', (0,)), calls)
                 self.assertTrue(all(entry[1] == (0,) for entry in calls if entry[0] == 'i2c'))
 
-    def test_mpython_pin_modes_and_mapping(self):
-        class PWM:
-            def __init__(self, pin, **kwargs):
-                self.pin, self.options = pin, kwargs
-                self.closed = False
-            def freq(self, value):
-                self.options['freq'] = value
-            def duty(self, value):
-                self.options['duty'] = value
-            def deinit(self):
-                self.closed = True
-
-        machine = types.SimpleNamespace(Pin=FakePin, PWM=PWM)
-        adc = types.SimpleNamespace(read_mv=lambda pin: {42: 1000, 47: 2500}[pin])
-        with patch.dict(sys.modules, {'machine': machine, '_ledong_adc': adc}):
-            board = load_facade()
-            modes = board.PinMode
-            for gpio in range(42, 48):
-                self.assertEqual(board.MPythonPin(gpio).id, gpio)
-            for p in (-1, 21, '0'):
-                with self.assertRaises(ValueError):
-                    board.MPythonPin(p)
-            digital = board.MPythonPin(42, modes.OUT)
-            digital.write_digital(1)
-            self.assertEqual(digital.Pin.value(), 1)
-            with self.assertRaises(TypeError):
-                digital.read_digital()
-            analog = board.MPythonPin(42, modes.ANALOG)
-            self.assertEqual(analog.read_analog_mv(), 1000)
-            self.assertEqual(analog.read_analog(), 2048)
-            self.assertEqual(board.MPythonPin(47, modes.ANALOG).read_analog(), 4095)
-            pwm = board.MPythonPin(43, modes.PWM)
-            pwm.write_analog(512, 2000)
-            self.assertEqual(pwm.pwm.options, {'freq': 2000, 'duty': 512})
-            pwm.deinit()
-            self.assertTrue(pwm.pwm.closed)
-            with self.assertRaises(ValueError):
-                pwm.write_analog(0)
-            digital_in = board.MPythonPin(44)
-            callback = lambda pin: None
-            digital_in.irq(callback)
-            self.assertIs(digital_in.Pin.handler, callback)
-            digital_in.deinit()
-            self.assertIsNone(digital_in.Pin.handler)
+    def test_native_adc_binding(self):
+        board = ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/port'
+        header = (board / 'mpconfigboard.h').read_text()
+        self.assertIn('#define MICROPY_PY_MACHINE_ADC (1)', header)
+        self.assertIn('LABPLUS_LEDONG_MAX_S31/machine_adc.c', header)
+        adc = (board / 'machine_adc.c').read_text(encoding='utf8')
+        for method in ('read', 'read_uv', 'read_u16', 'deinit'):
+            self.assertIn('mp_machine_adc_' + method + '(', adc)
+        self.assertIn('adc_cali_chan_raw_to_voltage', adc)
+        self.assertIn('adc_oneshot_del_unit', adc)
 
     def test_lazy_init_read_reuse_and_deinit(self):
         calls = []
         fake = types.SimpleNamespace(init=lambda *args: calls.append(('init', args)),
                                      read=lambda: (1, 2, 3), deinit=lambda: calls.append(('deinit',)))
-        with patch.dict(sys.modules, {'imu': fake}):
+        with patch.dict(sys.modules, driver_modules(qmi8658=fake)):
             board = load_facade()
             self.assertEqual(calls, [])
             self.assertEqual(board.imu.read(), (1, 2, 3))
@@ -311,7 +263,7 @@ class BoardFacadeTests(unittest.TestCase):
         calls = []
         def fail(*args):
             raise OSError('missing sensor')
-        with patch.dict(sys.modules, {'light': types.SimpleNamespace(init=fail, deinit=lambda: calls.append('deinit'))}):
+        with patch.dict(sys.modules, driver_modules(ltr308=types.SimpleNamespace(init=fail))):
             board = load_facade()
             with patch.dict(sys.modules, {'mpython': board}):
                 with self.assertRaises(OSError):
@@ -326,7 +278,7 @@ class BoardFacadeTests(unittest.TestCase):
             raise OSError('failed')
         imu = types.SimpleNamespace(init=lambda: None, deinit=fail)
         baro = types.SimpleNamespace(init=lambda: None, deinit=lambda: calls.append('barometer'))
-        with patch.dict(sys.modules, {'imu': imu, 'barometer': baro}):
+        with patch.dict(sys.modules, driver_modules(qmi8658=imu, spl06=baro)):
             board = load_facade()
             board.imu.init()
             board.barometer.init()
@@ -349,9 +301,9 @@ class BoardFacadeTests(unittest.TestCase):
         def recharge(*args):
             calls.append(args)
             raise OSError('wallet write unverified')
-        fake = types.SimpleNamespace(init=lambda: None, uid=lambda: b'1234',
+        fake = types.SimpleNamespace(uid=lambda: b'1234',
                                      wallet_recharge=recharge, deinit=lambda: None)
-        with patch.dict(sys.modules, {'rfid': fake}):
+        with patch.dict(sys.modules, {'rfid': types.SimpleNamespace(Reader=lambda: fake)}):
             board = load_facade()
             self.assertEqual(board.rfid.uid(), b'1234')
             with self.assertRaisesRegex(OSError, 'unverified'):
@@ -393,7 +345,7 @@ class BoardFacadeTests(unittest.TestCase):
             self.assertEqual(board.i2c.scan(), [0x55])
 
             def extension(name):
-                path = ROOT / 'boards/LABPLUS_LEDONG_MAX_S31' / (name + '.py')
+                path = ROOT / 'modules/labplus' / (name + '.py')
                 spec = importlib.util.spec_from_file_location(name, path)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
@@ -413,7 +365,7 @@ class BoardFacadeTests(unittest.TestCase):
             self.assertTrue(pwm.closed)
             with self.assertRaises(ValueError):
                 motor.write_angle(10)
-            with patch.object(sys, "path", [str(ROOT / "drivers/labplus")] + sys.path):
+            with patch.object(sys, "path", [str(ROOT / "modules/labplus")] + sys.path):
                 sensor = extension('hcsr04').HCSR04
             for pair in [(42, 42), (24, 43), (61, 44)]:
                 with self.assertRaises(ValueError):
@@ -437,8 +389,8 @@ class BoardFacadeTests(unittest.TestCase):
             board = load_facade()
             self.assertFalse(hasattr(board, 'gpio'))
             self.assertEqual(calls, [('pin', (61, 0, 1))])
-            self.assertEqual(board.MPythonPin(42).Pin.args, (42, Pin.IN))
-            self.assertEqual(board.MPythonPin(43, pull=2).Pin.args, (43, Pin.IN, 2))
+            self.assertFalse(hasattr(board, 'MPythonPin'))
+            self.assertFalse(hasattr(board, 'PinMode'))
             self.assertEqual(board.i2c(), (0,))
 
     def test_button_polls_configured_input(self):

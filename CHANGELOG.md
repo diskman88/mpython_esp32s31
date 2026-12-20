@@ -6,15 +6,23 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Serve bilingual Labplus programming guidance from board and firmware snapshots via `get_programming_guide` over stdio or Streamable HTTP. Keep device authorization and safe fallback rules in the development Skill.
+- Enable Bluetooth LE and ESP-NOW on Ledong Max. Add board-filtered lessons covering accessories, networking, audio, imaging and MicroPython, with ESP-VISION references in the manual, Wiki and MCP.
+- Add native ESP-DL face enrollment and identification on Ledong Max with filesystem models, photo and camera examples, and firmware-aware knowledge entries.
+- Add bilingual model selection guidance, twelve dependency-filtered inference examples and MCP discovery checks.
+- Add Labplus firmware and model guides, a board module hook and a Windows OTG application updater for the Ledong Max factory layout.
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
+- Enable calibrated `machine.ADC` on Ledong Max with `read()`, `read_u16()`, `read_uv()` and `deinit()`. Resolve case labels through each board's `mpython.PIN_MAP` in the firmware, Wiki and Labplus MCP.
+- Plan I²C wiring from each board's declared connectors and busy GPIOs in Labplus MCP. Offer I²C1 and independent SoftI2C pairs on Ledong Max when I²C0 is unavailable or an address is taken.
 - Add an alignment ruler to the 480×854 LCD diagnostic for measuring pixel wrap across display restarts.
-- Support LVGL screen capture and `lvgl_port.flush()` preview on Ledong Max S31 using the existing RGB565 panel buffer.
+- Support LVGL screen capture and `lvgl_port.flush()` preview on Ledong Max using the existing RGB565 panel buffer.
 - Add read-only `display.owner()` and a Labplus MCP `plan_display` tool for selecting, reusing and switching LCD paths.
 - Add board-specific LCD and LVGL selection guidance to Labplus MCP and the development skill. Filter LVGL examples by the compiled widget and camera APIs.
-- Add `image.Image.draw_qrcode()` to standard Ledong Max S31 firmware using the existing LVGL QR encoder without starting the UI.
-- Add `image.load()` on Ledong Max S31 for decoding PNG and baseline JPEG files or buffers into RGB565 images.
+- Add `image.Image.draw_qrcode()` to standard Ledong Max firmware using the existing LVGL QR encoder without starting the UI.
+- Add `image.load()` on Ledong Max for decoding PNG and baseline JPEG files or buffers into RGB565 images.
 
-- Add a Ledong Max S31 example that shares a QVGA RGB565 buffer between camera capture and an LVGL canvas.
-- Add a Windows setup guide, PowerShell environment checks and the ESP-IDF v6.1.1 PARLIO VSYNC patch for Labplus Ledong Max S31.
+- Add a Ledong Max example that shares a QVGA RGB565 buffer between camera capture and an LVGL canvas.
+- Add a Windows setup guide, PowerShell environment checks and the ESP-IDF v6.1.1 PARLIO VSYNC patch for Ledong Max.
 
 - Allow the launcher host test to read generated headers from an out-of-tree mpy-cross build via `ESP_VISION_MPY_CROSS_BUILD`.
 - Document Labplus workspace setup and add a Codex skill for maintaining board knowledge, MCP exports and product manuals.
@@ -22,95 +30,109 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Restore the Labplus product banner, collapsible navigation and example copy controls in the offline manual.
 - Generate a board-specific Labplus Sphinx manual and ESP-VISION MCP pack from the shared API references, board hardware and compiled exports.
 
-- Enable native LVGL and its touch port by default on Ledong Max S31, use the board resolution and let the boot splash yield to LVGL.
+- Enable native LVGL and its touch port by default on Ledong Max, use the board resolution and let the boot splash yield to LVGL.
 - Reuse Chinese ESP-VISION chapters in the Labplus programming manual, add board experiments and expose API categories and upstream links in Labplus MCP queries.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
 - Generate build-specific MicroPython inventories and reference differences for the Labplus Wiki, CSV, JSON and local MCP.
-- Use native machine.Pin GPIO numbers across Ledong MAX S31 drivers and factory tests, remove logical pin and port aliases, and describe 20 external modules with reusable IO profiles and examples.
-- Separate reusable Labplus protocols from Ledong board adapters, preserve Bluebit imports and expose board capabilities, external modules and static connector checks in the wiki and MCP.
-- Include the Ledong MAX product image, connector diagram and port assignments in the Labplus wiki and local MCP catalog.
-- Initialize the LABPLUS_LEDONG_MAX_S31 display on hardware startup and show an embedded Ledong MAX splash until the first application draw.
-- Generate a board-aware Labplus static wiki and read-only MCP catalog with Ledong Max S31 guides, API references, examples and hardware resources.
+- Use native machine.Pin GPIO numbers across Ledong Max drivers and factory tests, remove logical pin and port aliases, and describe 20 external modules with reusable IO profiles and examples.
+- Separate reusable Labplus protocols from Ledong Max board adapters, preserve Bluebit imports and expose board capabilities, external modules and static connector checks in the wiki and MCP.
+- Include the Ledong Max product image, connector diagram and port assignments in the Labplus wiki and local MCP catalog.
+- Initialize the LABPLUS_LEDONG_MAX_S31 display on hardware startup and show an embedded Ledong Max splash until the first application draw.
+- Generate a board-aware Labplus static wiki and read-only MCP catalog with Ledong Max guides, API references, examples and hardware resources.
 - Add a Device Core station test for LABPLUS_LEDONG_MAX_S31 with paired GPIO loopback, operator-confirmed motor checks and per-device JSON results.
-- Add Ledong Max S31 classroom APIs, external sensor and UART adapters, MQTT clients, local rules and loopback HTTP routes.
-- Add Ledong Max S31 number mapping, object-style I²C access, servo output and HC-SR04 ranging.
+- Add Ledong Max classroom APIs, external sensor and UART adapters, MQTT clients, local rules and loopback HTTP routes.
+- Add Ledong Max number mapping, object-style I²C access, servo output and HC-SR04 ranging.
 - Add LCD examples for YOLO11 object detection and MobileNetV2 image classification.
-- Enable EAN/UPC and Code 128 barcode detection on LABPLUS Ledong Max S31 and add a live LCD example.
+- Enable EAN/UPC and Code 128 barcode detection on Ledong Max and add a live LCD example.
 - Add a repeatable 480×854 LCD border, color-step and camera diagnostic example.
 - Add user-supplied generated LVGL bitmap font assets alongside the existing default font.
-- Add unified audio recording and GMF-backed local and HTTP(S) playback for Ledong Max S31, with WAV and Ogg/Opus recording and WAV, Ogg/Opus and MP3 playback.
-- Add offline Chinese speech synthesis on Ledong Max S31 using ESP-SR and a separately installed voice data file.
-- Add offline wake-word and Chinese command recognition for Ledong Max S31 using ESP-SR models installed in the filesystem.
-- Add experimental Xiaozhi protocol and push-to-talk integration for Ledong Max S31.
-- Add an internal Flash storage example for boards without an SD card, including Ledong Max S31.
+- Add unified audio recording and GMF-backed local and HTTP(S) playback for Ledong Max, with WAV and Ogg/Opus recording and WAV, Ogg/Opus and MP3 playback.
+- Add offline Chinese speech synthesis on Ledong Max using ESP-SR and a separately installed voice data file.
+- Add offline wake-word and Chinese command recognition for Ledong Max using ESP-SR models installed in the filesystem.
+- Add experimental Xiaozhi protocol and push-to-talk integration for Ledong Max.
+- Add an internal Flash storage example for boards without an SD card, including Ledong Max.
 - Add an explicit factory FAT image builder that overlays shared and board-specific filesystem files without changing normal firmware flashing.
-- Add a board-specific mpython facade for Ledong Max S31 peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; and connector pin modes and examples.
-- Add direct UTF-8 text drawing to Ledong Max S31 images using the shared 22-pixel font without requiring LVGL.
+- Add a board-specific mpython facade for Ledong Max peripherals, including a device `uuid()`; battery, motor and power control; independently managed sensors on board I²C0; individual sensor, RFID and button examples under `example/06-Peripherals/Sensors/`; and connector pin modes and examples.
+- Add direct UTF-8 text drawing to Ledong Max images using the shared 22-pixel font without requiring LVGL.
 - Add polygon, triangle, rounded-rectangle, circle-quadrant drawing and in-place scrolling to image.Image.
-- Add a built-in 22-pixel Chinese LVGL default font and a touchscreen example for Ledong Max S31.
-- Add LVGL welcome-screen, clock, touchscreen counter, and slider examples for Ledong Max S31.
-- Include an interactive LCD touch-trail test in the Ledong Max S31 firmware.
-- Add an opt-in LVGL 9.5.0 MicroPython binding and esp_lvgl_port display and touch integration for Ledong Max S31.
-- Expose the Board Manager I²C0 bus through `machine.I2C(0)` on Ledong Max S31 without reinitializing the board-owned controller.
-- Provide a direct USB Serial/JTAG MicroPython REPL on Ledong Max S31 alongside the existing OTG EV-MUX connection, for use one interface at a time.
-- Add ES8390 audio playback and recording support for Ledong Max S31 using the ES8389 codec driver and shared hardware I²C.
-- Add STM8 battery voltage and motor control on Ledong Max S31's shared I²C bus.
-- Add MMC5603 magnetic field and LTR-308ALS ambient light interfaces for Ledong Max S31.
-- Add QMI8658 motion and SPL06 pressure and temperature sensor interfaces for Ledong Max S31.
-- Add MFRC522 UID reading over the shared hardware I²C bus on Ledong Max S31.
-- Add an offline MIFARE Classic wallet for Ledong Max S31 with authenticated balance reads, recharge and debit, plus a built-in interactive example.
-- Add the LABPLUS Ledong Max S31 board with ST7102 RGB display, ST7123 touch, and GC0328 camera support.
+- Add a built-in 22-pixel Chinese LVGL default font and a touchscreen example for Ledong Max.
+- Add LVGL welcome-screen, clock, touchscreen counter, and slider examples for Ledong Max.
+- Include an interactive LCD touch-trail test in the Ledong Max firmware.
+- Add an opt-in LVGL 9.5.0 MicroPython binding and esp_lvgl_port display and touch integration for Ledong Max.
+- Expose the Board Manager I²C0 bus through `machine.I2C(0)` on Ledong Max without reinitializing the board-owned controller.
+- Provide a direct USB Serial/JTAG MicroPython REPL on Ledong Max alongside the existing OTG EV-MUX connection, for use one interface at a time.
+- Add ES8390 audio playback and recording support for Ledong Max using the ES8389 codec driver and shared hardware I²C.
+- Add STM8 battery voltage and motor control on Ledong Max's shared I²C bus.
+- Add MMC5603 magnetic field and LTR-308ALS ambient light interfaces for Ledong Max.
+- Add QMI8658 motion and SPL06 pressure and temperature sensor interfaces for Ledong Max.
+- Add MFRC522 UID reading over the shared hardware I²C bus on Ledong Max.
+- Add an offline MIFARE Classic wallet for Ledong Max with authenticated balance reads, recharge and debit, plus a built-in interactive example.
+- Add the Ledong Max board with ST7102 RGB display, ST7123 touch, and GC0328 camera support.
 - Release Knowledge MCP 0.3.0 with the archived firmware 2026.11.14 snapshot and advance the explicit latest firmware pointer. Preserve all three historical snapshots and exact-version queries for the already published Plugin 0.2.0.
 - Add opt-in board-specific UVC mode tables and an optional VM callback for negotiated host modes.
 - Add UVC examples for direct camera streaming, a fixed color chart, and app-controlled camera sizing after USB mode negotiation.
 
 ### Changed
 
-- Let the Ledong Max S31 image decoding example display an embedded PNG when neither sample photo is present.
-- Rename Ledong Max S31 display examples using the `image_` prefix for drawing and `display_` for backlight and screen lifecycle management. Keep the `drawing` knowledge example ID.
-- Use LABPLUS_LEDONG_MAX_S31 consistently for firmware identity, MicroPython and the USB product name. Update host board filters and rediscover the device after upgrading.
-- Grow the Ledong Max S31 application by 500 KiB and use the remaining Flash for FAT. Load verified offline speech models from `/flash/models` on demand. Back up files before migrating with a full flash.
+- Use 乐动掌控Max in Chinese and Ledong Max in English across board metadata, documentation, examples and knowledge tools. Keep the firmware board ID `LABPLUS_LEDONG_MAX_S31` unchanged.
 
-- Move Ledong Max S31 speech recognition and synthesis models into dedicated Flash partitions and place the recognition task stack in PSRAM; migrating the previous filesystem layout requires preserving any wanted files and initializing the smaller FAT partition.
-- Consolidate the Ledong Max S31 format-specific audio examples into a unified recording example and local and network playback examples.
+- Teach inference with separate ESP-DL and TFLite walkthroughs and link advanced projects from the beginner lesson.
+- Select shared Labplus classroom, MQTT and web modules per board in the frozen manifest. Check shared Python dependencies when building the API catalog.
+- Make the GC0328 DVP sensor driver selectable with `ESP_VISION_ENABLE_GC0328`. Keep capture wiring and sensor selection in each board backend.
+- Share the frozen PNG and baseline JPEG decoder used by `image.load()` and derive its decoded size limit from the target panel.
+- Move QMI8658, MMC5603, LTR308, SPL06 and STM8 to shared Python classes taking an I²C bus. Merge the board sensor helpers into `mpython` and use its objects in place of the removed standalone `imu`, `magnetometer`, `light`, `barometer` and `shield` modules.
+
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
+- Replace `MPythonPin`, `PinMode` and `labplus_io` with native machine IO. Pass GPIO integers to shared threshold, infrared, sonar and servo drivers. PM25 now requires explicit analog and LED GPIOs.
+- Group shared Labplus Python modules under `modules/labplus/`. Board manifests keep the same top-level import names.
+- Expose nine Labplus I²C drivers as standalone public modules. Pass an explicit bus to their constructors, including when importing through `bluebit`. On Ledong Max use `bus = mpython.i2c()` and `SHT20(bus)` in place of `SHT20()`.
+- Let the Ledong Max image decoding example display an embedded PNG when neither sample photo is present.
+- Rename Ledong Max display examples using the `image_` prefix for drawing and `display_` for backlight and screen lifecycle management. Keep the `drawing` knowledge example ID.
+- Use LABPLUS_LEDONG_MAX_S31 consistently for firmware identity, MicroPython and the USB product name. Update host board filters and rediscover the device after upgrading.
+- Grow the Ledong Max application by 500 KiB and use the remaining Flash for FAT. Load verified offline speech models from `/flash/models` on demand. Back up files before migrating with a full flash.
+
+- Move Ledong Max speech recognition and synthesis models into dedicated Flash partitions and place the recognition task stack in PSRAM; migrating the previous filesystem layout requires preserving any wanted files and initializing the smaller FAT partition.
+- Consolidate the Ledong Max format-specific audio examples into a unified recording example and local and network playback examples.
 - Extend the 480×854 LCD diagnostic with gradient and solid color-block patterns, and make repeated display initialization optional.
-- Adjust the Ledong Max S31 2.95-inch LCD RGB data GPIO order based on inferred panel bit weights.
-- Configure Ledong Max S31 for the 2.95-inch 480×854 ST7102 panel with RGB565 output and PARLIO VSYNC.
-- Include Ledong Max S31 in the ESP-IDF 6.1 firmware build matrix.
-- Expand Ledong Max S31's application partition to 8 MiB and move its Flash filesystem; existing filesystem data requires migration before updating the partition table.
-- Remove unused Ledong Max S31 board macros that duplicate Board Manager camera and LCD wiring.
-- Remove the inherited Ledong Max S31 SD card configuration and board hooks; this board has no SD card.
-- Configure the Ledong Max S31 LCD with a 480×800 RGB565 framebuffer, hardware RGB888 output mapped to the board wiring, the board-specific ST7102 initialization profile, and 40-line DMA bounce buffers.
+- Adjust the Ledong Max 2.95-inch LCD RGB data GPIO order based on inferred panel bit weights.
+- Configure Ledong Max for the 2.95-inch 480×854 ST7102 panel with RGB565 output and PARLIO VSYNC.
+- Include Ledong Max in the ESP-IDF 6.1 firmware build matrix.
+- Expand Ledong Max's application partition to 8 MiB and move its Flash filesystem; existing filesystem data requires migration before updating the partition table.
+- Remove unused Ledong Max board macros that duplicate Board Manager camera and LCD wiring.
+- Remove the inherited Ledong Max SD card configuration and board hooks; this board has no SD card.
+- Configure the Ledong Max LCD with a 480×800 RGB565 framebuffer, hardware RGB888 output mapped to the board wiring, the board-specific ST7102 initialization profile, and 40-line DMA bounce buffers.
 - Reuse the ESP-IDF 6.1 dependency overlay for local ESP-IDF 6.2 builds.
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
 
+- Align Ledong Max filesystem installation and LVGL documentation with the current partition table. Check both languages and filter unsupported API instructions from board manuals and MCP packs.
+- Correct the bundled sine model input metadata to INT8.
 - Stop and reset the S31 RGB DMA channel before releasing the PARLIO VSYNC panel. Existing Windows setups can install the follow-up driver patch with `-ApplyDisplayPatch`.
 - Report conflicting LCD and touch owners before starting LVGL and reject superseded display handles.
-- Prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM on Ledong Max S31 so LVGL and GMF audio playback can run together.
+- Prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM on Ledong Max so LVGL and GMF audio playback can run together.
 - Select an installed MSVC 14.44 toolset for Windows mpy-cross builds when the same Visual Studio installation defaults to 14.5x and no toolset is specified.
 - Run the ESP Board Manager generator in UTF-8 mode so Windows builds can capture Unicode diagnostics on GBK systems.
 - Use the GNU patch executable bundled with Git for Windows when preparing TinyUSB if patch is missing from PATH.
 - Release temporary JPEG test libraries on Windows and free UVC logo buffers with the allocator's C runtime.
 
-- Wait for the first Ledong Max S31 IMU and pressure conversions before returning mPython sensor readings.
+- Wait for the first Ledong Max IMU and pressure conversions before returning mPython sensor readings.
 - Keep ESP-DL operators available for models loaded from device storage when bundled components request a reduced operator set.
-- Keep Ledong Max S31 recognition audio open across spoken wake-up prompts and clear stale microphone samples before command detection.
-- Map the Ledong Max S31 synthesis voice data from Flash so recognition with a spoken wake-up response does not require a second model-sized PSRAM allocation.
-- Recognize both `.ogg` and `.opus` Ogg/Opus playback sources on Ledong Max S31, including HTTP(S) URLs with a query or fragment.
-- Fix Ledong Max S31 LCD initialization failures by reducing internal DMA bounce buffer usage from 75 KiB to 30 KiB.
+- Keep Ledong Max recognition audio open across spoken wake-up prompts and clear stale microphone samples before command detection.
+- Map the Ledong Max synthesis voice data from Flash so recognition with a spoken wake-up response does not require a second model-sized PSRAM allocation.
+- Recognize both `.ogg` and `.opus` Ogg/Opus playback sources on Ledong Max, including HTTP(S) URLs with a query or fragment.
+- Fix Ledong Max LCD initialization failures by reducing internal DMA bounce buffer usage from 75 KiB to 30 KiB.
 - Correct the mbedTLS certificate-validation clock on IDF 6 when MicroPython SSL is disabled.
 - Correct positional color, thickness and fill arguments for image ellipse drawing.
-- Correct the Ledong Max S31 board name reported by MicroPython and USB descriptors.
-- Wait for the Ledong Max S31 ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.
-- Document that Ledong Max S31 touch scanning requires the LCD to be initialized and running.
-- Keep Ledong Max S31's plain Serial/JTAG REPL output responsive when no EV-MUX session is connected.
-- Treat the Ledong Max S31 LCD's disabled axis swap as a no-op while keeping axis swapping unsupported.
-- Configure the Ledong Max S31 GC0328 QVGA crop and 50 Hz exposure timing for continuous camera capture.
-- Align Ledong Max S31 LCD reset timing and RGB GPIO drive strength with the working panel bring-up example.
+- Correct the Ledong Max board name reported by MicroPython and USB descriptors.
+- Wait for the Ledong Max ST7123 touchscreen to finish resetting before reading its firmware information, and reject unsupported touch counts.
+- Document that Ledong Max touch scanning requires the LCD to be initialized and running.
+- Keep Ledong Max's plain Serial/JTAG REPL output responsive when no EV-MUX session is connected.
+- Treat the Ledong Max LCD's disabled axis swap as a no-op while keeping axis swapping unsupported.
+- Configure the Ledong Max GC0328 QVGA crop and 50 Hz exposure timing for continuous camera capture.
+- Align Ledong Max LCD reset timing and RGB GPIO drive strength with the working panel bring-up example.
 - Build MicroPython networking against ESP-IDF 6.x Wi-Fi headers with or without `WIFI_AUTH_UNKNOWN`.
 - Generate the UVC idle logo as a color MJPEG frame so hosts can start decoding color before the first camera frame.
 - Backport TinyUSB #4234 to serialize DWC2 transmit FIFO writes and flushes across cores and keep CDC responsive during UVC streaming.
@@ -124,9 +146,9 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Removed
 
-- Disable `framebuf` on Ledong Max S31 and migrate drawing, scrolling and transparent overlays to `image.Image`.
-- Drop the Ledong `gui`, `lv_oled` and `adafruit_miniqr` modules. The classroom `educore.oled` API now draws directly on an image. Run `touch_lcd.py` from the examples directory.
-- Remove the 74 built-in Ledong Max S31 icons, the `lv_gui` wrapper, `mpython_tft` and the `mpython` display, Wi-Fi and clock synchronization helpers. Use `display`, `image`, `network.WLAN` and `ntptime` directly.
+- Disable `framebuf` on Ledong Max and migrate drawing, scrolling and transparent overlays to `image.Image`.
+- Drop the Ledong Max `gui`, `lv_oled` and `adafruit_miniqr` modules. The classroom `educore.oled` API now draws directly on an image. Run `touch_lcd.py` from the examples directory.
+- Remove the 74 built-in Ledong Max icons, the `lv_gui` wrapper, `mpython_tft` and the `mpython` display, Wi-Fi and clock synchronization helpers. Use `display`, `image`, `network.WLAN` and `ntptime` directly.
 
 ## [2026.11.14]
 
@@ -134,6 +156,7 @@ This firmware release adds Mosaico Iris distribution with retained Vibe Mode, sh
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -156,6 +179,7 @@ This firmware release adds Mosaico Iris distribution with retained Vibe Mode, sh
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - Restrict Iris firmware to the `ESP_VISION_ENABLE_IRISFW` compile option on ESP32_S31_MOSAICO. Keep its Vibe Mode ABI 2 system prefix and application NVS, place the 7 MiB application at `0x210000`, and assign the entire remaining 6.9375 MiB to FAT at `0x910000`, without a separate `ui_apps` partition. Confirm pending boot after MicroPython/EV-MUX readiness. Use a separate CI artifact directory so ordinary factory-layout BIN releases are unchanged; provision CMake in host CI to exercise the unsupported-board rejection.
 
 - Prepare Knowledge MCP 0.2.0 independently of Core/CLI and Plugin 0.2.0 with bundled CLI 0.2.1/Core 0.8.1. Provide required firmware-version arguments, versioned resources and independent runtime/catalog provenance. Decouple Knowledge and Plugin npm publication from firmware tags, preserve Core → CLI → Plugin publication ordering and reject removal or rewriting of historical snapshots.
@@ -202,6 +226,7 @@ This release adds S31 USB-OTG automatic ROM entry, verified complete installatio
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -239,6 +264,7 @@ This release adds S31 USB-OTG automatic ROM entry, verified complete installatio
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - Prepare the 2026.11.06 firmware release and immutable Knowledge MCP 0.1.2 / Plugin 0.1.1 npm archives. Bind both host package manifests to published Device CLI 0.1.1 and its declared bundled Core 0.5.1; keep the separately published application SDK Core 0.7.0 and the standalone CLI lifecycle independent.
 
 - Document the public address-based ROM erase/write/read primitives separately from firmware installation policy, including the portable one-write-per-session contract and integer JEDEC ID; clarify that Core 0.7.0 adds region erase and complete-install deletion semantics, while partition-address changes are handled by supplied metadata.
@@ -380,6 +406,7 @@ This release fixes publication and deployment reliability after 2026.10.21. Firm
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - Prepare Knowledge MCP 0.1.1 for the 2026.10.23 knowledge snapshot and source provenance. Device Core remains at 0.5.1; Device CLI and Plugin remain at 0.1.0.
 
 ### Fixed
@@ -394,6 +421,7 @@ This release improves camera/LCD coexistence and live application control, and i
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -410,6 +438,7 @@ This release improves camera/LCD coexistence and live application control, and i
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - Unify ESP-VISION-owned heap allocations around `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`, preserve requested DMA capabilities, and set a 16 KiB internal-memory boundary on PSRAM-enabled P4 boards and the P4 template.
 - Qualify ESP32-P4/S3 on pinned ESP-IDF v5.5.6 and retain release/v6.1 for ESP32-S31; align release packaging and bilingual environment guidance with the board-specific matrix.
 - Make Device Core 0.5.x an SDK-only package and move the management command to Device CLI, with an explicit migration path from Core 0.4.x and consumers pinned to Core 0.5.1.
@@ -437,6 +466,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -459,6 +489,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - **Breaking host-protocol change:** EV-MUX v3 hosts must move to a matching v4 host/SDK when installing this firmware. Device Core 0.2.0 uploads require firmware capability `file.write.binary`; older v4 firmware remains queryable but must be updated before uploading. Use Core for framed Python/file operations and session coordination.
 - Unified host integration around Host applications → Device Core → EV-MUX → firmware. SDK and firmware are maintained together; IDE and Agent applications remain separate consumers. This firmware release does not ship the IDE 1.3.0 application or Agent plugins.
 - Gated MSC/VFS handoff across live file operations. FAT file replacement retains an old-file backup for ordinary rename rollback; it is not a power-loss-atomic journal.
@@ -492,6 +523,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -508,6 +540,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - Updated the `ESP32_S31_MOSAICO` generated `main.py` to capture VGA, crop the center 480x480, and fit that square to the 480x480 display.
 - Updated the ESP Video dependency to version 2.4.0 across the supported ESP-IDF release overlays.
 - Added periodic MicroPython event polling to long-running imlib drawing, filtering, feature-detection, QR, statistics, and template-matching loops.
@@ -540,6 +573,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -565,6 +599,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - `img.flush()` now sends binary JPEG data in `preview.frame` instead of the previous base64 `EVFRAME` text envelope.
 - Python stdout/stderr, C stdio, ESP-IDF logs, and debug output are framed on their assigned EV-MUX channels while mux mode is enabled.
 - The REPL banner and help text, runtime metadata, ESP-IDF application name, USB descriptors, and recovery/crash messages now use ESP-VISION branding.
@@ -575,6 +610,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -598,6 +634,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -622,6 +659,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Added
 
+- Share the MFRC522 driver across boards with `rfid.Reader(i2c, address=...)`, preserve onboard APIs and check hardware I²C availability for external readers in Labplus MCP.
 - Derive Labplus capabilities from hardware, GPIO data, firmware exports and shared rules, with separate source-only status and per-profile Wiki and JSON exports.
 - Separate EduCore teaching interfaces from general Labplus programming examples and driver references.
 - Group Labplus Wiki modules and classroom examples by searchable topics with direct links and collapsible navigation.
@@ -634,6 +672,7 @@ This release introduces EV-MUX v4, prepares Device Core 0.4.0 browser flashing a
 
 ### Changed
 
+- Share the `audio` module across Board Manager boards. Use the configured ADC and DAC for recording, GMF playback and voice prompts. Remove the unused private WAV player and Opus decoder. Ledong Max retains speech and Xiaozhi.
 - `config.toml` `[website].schemaVersion` is now a semver string (was the integer `1`); consumers pin on the major component.
 
 ## [2026.06.17]

@@ -1,0 +1,9 @@
+from machine import I2C, SoftI2C
+
+
+class MMC5603:
+    def __init__(self, i2c: I2C | SoftI2C, address: int = 0x30) -> None: ...
+    def read(self) -> tuple[float, float, float]:
+        """Return magnetic field along the sensor axes in microtesla."""
+        ...
+    def deinit(self) -> None: ...

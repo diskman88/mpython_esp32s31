@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: QMI8658 angular velocity in degrees per second.
+# Ledong Max: QMI8658 angular velocity in degrees per second.
 from mpython import MOTION, gyroscope, imu
 import time
 

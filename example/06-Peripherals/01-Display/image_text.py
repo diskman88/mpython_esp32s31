@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: ASCII and UTF-8 text on an RGB565 image.
+# Ledong Max: ASCII and UTF-8 text on an RGB565 image.
 import display
 import image
 import time

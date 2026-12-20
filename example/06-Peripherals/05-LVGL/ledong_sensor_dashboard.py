@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-"""Ledong MAX S31 · 480 x 854. Touch the bottom button to toggle WS2812."""
+"""Ledong Max · 480 x 854. Touch the bottom button to toggle WS2812."""
 import time
 import lvgl as lv
 import lvgl_port

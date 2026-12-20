@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { once } from 'node:events'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createLabplus } from './labplus.mjs'
+import { labplusHttp } from './labplus-http.mjs'
 
 const path = process.argv[2]
 const pack = JSON.parse(readFileSync(path, 'utf8'))
@@ -27,6 +30,15 @@ try {
   const versions = await call(c, 'list_firmware_versions', {})
   assert.deepEqual(versions.firmwareVersions, [firmwareVersion])
   const ask = async (name, args) => (await call(c, name, { ...select, ...args })).result
+  const listed = (await call(c, 'list_boards', {firmwareVersion})).find(row => row.board === board)
+  const product = await ask('get_board', {})
+  for (const item of [listed, product]) {
+    assert.equal(item.name, '乐动掌控Max')
+    assert.equal(item.nameEn, 'Ledong Max')
+  }
+  for (const query of [listed.name, listed.nameEn]) {
+    assert.equal((await ask('search_docs', {query}))[0].id, board)
+  }
   const firmware=pack.boards.find(b=>b.id===board && b.profile==='standard').inventory
   const built=!!firmware
   const lv=firmware?.modules.lvgl?.symbols
@@ -35,6 +47,92 @@ try {
   assert.equal((await ask('check_capability', { id:'display.lvgl' })).status,
     built ? (widgets ? 'enabled' : 'disabled') : 'unknown')
   assert.equal((await ask('check_capability', { id:'network.mqtt.client' })).status, built?'enabled':'declared')
+  const examples = await ask('list_examples', {})
+  const selected = pack.boards.find(b => b.id === board && b.profile === 'standard')
+  if (firmware) {
+    const checked = await ask('list_examples', {appSha256:firmware.appSha256.toUpperCase()})
+    assert.deepEqual(checked, examples)
+  }
+  const ids = new Set(examples.map(e => e.id))
+  const initial = await call(c, 'get_programming_guide', select)
+  assert.equal(initial.snapshot.snapshotVersion, pack.snapshotVersion)
+  assert.equal(initial.result.basis, selected.capabilityBasis)
+  assert.equal(initial.result.live, false)
+  assert.equal(initial.result.available, true)
+  assert.ok(initial.result.sections.every(s => s.topic === 'general' && s.text && !s.en))
+  const topics = initial.result.availableTopics
+  assert.ok(topics.includes('display') && topics.includes('pins'))
+  assert.equal(topics.includes('audit'), built)
+  assert.equal(topics.includes('models'), selected.guides.some(g => g.id === 'model-selection'))
+  const unavailable = await ask('get_programming_guide', {topics:['absent']})
+  assert.equal(unavailable.available, false)
+  assert.deepEqual(unavailable.sections, [])
+  for (const lang of ['zh_CN', 'en']) {
+    const result = await ask('get_programming_guide', {lang, topics:[...topics, 'absent'], snapshotVersion:pack.snapshotVersion})
+    assert.deepEqual(result.unavailableTopics, ['absent'])
+    assert.deepEqual(result.sections.map(s => s.text), selected.programmingGuide.map(s => s[lang]))
+    for (const s of result.sections) {
+      if (s.example) assert.ok(ids.has(s.example), s.example)
+      if (s.concept) assert.ok(selected.guides.some(g => g.lang === lang && g.id === s.concept), s.concept)
+    }
+    for (const id of ['face_identity', 'face_identity_lcd', 'lvgl_camera', 'lvgl_preview']) {
+      assert.equal(result.sections.some(s => s.example === id), ids.has(id), id)
+    }
+  }
+  assert.deepEqual([...ids], selected.examples.map(e => e.id))
+  for (const item of examples) {
+    assert.deepEqual(await ask('get_dependencies', {query:item.id}), item.requires, item.id)
+    assert.equal((await ask('get_example', {query:item.downloadPath})).id, item.id)
+  }
+  for (const guide of selected.guides) {
+    for (const [, id] of guide.body.matchAll(/\]\(example:([\w-]+)\)/g)) assert.ok(ids.has(id), id)
+    for (const id of guide.embeddedExamples || []) assert.ok(ids.has(id), id)
+  }
+  for (const id of ['ble_advertise', 'espnow_receive', 'mqtt_loopback', 'face_identity', 'live_qr']) {
+    const example = await ask('get_example', {query:id})
+    const deps = await ask('get_dependencies', {query:id})
+    assert.equal(example.id === id, ids.has(id))
+    assert.equal(deps.available !== false, ids.has(id))
+    assert.equal((await ask('search_docs', {query:id})).some(r => r.id === id), ids.has(id))
+  }
+  for (const lang of ['zh_CN', 'en']) {
+    const official = await ask('get_concept', {topic:'esp-vision-resources', lang})
+    assert.match(official.body, /docs\.espressif\.com\/projects\/esp-vision\//)
+    const guide = await ask('get_concept', {topic:'model-selection', lang})
+    const reference = await ask('get_concept', {topic:'official-models', lang})
+    if (!ids.has('hand_photo') && !ids.has('tf_sine')) {
+      assert.equal(guide.available, false)
+      assert.equal(reference.available, false)
+      continue
+    }
+    assert.match(reference.body, /examples\/human_face_recognition/)
+    assert.match(reference.body, /examples\/micro_speech/)
+    assert.equal(guide.body.includes('example:espdet_face'), ids.has('espdet_face'))
+    if (ids.has('tf_person')) assert.match(guide.body, /person_detect\.tflite/)
+    if (ids.has('face_identity')) assert.match(guide.body, /human_face_recognition/)
+  }
+  const recognition = await ask('search_docs', {query:'人脸识别'})
+  assert.equal(recognition.some(item => item.id === 'model-selection'), ids.has('face_identity'))
+  const face = firmware?.modules.espdl?.symbols
+  const identify = ['enroll','recognize','ids','delete','deinit'].every(k => !!face?.['FaceRecognizer.' + k])
+  assert.equal((await ask('check_capability', { id:'ai.face_recognition' })).status,
+    built ? (identify ? 'enabled' : 'disabled') : 'unknown')
+  assert.equal(examples.some(e => e.id === 'face_identity'), identify)
+  for (const [id, query] of [['tf_sine','预测正弦值'], ['tf_person','判断有没有人'],
+    ['hand_photo','找手掌'], ['single_object','识别单件物品']]) {
+    const found = (await ask('search_docs', {query})).some(e => e.id === id)
+    const enabled = examples.some(e => e.id === id)
+    assert.equal(found, enabled)
+    const example = await ask('get_example', {query:id})
+    if (!enabled) {
+      assert.equal(example.available, false)
+      continue
+    }
+    const deps = await ask('get_dependencies', {query:id})
+    assert.ok(deps.files.length)
+    for (const path of deps.files) assert.ok(example.code.includes(path))
+    assert.equal(deps.capabilities.includes('camera'), ['tf_person','single_object'].includes(id))
+  }
   const math=await ask('get_capability',{id:'python.math'})
   assert.equal(math.status,built?'enabled':'unknown')
   assert.equal(math.basis,built?'build':'source')
@@ -49,10 +147,21 @@ try {
   assert.equal((await ask('check_pin_capability',{pin:42,mode:'adc'})).supported,true)
   assert.deepEqual((await ask('check_pin_conflicts',{pins:[42,42,61,99]})).conflicts.map(c=>c.reason),
     ['DUPLICATE','RESERVED','UNKNOWN_PIN'])
-  assert.equal((await ask('list_external_modules',{})).filter(m=>m.driverScope==='generic').length,20)
+  assert.equal((await ask('list_external_modules',{})).filter(m=>m.driverScope==='generic').length,19)
   assert.equal((await ask('check_module_compatibility',{id:'relay',port:'GPIO42/43',mode:'pwm'})).status,'conflict')
   assert.deepEqual((await ask('find_available_ports',{id:'led',mode:'pwm'})).candidatePorts,['GPIO42/43','GPIO44/45','GPIO46/47'])
-  assert.equal((await ask('get_api',{query:'mpython.MPythonPin'})).integerPin,'gpio')
+  assert.equal((await ask('get_api',{query:'mpython.PIN_MAP'})).value.P0,42)
+  assert.equal((await ask('get_api',{query:'water_level.WaterLevelSensor'})).integerPin,'gpio')
+  assert.equal((await ask('get_api',{query:'gas.GasSensor'})).integerPin,'gpio')
+  for (const pin of ['P0','p0','IO42','gpio42','42',42]) assert.equal((await ask('resolve_pin',{pin})).gpio,42)
+  for (const pin of [0,'0','P7','P42']) assert.equal((await ask('resolve_pin',{pin})).available,false)
+  assert.deepEqual((await ask('check_pin_conflicts',{pins:['P0','IO42','P5','P19','P20','P7']})).conflicts.map(c=>c.reason),
+    ['DUPLICATE','RESERVED','RESERVED','RESERVED','UNKNOWN_PIN'])
+  assert.equal((await ask('check_pin_capability',{pin:'P6',mode:'adc'})).supported,true)
+  assert.equal((await ask('find_available_ports',{id:'led',occupiedPins:['P1']})).candidatePorts.includes('GPIO42/43'),false)
+  assert.equal((await ask('get_external_module',{id:'led'})).driver,'machine')
+  assert.equal((await ask('get_external_module',{id:'water_level'})).source,'modules/labplus/water_level.py')
+  assert.equal((await ask('get_api',{query:'mpython.MPythonPin'})).available,false)
   assert.equal((await ask('get_api',{query:'hcsr04.HCSR04'})).integerPin,'gpio')
   const inventory=await ask('list_firmware_modules',{})
   if (pack.boards.find(b=>b.id===board && b.profile==='standard').inventory) {
@@ -67,8 +176,47 @@ try {
     assert.equal((await ask('get_firmware_api',{module:'math',symbol:'missing'})).available,false)
   } else assert.equal(inventory.available,false)
   const occupied = [{ id:'sht20', port:'I2C0-A' }]
-  assert.deepEqual((await ask('find_available_ports', {id:'sht20', occupied})).candidatePorts, [])
-  assert.deepEqual((await ask('find_available_ports', {id:'bluebit-ultrasonic', occupied})).candidatePorts, ['I2C0-B','I2C0-C'])
+  const pairs = ['GPIO42/43','GPIO44/45','GPIO46/47']
+  const primary = await ask('find_available_ports', {id:'sht20'})
+  assert.equal(primary.recommendedPort, 'I2C0-A')
+  assert.equal(primary.i2cRoutes[0].setup, 'mpython.i2c()')
+  const second = await ask('find_available_ports', {id:'sht20', occupied})
+  assert.deepEqual(second.candidatePorts, pairs)
+  assert.equal(second.i2cRoutes[0].setup, 'machine.I2C(1, scl=machine.Pin(42), sda=machine.Pin(43), freq=100000)')
+  assert.equal(second.electricalVerified, false)
+  const shared = await ask('find_available_ports', {id:'bluebit-ultrasonic', occupied})
+  assert.deepEqual(shared.candidatePorts, ['I2C0-B','I2C0-C',...pairs])
+  assert.equal(shared.i2cRoutes[0].reuse, true)
+  assert.equal(shared.i2cRoutes[0].setup, null)
+  const spare = {id:'sht20',port:pairs[0]}
+  const led = {id:'led',port:pairs[0],mode:'pwm'}
+  const issues = async placements => (await ask('check_resource_conflicts',{placements})).conflicts.map(c=>c.reason)
+  const reader = await ask('find_available_ports',{id:'mfrc522'})
+  assert.deepEqual(reader.candidatePorts,pairs)
+  assert.equal(reader.i2cRoutes[0].softI2c,false)
+  assert.deepEqual((await ask('find_available_ports',{id:'mfrc522',softI2c:true})).candidatePorts,[])
+  assert.deepEqual(await issues([{id:'mfrc522',port:pairs[0],softI2c:true}]),['SOFT_I2C_UNAVAILABLE'])
+  assert.deepEqual(await issues([...occupied,spare]), [])
+  assert.deepEqual(await issues([...occupied,{id:'sht20',port:'I2C0-B'}]), ['I2C_ADDRESS_IN_USE'])
+  assert.deepEqual(await issues([spare,{id:'bluebit-ultrasonic',port:pairs[1]}]), ['I2C_BUS_PIN_CONFLICT'])
+  assert.deepEqual(await issues([spare,led]), ['PORT_OR_PIN_IN_USE'])
+  assert.deepEqual(await issues([led,spare]), ['PORT_OR_PIN_IN_USE'])
+  assert.equal((await ask('find_available_ports',{id:'sht20',occupied:[...occupied,led],occupiedPins:[45]})).recommendedPort, pairs[2])
+  const two = [...occupied,spare]
+  assert.equal((await ask('find_available_ports',{id:'sht20',occupied:two,softI2c:false})).recommendedPort, null)
+  const third = await ask('find_available_ports',{id:'sht20',occupied:two})
+  assert.equal(third.recommendedPort, pairs[1])
+  assert.equal(third.i2cRoutes[0].softI2c,true)
+  assert.equal(third.i2cRoutes[0].setup,'machine.SoftI2C(scl=machine.Pin(44), sda=machine.Pin(45), freq=100000)')
+  const soft = {id:'sht20',port:pairs[1],softI2c:true}
+  assert.deepEqual(await issues([...two,soft,{...soft,port:pairs[2]}]),[])
+  assert.deepEqual(await issues([{...soft,port:'I2C0-A'}]),['SOFT_I2C_UNAVAILABLE'])
+  assert.equal((await ask('find_available_ports',{id:'sht20',occupied:[...two,soft],occupiedPins:[47]})).recommendedPort,null)
+  assert.deepEqual((await ask('find_available_ports',{id:'sht20',softI2c:true})).candidatePorts,pairs)
+  assert.equal((await ask('check_pin_capability',{pin:45,mode:'soft_i2c'})).supported,true)
+  assert.equal((await ask('check_module_compatibility',{...spare,occupiedPins:[43]})).status,'conflict')
+  assert.equal((await ask('check_pin_capability',{pin:43,mode:'i2c'})).supported,true)
+  assert.equal((await ask('check_pin_capability',{pin:24,mode:'i2c'})).supported,false)
   assert.equal((await ask('get_api',{query:'bluebit.GasSensor.detect'})).id,'bluebit.GasSensor.detect')
   const photo = (await call(c, 'get_board', select)).result.photos[0]
   assert.ok(photo.file.endsWith('Ledong-MAX-product.png'))
@@ -150,14 +298,18 @@ try {
   assert.equal((await call(c, 'get_concept', { ...select, topic: 'target-support/labplus' })).result.lang, 'zh_CN')
   assert.ok((await call(c, 'search_docs', { ...select, query: '马达' })).result.some(s => s.id === q.query))
   for (const bad of [{ board: 'unknown' }, { target: 'esp32s3' }, { profile: 'absent' },
-    { firmwareVersion: firmwareVersion + '-dirty' }, { snapshotVersion: 'wrong' }]) {
+    { appSha256: '0'.repeat(64) }, { firmwareVersion: firmwareVersion + '-dirty' }, { snapshotVersion: 'wrong' }]) {
     await call(c, 'get_api', { ...q, ...bad }, true)
+    assert.equal((await call(c, 'get_programming_guide', { ...select, ...bad }, true)).code, 'BOARD_OR_VERSION_MISMATCH')
   }
 } finally { await c.close() }
 
-// Negative fixture: a second board on the very same MCU must not inherit any Ledong API.
+// Negative fixture: a second board on the very same MCU must not inherit any Ledong Max API.
 const other = { id: 'FIXTURE', target: 'esp32s31', profile: 'standard', modules: {}, examples: [] }
-const server = createLabplus([{ ...pack, boards: [...pack.boards, other] }])
+const remapped = { ...other, id:'REMAPPED', pinMap:{P0:18,P1:0}, pins:[{gpio:18,port:'GPIO18'},{gpio:0,port:'GPIO0'}],
+  ports:{ EXT:{pins:['GPIO3','GPIO18'],bus:'I2C0',i2c:{configurable:true,controller:0,scl:18,sda:3}} },
+  externalModules:[{id:'sht20',interface:'i2c',address:64,candidatePorts:['EXT'],status:'conditional'}] }
+const server = createLabplus([{ ...pack, boards: [...pack.boards, other, remapped] }])
 const [left, right] = InMemoryTransport.createLinkedPair()
 const local = client()
 try {
@@ -167,7 +319,39 @@ try {
     assert.equal(r.result.available, false)
   }
   assert.equal((await call(local, 'get_board', {board:other.id, firmwareVersion})).result.displayGuidance, undefined)
+  assert.equal((await call(local, 'get_programming_guide', {board:other.id, firmwareVersion})).result.available, false)
+  assert.equal((await call(local,'find_available_ports',{board:other.id,firmwareVersion,id:'sht20'})).result.available,false)
+  for (const [pin,gpio] of [['P0',18],[0,0],['IO0',0],['P1',0]]) {
+    assert.equal((await call(local,'resolve_pin',{board:remapped.id,firmwareVersion,pin})).result.gpio,gpio)
+  }
+  assert.equal((await call(local,'resolve_pin',{board:other.id,firmwareVersion,pin:'P0'})).result.available,false)
+  const mapped = (await call(local,'find_available_ports',{board:remapped.id,firmwareVersion,id:'sht20'})).result
+  assert.equal(mapped.i2cRoutes[0].setup,'machine.I2C(0, scl=machine.Pin(18), sda=machine.Pin(3), freq=100000)')
+  assert.deepEqual((await call(local,'find_available_ports',{board:remapped.id,firmwareVersion,id:'sht20',softI2c:true})).result.candidatePorts,[])
   assert.equal((await call(local, 'plan_display', {board:other.id, firmwareVersion, scene:'drawing'})).result.available, false)
   assert.throws(() => createLabplus([pack, pack]), /Duplicate/)
 } finally { await local.close(); await server.close() }
+
+// The same tool and exact-version selection must work through a remote client.
+const alternate = { ...pack, firmwareVersion: firmwareVersion + '-fixture', snapshotVersion: 'alternate',
+  boards: [{ ...pack.boards[0], programmingGuide: [{topic:'general', en:'Alternate', zh_CN:'另一版本'}] }] }
+const http = labplusHttp([pack, alternate]).listen(0, '127.0.0.1')
+const remote = client()
+try {
+  await once(http, 'listening')
+  const url = new URL(`http://127.0.0.1:${http.address().port}/mcp`)
+  assert.equal((await fetch(url, {method:'POST', headers:{Origin:'https://example.invalid'}})).status, 403)
+  assert.equal((await fetch(url)).status, 405)
+  await remote.connect(new StreamableHTTPClientTransport(url))
+  const first = await call(remote, 'get_programming_guide', select)
+  assert.equal(first.snapshot.snapshotVersion, pack.snapshotVersion)
+  const alt = {board:alternate.boards[0].id, firmwareVersion:alternate.firmwareVersion, lang:'en'}
+  await call(remote, 'get_programming_guide', {...alt, snapshotVersion:pack.snapshotVersion}, true)
+  const current = await call(remote, 'get_programming_guide', alt)
+  assert.deepEqual(current.result.sections, [{topic:'general', text:'Alternate'}])
+} finally {
+  await remote.close()
+  http.close()
+  http.closeAllConnections()
+}
 console.log('Labplus MCP checks passed')

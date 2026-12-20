@@ -4,33 +4,39 @@
 freeze("$(PORT_DIR)/modules")
 freeze("$(ESP_VISION_ROOT)/modules", "py_inisetup.py")
 freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "board_inisetup.py")
-freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", ("mpython.py", "servo.py", "hcsr04.py"))
-freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "_image_codec.py")
-freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "ledong_sensors.py")
-freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "_audiofile.py")
+freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "mpython.py")
+freeze("$(ESP_VISION_ROOT)/modules", "_image_codec.py")
+freeze("$(ESP_VISION_ROOT)/modules", "_audiofile.py")
 freeze("$(ESP_VISION_ROOT)/example/06-Peripherals/Sensors", "rfid_wallet_demo.py")
 include("$(MPY_DIR)/extmod/asyncio")
 include("$(MPY_LIB_DIR)/micropython/net/ntptime/manifest.py")
 
-# Opt in per board. Private protocol implementations use the _lp_ prefix.
-freeze("$(ESP_VISION_ROOT)/drivers/labplus", (
-    "labplus_io.py",
-    "_lp_ambient_light.py",
+# Shared drivers accept native GPIO numbers or a caller-owned bus.
+freeze("$(ESP_VISION_ROOT)/modules/labplus", (
+    "servo.py",
+    "ir_remote.py",
+    "pm25.py",
+    "ambient_light.py",
+    "apds9960.py",
+    "delvebit.py",
+    "forece.py",
+    "max30102.py",
+    "mfrc.py",
+    "qmi8658.py",
+    "ltr308.py",
+    "mmc5603.py",
+    "spl06.py",
+    "stm8.py",
+    "paj7620.py",
+    "sht20.py",
+    "solar.py",
+    "ultrasonic.py",
     "_lp_analog.py",
-    "_lp_apds9960.py",
-    "_lp_delvebit.py",
-    "_lp_forece.py",
-    "_lp_gas.py",
-    "_lp_hcsr04.py",
-    "_lp_i2c.py",
-    "_lp_ir_obstacle.py",
-    "_lp_max30102.py",
-    "_lp_paj7620.py",
-    "_lp_sht20.py",
-    "_lp_soil_humidity.py",
-    "_lp_solar.py",
-    "_lp_ultrasonic.py",
-    "_lp_water_level.py",
+    "gas.py",
+    "hcsr04.py",
+    "ir_obstacle.py",
+    "soil_humidity.py",
+    "water_level.py",
     "ATGM336H_5N.py",
     "camera_uart.py",
     "helloFly.py",
@@ -40,8 +46,16 @@ freeze("$(ESP_VISION_ROOT)/drivers/labplus", (
     "xgo.py",
 ))
 
-# Labplus classroom modules share the existing drivers and MicroPython libraries.
-freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31/extensions")
+# Select shared modules per board. Keep their imports in this manifest.
+freeze("$(ESP_VISION_ROOT)/modules/labplus", (
+    "bluebit.py",
+    "educore.py",
+    "mpython_i18n.py",
+    "siot.py",
+    "smart_home_mqtt.py",
+    "smart_home_rules.py",
+    "tinywebio.py",
+))
 require("dht")
 require("ds18x20")
 require("neopixel")

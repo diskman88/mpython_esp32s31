@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: draw Chinese directly on an image, without starting LVGL.
+# Ledong Max: draw Chinese directly on an image, without starting LVGL.
 import display
 import image
 import time

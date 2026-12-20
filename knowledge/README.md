@@ -8,6 +8,7 @@
 
 ```powershell
 git submodule update --init lib/micropython
+git -C lib/micropython submodule update --init lib/micropython-lib
 $env:ESP_VISION_WORK_DIR = Join-Path $HOME 'esp-vision-work'
 $work = $env:ESP_VISION_WORK_DIR
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -111,9 +112,25 @@ git rev-list --left-right --count 'HEAD...@{upstream}'
 | 板级硬件与差异 | [hardware.json](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/hardware.json) | `peripherals` 登记板载器件和调用入口，`hardware` 声明其他硬件，`absent` 表示未装配，`unsupported` 表示明确不支持。`private` 只定义本板能力，`overrides` 可替换具体识别条件。 |
 | 外接模块 | [modules/](modules/) 下每个型号的 `module.json` | `provides` 定义可实现的功能。`interface` 指定总线或信号类型。`signals` 是所需的独立信号数，I²C 使用共享双线总线。`address` 是十进制默认地址。 |
 | 模块与主控关系 | [modules.json](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/modules.json) | 逐板指定 `genericIO`、`occupiedAddresses`、驱动、调用入口和电气核实状态。只有已登记且通过配置、接口和 API 筛选的组合进入外接列表。 |
-| 代码与复用边界 | [公共驱动指南](../drivers/labplus/README.md) | 区分公共协议、上游库、板级适配和板载专用驱动。 |
+| 代码与复用边界 | [公共驱动指南](../modules/labplus/README.md) | 区分公共协议、上游库、板级适配和板载专用驱动。 |
+
+音频由公共 `audio` 模块提供。板型在 `board.cmake` 中启用 `ESP_VISION_USE_BOARD_MANAGER` 和 `ESP_VISION_ENABLE_AUDIO`，在 `manifest.py` 冻结 `modules/_audiofile.py`，并在 `SDKCONFIG_DEFAULTS` 中加入 `boards/sdkconfig.esp_vision_audio`。使用支持该目标的 ESP Audio Codec 和 ESP Audio Simple Player 组件。按需启用 `ESP_VISION_ENABLE_AUDIO_SPEECH`（ESP-SR）和 `ESP_VISION_ENABLE_XIAOZHI`。当前 release6.1 组件清单仅为 ESP32-S31 选择这些依赖，移植到其他芯片时先核实组件兼容性和清单。
+
+在 `bmgr/board_devices.yaml` 声明 `audio_dac` 和/或 `audio_adc`，设置 `init_skip: true` 并配置芯片、地址和增益。在 `bmgr/board_peripherals.yaml` 配置对应总线和引脚，在 `bmgr/sdkconfig.defaults.board` 启用相应驱动。需要带语音应答的识别时，录放通道须能同时打开。在 `knowledge/hardware.json` 中按实际硬件登记 `audio.playback` 和 `audio.record`。公共 API 由构建开关和编译结果识别。
+
+六轴、光照、磁场、气压和电机电源控制器的公共类位于 `modules/labplus/`，按芯片名在板型 manifest 中选用。板载实例由 `mpython` 提供默认 I²C 总线。知识库按实际装配在 `hardware.json` 登记板载 API，电池电压和直流电机使用独立能力 `power.battery_voltage` 和 `motor.dc`。仅冻结公共类不代表该板已经装配相应器件。
+
+[MFRC522](modules/mfrc522/module.json) 可作为板载器件和外接模块。[启用公共驱动](../modules/labplus/README.md)后，构建工具从 `ESP_VISION_ENABLE_RFID` 识别原生绑定。外接时在板型 `knowledge/modules.json` 中登记 `mfrc522`，使用 `driver: rfid` 和 `api: rfid.Reader.uid`。`hardwareI2cOnly: true` 禁止为此模块分配软件总线。只有实际集成读卡器的板型才在 `hardware.json` 声明板载 `rfid.mfrc522` 和对应 API，并在 `occupiedAddresses` 预留地址。只接外部读卡器时不需要板载声明。
 
 例如距离测量有 [I²C 超声波](modules/bluebit-ultrasonic/module.json) 和 [HC-SR04](modules/hcsr04/module.json) 两个实现。先按功能找候选，再根据具体型号选择驱动。兼容性与默认板型无关。多个插座共享 I²C0 时，同一地址仍会冲突。已知占用可传给 MCP 的 `find_available_ports` 和 `check_resource_conflicts`。检查按整只插座预留，不读取实时设备，不探测接线、波特率、电源负载或电平。启用电气核实前请确认具体模块版本和所有列出的候选口。
+
+丝印映射只维护在各板 `mpython.py` 的 `PIN_MAP` 字典，使用字符串键和原生 GPIO 整数值。生成器静态读取该表并对照本板 `knowledge/gpio.json` 校验。MCP 的 `resolve_pin`、`check_pin_capability`、`check_pin_conflicts` 和 `occupiedPins` 接受 P 标签或原生数字、IO、GPIO 写法。明确的 P 标签只解析一次，数字永远是原生 GPIO。未知标签不能猜测，保留脚只用于其登记用途。普通数字 IO、模拟输入和 PWM 直接使用 `machine` 模板。温度换算、模块阈值和串口协议等处理放入公共驱动。
+
+在每块板的 `knowledge/gpio.json` 单独登记 I²C 接线。固定插座用 `bus` 和对应引脚的 `roles` 标明 `scl`、`sda`。若 `mpython.i2c()` 提供默认总线，用顶层 `defaultI2cBus` 指向它。可复用的双 GPIO 插座可声明 `i2cRoute`，例如乐动掌控Max 的 GPIO42/43 使用 `{"controller":1,"scl":42,"sda":43}`。按本板硬件确认控制器、原生 GPIO 和驱动传参能力。两脚须支持输入和输出，且都未保留。未声明的板型不推断替代接法。多个插座可列出同一控制器的备选引脚，同时只能启用一组。
+
+`find_available_ports` 接受 `occupied`（模块和插座）和 `occupiedPins`（其他已占用的 GPIO 数字）。优先选固定插座，遇到地址或引脚冲突时按 `recommendedPort` 在 `i2cRoutes` 查询总线、SCL、SDA 和初始化表达式。若 `reuse` 为真，复用已有总线实例。没有可用接法时返回空列表。接线前用 `check_resource_conflicts` 核对完整方案，另行核对线序、上拉和电平。
+
+确认该组引脚支持开漏后，可在 `i2cRoute` 内加 `"softI2c": true`。软件总线按引脚对独立分配，构建版还会检查 `machine.SoftI2C` 导出。查询时省略 `softI2c` 会优先分配硬件总线，传 `true` 仅选软件总线，传 `false` 仅选硬件总线。把结果中的 `port` 和 `softI2c` 一并传入后续占用及冲突检查。
 
 新增模块时先填写公共模块文件，再在实际支持的板型中加入绑定。公共能力名必须已登记，驱动须出现在冻结清单、上游依赖或板级模块中，入口必须能解析。模块的公共定义可以由未声明该模块的板型共享，不会自动授予该板支持状态。没有实体模块时可运行离线测试，不能把测试结果当成电气兼容证明。
 
@@ -135,7 +152,7 @@ git rev-list --left-right --count 'HEAD...@{upstream}'
 }
 ```
 
-以 [Ledong MAX 板级清单](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/board.json) 为例，产品外观图放入 `photos` 数组，接口标注图在 `resources` 中登记为 `pinout`。本地接口图片会在产品概述、引脚与接口定义和产品资料页展示，无需再次放入 `photos`。在板级 `knowledge/gpio.json` 的 `connectors` 登记扩展口位置和线序，在 `product.interfaces` 补充其余接口，便于 MCP 的 `get_wiring` 查询。
+以 [乐动掌控Max 板级清单](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/board.json) 为例，产品外观图放入 `photos` 数组，接口标注图在 `resources` 中登记为 `pinout`。本地接口图片会在产品概述、引脚与接口定义和产品资料页展示，无需再次放入 `photos`。在板级 `knowledge/gpio.json` 的 `connectors` 登记扩展口位置和线序，在 `product.interfaces` 补充其余接口，便于 MCP 的 `get_wiring` 查询。
 
 照片支持 JPG、PNG、WebP。优先横向清晰图，正反面分开，接口方向一致。没有照片时，封面根据当前板型的外设自动生成功能图，不标注物理位置。资料的 `url` 与 `file` 二选一。资源文件名包含内容摘要，更新资料不会沿用旧缓存。
 
@@ -180,12 +197,29 @@ git rev-list --left-right --count 'HEAD...@{upstream}'
 
 可用 `targets`、`boards`、`profiles` 限制适用范围，每个字段内部取任意匹配，各字段之间必须全部满足。`capabilities`、`modules`、`symbols` 要求列出的每项都存在。`excludeBoards` 显式排除板型。`files` 和 `external` 表示运行时需要的板上文件和外接器件，不能当作已安装。通用实验可以省略 `boards`，但依赖物理接线、板型编号或特殊布局时保留板型限制。相同代码只存一份。
 
+### 让手册、Wiki 和 AI 只提供本板示例
+
+1. 在 `rules.json` 为每个实验指定唯一 `id` 和程序 `path`。可跨板复用的实验按实际依赖声明，写死 GPIO、板载器件或分区路径的实验显式列出已适配的 `requires.boards`。相同主控不代表接线相同。`requires.accessories` 中的每个 ID 都必须有本板可用的驱动或接口。`observe` 写可观察的结果，`change` 给出一个可尝试的改动。
+2. 在 `wiki-topics.json` 的一个主题中加入实验编号。通用 I/O 模板用 `io:模块ID`。教程用 `[标题](example:实验编号)` 链接，嵌入完整代码使用语言标记为 `example` 的围栏，内容只写一个编号。禁止在公共 API 说明里另贴未经板型验证的程序。乐鑫资料入口放在 `esp-vision-resources` 或相关主题的 `links`。
+3. 使用 `--firmware-build` 和目标配置分别出包。每个 `<板型>/<配置>/examples.zip` 按主题提供单独的 `.py` 文件和带准备条件的索引。构建清单会校验导入模块与符号，隐藏缺失依赖的实验、空分类、失效链接和对应代码。`modelStorage` 为 `flash` 的共享示例导出时将 `/sdcard/` 改为 `/flash/`，同步维护 `requires.files`。素材和连线条件由用户实际准备。源码预览只用于维护，不能代替发布包。
+4. 用 `check-labplus.mjs` 核对查询结果。在变更驱动或配置后，额外用一个缺少相关能力的固件验证列表、搜索、按编号读取和教程均不返回对应程序。查看本板手册与 Wiki 时检查实验编号、准备条件和预期结果。相同版本号的本地构建可能不同。已知应用二进制文件的 SHA-256 时，在 MCP 查询中传入 `appSha256`，避免误用同版本的另一份清单。
+
+### 编写 API 页的配套讲解
+
+`api-guides.json` 为每个模块列出顺序。`text` 写原理和注意事项，`section` 引入已检查的官方中文 API 章节，空字符串选择第一节前的引言。`example` 按实验编号读取本板代码和准备条件。`requiresExamples` 可以把一段说明绑定到所列实验，缺少任意一项时隐藏整段。板型专用章节须检查引脚、存储路径和固件接口，避免引用其他板型的示例。未单独配置的模块只提取官方说明和表格。示例代码统一维护在 `example/`。
+
+### 机器学习示例
+
+从当前固件查询 `ai.espdl`、`ai.tflite`、身份比对所需的 `ai.face_recognition`、所需方法与 `camera`，区别推理运行时、模型文件和硬件。模型按需复制，列出所有 `requires.files` 和外接器件。把示例 ID 加入 `wiki-topics.json` 的 `inference` 组。该组通过 `guide` 引用板级中英文 `model-selection` 教程，通过 `apiTopic` 复用 AI 推理的官方资料链接。中文教程同时进入 Sphinx 实验章节，正文使用段落、二级或三级标题、单行列表、表格及 HTTPS 链接。用 `[示例名](example:示例ID)` 链接同组的独立实验，未通过依赖检查的实验不会生成入口。在独立的 `example` 围栏代码块中放一行示例 ID，可引用通过当前板型和固件检查的代码。正文引用的程序会随源文件更新，其余示例在手册中单独成页。通过 `get_concept`、`search_docs`、`get_example` 和 `get_dependencies` 检查实际返回。仅源码预览可能看不到依赖构建清单的示例。
+
 ## 新增开发板
+
+板级 `knowledge/board.json` 的 `name` 用作中文显示名，`nameEn` 用作英文显示名。例如乐动掌控Max 的英文名为 Ledong Max。芯片型号 ESP32-S31 单独标注。固件、构建命令、目录和 MCP 精确查询继续使用板型 ID `LABPLUS_LEDONG_MAX_S31`。
 
 1. 先完成实际固件移植，在 `boards/<ID>/port/mpconfigboard.cmake` 声明 MCU，并保持目录名、`ESP_VISION_BOARD_TYPE` 和固件上报值一致。
 2. 参考现有板的 `knowledge/board.json`、`knowledge/hardware.json` 和可选的 `knowledge/modules.json`，删除不适用的能力、资料、说明和覆盖项。不要复制其他产品的照片和引脚映射。校验规范在 `knowledge/schema.json`。
 3. 每块板只维护一套默认固件。沿用已有的 `profiles.standard.exclude` 记录该板明确关闭的能力。清单来自源码和显式声明，仍需核对真实构建产物和实物。
-4. `modules` 列出需要额外导出的公共模块，`native` 将板级原生模块映射到 board.cmake 中的 C 源文件名（不含 .c）。`extensions` 为 true 时扫描已冻结的 extensions 目录。公共视觉模块从现有构建配置取得。Python 接口优先读取 stub，否则从实现提取。如果同名模块的接口不同，在板级 `knowledge/stubs/<模块名>.pyi` 提供完整声明，优先级高于公共 stub。
+4. `modules` 列出需要额外导出的公共模块，`native` 将板级原生模块映射到 board.cmake 中的 C 源文件名（不含 .c）。公共 Python 模块由板级 `manifest.py` 中的 `freeze("$(ESP_VISION_ROOT)/modules/labplus", (...))` 文件清单选择，按需添加依赖的模块和 `require()` 库。公共视觉模块从现有构建配置取得。Python 接口优先读取 stub，否则从实现提取。如果同名模块的接口不同，在板级 `knowledge/stubs/<模块名>.pyi` 提供完整声明，优先级高于公共 stub。
 5. 在 [gpio.json](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/gpio.json) 登记原生 GPIO、保留用途、能力和物理接线。Wiki 与 MCP 共用此资料。插座标记仅用于接线和占用检查，固件直接使用 machine.Pin 编号。
 6. 在公共规则中按模块或符号前缀声明能力要求，在板级 `overrides` 中声明参数范围和附加条件。为 `first` 选择一个本板默认固件能运行的实验。检查全部侧栏页面和目标板实际行为后再发布。
 
@@ -201,7 +235,7 @@ git rev-list --left-right --count 'HEAD...@{upstream}'
 每款板只维护硬件事实和差异。固件构建仍由 CMake、板级配置和 manifest 控制。修改知识库不会开启硬件或增删固件模块。
 
 1. 在公共词典中确定能力 ID。软件功能在 `capabilities/rules.json` 定义一次。`api` 要求有公开参考入口，`buildApi` 要求构建清单包含全部指定符号，`libraries` 要求所有库可解析，`requires` 声明前置能力，`interface` 对照板级 GPIO。条件定义和图像结果实例不能单独证明存在可调用的模块入口。
-2. 以板级 `hardware.json` 为准登记器件。例外只写差异，例如 S31 的模拟输入经 `mpython.MPythonPin.read_analog` 和 `_ledong_adc.read_mv` 实现，在 `overrides.pin.analog` 覆盖通用 ADC 检查。板级 `board.json` 的 `profiles.*.exclude` 排除后会继续关闭依赖这些能力的功能。
+2. 以板级 `hardware.json` 为准登记器件。模拟输入按 `machine.ADC.read_u16` 检查，乐动掌控Max 通过板级 ADC 实现保留 0–2 V 校准。板级 `board.json` 的 `profiles.*.exclude` 排除后会继续关闭依赖这些能力的功能。
 3. 传入 `--firmware-build` 后，匹配的板型和配置以该构建清单为依据。未提供对应构建时，参考资料中可识别的功能标作 `declared`，只有构建才可判断的功能标作 `unknown`。构建条件匹配为 `enabled`，条件缺失、板上未装配或配置关闭为 `disabled`，明确不支持为 `unsupported`，需配件为 `external`。查看 `basis`、`evidence` 和 `live` 分辨证据及限制。静态结果不证明设备可用、模型已部署或电气兼容。
 4. 每个 `<BOARD>/standard/` 目录可独立部署，包含 `index.html`、`labplus.json`、`capabilities.json`、`external-modules.json` 和本板资源。匹配的构建还会生成 `python-api.json`、CSV 与待核对清单。输出根目录保留多板总览。总包和同版本独立包选其一加载到 MCP，避免重复注册同一板型配置。
 
@@ -227,6 +261,51 @@ node host/knowledge-mcp/scripts/check-labplus.mjs "$site/labplus.json"
 带有 ``display-selection`` 指南的板型可通过 ``plan_display`` 获取选型建议。AI 根据目标效果推断 ``scene``，根据已有程序填写 ``active``，用 ``uses`` 列出同一时刻将使用的显示与触摸资源。例如摄像头加触摸控件用 ``camera_widgets``，已有普通显示时填 ``active="display"``，同时提交 ``uses=["display","lvgl"]`` 会报告直接显示冲突。只创建 ``image.Image`` 不占用面板。
 
 查询结果提供建议路径、示例、切换或复用方式和冲突项。``live=false`` 表示只根据知识包和传入状态计算，不会打开串口或更改屏幕。已有句柄由原创建者释放。未确认占用者时先检查代码和当前固件是否有 ``display.owner()``，不要通过依次初始化两个驱动来判断。
+
+## 更新 AI 编程指导
+
+在 [programming-guide.json](programming-guide.json) 维护可变的编程建议。每条记录包含主题 `topic` 和 `zh_CN`、`en` 两种正文。同一主题可分多段，按文件顺序返回。保留不依赖硬件的 `general`。新主题直接加入数据，客户端通过 `availableTopics` 发现，不在 Skill 中写死主题列表。
+
+| 字段 | 生效条件 |
+| --- | --- |
+| `requires` | 复用示例的板型、芯片、配置、能力、模块和符号匹配，`accessories` 另按本板外设目录筛选。支持的字段见 [schema.json](schema.json) 中的 `programmingGuide`。 |
+| `example` | 只有该实验通过本板筛选才保留这段。以此字段引用实验，避免在无条件正文中硬编码实验编号。 |
+| `concept` | 该主题必须有两种语言的 `get_concept` 内容。 |
+| `buildOnly` | 为 `true` 时只在核对实际构建后保留。 |
+
+每次编程任务先用 `list_boards` 选择精确版本、板型和配置，已知应用摘要时加入 `appSha256`。首次调用 `get_programming_guide` 省略 `topics`，读取通用段落和可选主题。后续调用带上第一次返回的 `snapshot.snapshotVersion`。例如以下参数中的版本和快照均须取自实际查询。
+
+```json
+{
+  "board": "LABPLUS_LEDONG_MAX_S31",
+  "profile": "standard",
+  "firmwareVersion": "<exact firmwareVersion>",
+  "snapshotVersion": "<snapshotVersion>",
+  "lang": "zh_CN",
+  "topics": ["display", "models"]
+}
+```
+
+`sections` 中的 `concept` 和 `example` 可分别交给 `get_concept` 和 `get_example`。缺少的主题列在 `unavailableTopics`。旧知识包没有指导时返回 `available=false`。遇到 `BOARD_OR_VERSION_MISMATCH` 时重新核对原板和版本，禁止跨版本借用指导。知识库只提供参考，设备操作授权、数据保护和异常回退保留在 [开发技能](../host/labplus-plugin/skills/labplus-development/SKILL.md)。
+
+首次迁移先更新服务、生成知识包，再更新一次本地开发技能并新建会话。以后只改编程建议时，用原固件版本和匹配的应用构建重新生成知识包，运行 `test_build.py` 和 `check-labplus.mjs`。后者同时检查 stdio 和本机临时端口上的 HTTP 服务。保留旧包，切换到已验证的新包后重启对应服务，检查新请求的 `snapshotVersion` 和修改的段落。要回退时换回旧包并重启。固件版本和应用摘要无需改变。本地 stdio 用户还需要同步新包，远程 HTTP 用户只需在新任务中重新查询。
+
+### 在服务器运行 Labplus MCP
+
+使用前文的 Node.js 环境和 `host/knowledge-mcp` 的锁定依赖，包含开发依赖。以下命令使用与本地相同的 `labplus.json`，可接多个文件路径。每个板型、版本和配置组合只能加载一次。
+
+```powershell
+$env:PORT = '8787'
+node host/knowledge-mcp/scripts/labplus-http.mjs "$site/labplus.json"
+```
+
+服务只在 `127.0.0.1` 监听，默认端口 8787，使用无状态 Streamable HTTP 的 `POST /mcp`。仅面向不发送 `Origin` 的原生 MCP 客户端。上公网时由同机反向代理提供 HTTPS、访问控制和限流，转发到回环地址并使用回环 Host。不要移除客户端发来的 Origin。只加载允许分发的知识包，服务本身不做用户鉴权。静态 Wiki 站点不提供 MCP 接口。
+
+在另一终端将服务作为 `labplus-knowledge` 注册。远程使用时换成自己的 HTTPS 地址。与下面的 stdio 方式二选一，不要重复注册同名服务。
+
+```powershell
+codex mcp add labplus-knowledge --url http://127.0.0.1:8787/mcp
+```
 
 ## 接入 Codex
 
@@ -286,7 +365,7 @@ Labplus MCP 读取 `labplus.json`，沿用 ESP-VISION 原有服务，补充板�
 
 ## 每块板的编程手册与官方 MCP
 
-按板型维护一套默认固件。生成器先复用 `docs/board_model.py` 的芯片和板级判断，再按 `hardware.json` 和公共规则检查外设与依赖。`knowledge/rules.json` 的 `symbols` 按模块或成员前缀匹配，`capabilities` 要求全部具备，`anyCapabilities` 要求至少一项。`chapters` 约束整段通用教程，例如缺少摄像头时隐藏依赖拍摄的教程，仍可查阅离线图像处理接口。
+按板型维护一套默认固件。生成器先复用 `docs/board_model.py` 的芯片和板级判断，再按 `hardware.json` 和公共规则检查外设与依赖。`knowledge/rules.json` 的 `symbols` 按模块或成员前缀匹配，`capabilities` 要求全部具备，`anyCapabilities` 要求至少一项。`chapters` 约束整段通用教程，缺少摄像头时只跳过依赖采集的程序与章节，保留普通显示和离线图像处理讲解。
 
 发布前用 `--firmware-build` 生成本板资料。构建中缺失的模块、未解析的导入依赖和未匹配的接口不会作为本板可用 API 推荐。静态导出与待核对项保留在清单中供开发者检查。没有构建产物时仅供源码预览，接线和运行状态需另行确认。更换开发板时使用新板的目录。
 
@@ -298,7 +377,7 @@ python -m pip install -r tools/ci/mcp/labplus/requirements.txt
 python -X utf8 -B tools/ci/mcp/labplus/manual.py --folder $folder --out (Join-Path $env:ESP_VISION_WORK_DIR 'manual')
 ```
 
-打开手册目录下的 `index.html`。手册复用官方中文 API 章节、`.pyi` 参数说明、产品图片和实验。`labplus.json` 供 Labplus MCP 查询引脚、外接模块与接线条件。`mcp-pack.json` 由官方 `docs/gen_mcp.py` 数据按板型筛选，供已构建的官方 MCP 本地加载。多个模块共用一份示例文件时，官方搜索索引按路径合并，Labplus 仍逐项保留。
+打开手册目录下的 `index.html`。手册复用官方中文 API 章节、`.pyi` 参数说明、产品图片和实验。`labplus.json` 供 Labplus MCP 查询引脚、外接模块与接线条件。`mcp-pack.json` 由官方 `docs/gen_mcp.py` 数据按板型筛选，供已构建的官方 MCP 本地加载。同一 I/O 模板可以配套多个模块。两种 MCP 都按实验分别保留接线和依赖，官方索引使用示例压缩包里的唯一相对路径。Labplus 查询优先使用实验编号或 `downloadPath`，共享模板源路径不唯一时不返回猜测结果。
 
 ```powershell
 node host/knowledge-mcp/dist/cli.js --pack (Join-Path $folder 'mcp-pack.json')

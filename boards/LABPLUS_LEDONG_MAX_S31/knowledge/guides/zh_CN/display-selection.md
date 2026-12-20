@@ -1,4 +1,4 @@
-# 乐动 Max S31 如何选择显示方式
+# 乐动掌控Max 如何选择显示方式
 
 同一时刻只能有一个模块控制板载屏。先检查现有程序的初始化和辅助函数，沿用已有显示方式。只做图像处理或电脑预览时，无需初始化 LCD。
 
@@ -12,7 +12,7 @@
 
 ## 调试已运行的 LVGL 界面
 
-先用 `get_firmware_api` 核对 `lvgl_port.flush`。支持该接口的乐动 Max S31 可以直接用 Device Core 的 `capture({source: 'screen', format: 'jpeg'})` 抓取最近刷新完成的整个界面，包含按钮、文字和画布。无需改动程序或另开屏幕。刚启动遇到 `DISPLAY_NOT_READY` 时，等首帧刷新后再试。切勿用相机抓帧代替抓屏。
+先用 `get_firmware_api` 核对 `lvgl_port.flush`。支持该接口的乐动掌控Max 可以直接用 Device Core 的 `capture({source: 'screen', format: 'jpeg'})` 抓取最近刷新完成的整个界面，包含按钮、文字和画布。无需改动程序或另开屏幕。刚启动遇到 `DISPLAY_NOT_READY` 时，等首帧刷新后再试。切勿用相机抓帧代替抓屏。
 
 对已独立运行的程序，用 CLI 的 `capture screen` 或在 Device Core 连接参数中设置 `probeRepl: false`。普通 REPL 探测可能中断程序。同一会话正在执行 Python 时并发抓屏会返回 `DEVICE_BUSY`。这时可接收当前会话的 `preview` 事件，前提是应用已经调用 `lvgl_port.flush()`。不要为了抓屏强行中断程序。
 

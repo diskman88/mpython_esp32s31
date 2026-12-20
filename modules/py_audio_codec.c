@@ -13,17 +13,15 @@
 #include "py/objstr.h"
 #include "py/mperrno.h"
 #include "esp_opus_enc.h"
-#include "esp_opus_dec.h"
 #include "esp_muxer.h"
 #include "ogg_muxer.h"
 
 /* Codec calls run with their own bounded stack on core 1. S31 PIE-optimized
  * builds require that core; the separate task also protects the VM stack. */
-typedef enum { ENC_OPEN, ENC_PROCESS, ENC_CLOSE, DEC_OPEN, DEC_PROCESS, DEC_CLOSE } codec_op_t;
+typedef enum { ENC_OPEN, ENC_PROCESS, ENC_CLOSE } codec_op_t;
 typedef struct {
     codec_op_t op;
     void *handle;
-    int rate;
     int channels;
     uint8_t *input;
     size_t input_size;
@@ -69,28 +67,6 @@ static void codec_worker(void *arg)
         esp_opus_enc_close(job->handle);
         job->result = ESP_AUDIO_ERR_OK;
         break;
-    case DEC_OPEN: {
-        esp_opus_dec_cfg_t cfg = ESP_OPUS_DEC_CONFIG_DEFAULT();
-        cfg.sample_rate = job->rate;
-        cfg.channel = 1;
-        cfg.frame_duration = ESP_OPUS_DEC_FRAME_DURATION_60_MS;
-        job->result = esp_opus_dec_open(&cfg, sizeof(cfg), &job->handle);
-        break;
-    }
-    case DEC_PROCESS: {
-        esp_audio_dec_in_raw_t in = {.buffer = job->input, .len = job->input_size};
-        esp_audio_dec_out_frame_t out = {.buffer = job->output, .len = job->output_size};
-        esp_audio_dec_info_t info = {0};
-        job->result = esp_opus_dec_decode(job->handle, &in, &out, &info);
-        job->produced = out.decoded_size;
-        if (job->result == ESP_AUDIO_ERR_OK && in.consumed != job->input_size) {
-            job->result = ESP_AUDIO_ERR_FAIL;
-        }
-        break;
-    }
-    case DEC_CLOSE:
-        job->result = esp_opus_dec_close(job->handle);
-        break;
     }
     xSemaphoreGive(job->done);
     vTaskDelete(NULL);
@@ -124,7 +100,6 @@ typedef struct {
     void *handle;
     int input_size;
     int output_size;
-    bool encoder;
 } codec_obj_t;
 
 static mp_obj_t encoder_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args)
@@ -136,7 +111,6 @@ static mp_obj_t encoder_new(const mp_obj_type_t *type, size_t n_args, size_t n_k
     }
     codec_obj_t *self = mp_obj_malloc_with_finaliser(codec_obj_t, type);
     self->handle = NULL;
-    self->encoder = true;
     codec_job_t job = {.op = ENC_OPEN, .channels = channels};
     codec_check(codec_run(&job));
     self->handle = job.handle;
@@ -151,23 +125,6 @@ static mp_obj_t encoder_new(const mp_obj_type_t *type, size_t n_args, size_t n_k
     return MP_OBJ_FROM_PTR(self);
 }
 
-static mp_obj_t decoder_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args)
-{
-    mp_arg_check_num(n_args, n_kw, 0, 1, false);
-    int rate = n_args ? mp_obj_get_int(args[0]) : 16000;
-    if (rate != 16000 && rate != 24000) {
-        mp_raise_ValueError(MP_ERROR_TEXT("Opus rate must be 16000 or 24000"));
-    }
-    codec_obj_t *self = mp_obj_malloc_with_finaliser(codec_obj_t, type);
-    self->handle = NULL;
-    self->encoder = false;
-    self->output_size = rate * 60 / 1000 * 2;
-    codec_job_t job = {.op = DEC_OPEN, .rate = rate};
-    codec_check(codec_run(&job));
-    self->handle = job.handle;
-    return MP_OBJ_FROM_PTR(self);
-}
-
 static mp_obj_t codec_process(mp_obj_t self_in, mp_obj_t data_in)
 {
     codec_obj_t *self = MP_OBJ_TO_PTR(self_in);
@@ -176,12 +133,11 @@ static mp_obj_t codec_process(mp_obj_t self_in, mp_obj_t data_in)
     }
     mp_buffer_info_t input;
     mp_get_buffer_raise(data_in, &input, MP_BUFFER_READ);
-    if ((self->encoder && input.len != (size_t)self->input_size) ||
-            (!self->encoder && (!input.len || input.len > 1275))) {
+    if (input.len != (size_t)self->input_size) {
         mp_raise_ValueError(MP_ERROR_TEXT("invalid Opus frame size"));
     }
     uint8_t *out = m_new(uint8_t, self->output_size);
-    codec_job_t job = {.op = self->encoder ? ENC_PROCESS : DEC_PROCESS, .handle = self->handle,
+    codec_job_t job = {.op = ENC_PROCESS, .handle = self->handle,
                        .input = input.buf, .input_size = input.len, .output = out, .output_size = self->output_size
                       };
     int ret = codec_run(&job);
@@ -199,7 +155,7 @@ static mp_obj_t codec_close(mp_obj_t self_in)
 {
     codec_obj_t *self = MP_OBJ_TO_PTR(self_in);
     if (self->handle) {
-        codec_job_t job = {.op = self->encoder ? ENC_CLOSE : DEC_CLOSE, .handle = self->handle};
+        codec_job_t job = {.op = ENC_CLOSE, .handle = self->handle};
         codec_check(codec_run(&job));
         self->handle = NULL;
     }
@@ -214,8 +170,6 @@ static const mp_rom_map_elem_t codec_locals_table[] = {
 static MP_DEFINE_CONST_DICT(codec_locals, codec_locals_table);
 MP_DEFINE_CONST_OBJ_TYPE(encoder_type, MP_QSTR_OpusEncoder, MP_TYPE_FLAG_NONE,
                          make_new, encoder_new, locals_dict, &codec_locals);
-MP_DEFINE_CONST_OBJ_TYPE(decoder_type, MP_QSTR_OpusDecoder, MP_TYPE_FLAG_NONE,
-                         make_new, decoder_new, locals_dict, &codec_locals);
 
 typedef struct {
     mp_obj_base_t base;
@@ -359,7 +313,6 @@ MP_DEFINE_CONST_OBJ_TYPE(ogg_type, MP_QSTR_OggOpusWriter, MP_TYPE_FLAG_NONE,
 static const mp_rom_map_elem_t module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR__audio_codec)},
     {MP_ROM_QSTR(MP_QSTR_OpusEncoder), MP_ROM_PTR(&encoder_type)},
-    {MP_ROM_QSTR(MP_QSTR_OpusDecoder), MP_ROM_PTR(&decoder_type)},
     {MP_ROM_QSTR(MP_QSTR_OggOpusWriter), MP_ROM_PTR(&ogg_type)},
 };
 static MP_DEFINE_CONST_DICT(module_globals, module_globals_table);

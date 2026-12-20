@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: run motor 1 briefly in each direction, then stop it.
+# Ledong Max: run motor 1 briefly in each direction, then stop it.
 from mpython import motor, deinit
 import time
 

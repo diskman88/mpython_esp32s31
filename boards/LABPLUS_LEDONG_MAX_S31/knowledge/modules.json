@@ -1,6 +1,7 @@
 {
   "occupiedAddresses": {
     "I2C0": [
+      16,
       85,
       83,
       118,
@@ -13,17 +14,22 @@
   "modules": {
     "hcsr04": {
       "api": "hcsr04.HCSR04.distance_cm",
-      "driver": "_lp_hcsr04",
+      "driver": "hcsr04",
       "electricalVerified": false
     },
     "bluebit-ultrasonic": {
       "api": "ultrasonic.Ultrasonic.distance",
-      "driver": "_lp_ultrasonic",
+      "driver": "ultrasonic",
+      "electricalVerified": false
+    },
+    "mfrc522": {
+      "api": "rfid.Reader.uid",
+      "driver": "rfid",
       "electricalVerified": false
     },
     "sht20": {
       "api": "sht20.SHT20.temperature",
-      "driver": "_lp_sht20",
+      "driver": "sht20",
       "electricalVerified": false
     },
     "dht11": {
@@ -58,55 +64,60 @@
       "driver": "servo",
       "electricalVerified": false
     },
+    "water_level": {
+      "api": "water_level.WaterLevelSensor.detect",
+      "driver": "water_level",
+      "electricalVerified": false
+    },
     "gas": {
       "api": "gas.GasSensor.detect",
-      "driver": "_lp_gas",
+      "driver": "gas",
       "electricalVerified": false
     },
     "soil_humidity": {
       "api": "soil_humidity.SoilHumiditySensor.detect",
-      "driver": "_lp_soil_humidity",
+      "driver": "soil_humidity",
       "electricalVerified": false
     },
     "ir_obstacle": {
       "api": "ir_obstacle.IRObstacle.detect",
-      "driver": "_lp_ir_obstacle",
+      "driver": "ir_obstacle",
       "electricalVerified": false
     },
     "ambient_light": {
       "api": "ambient_light.AmbientLight.getLight",
-      "driver": "_lp_ambient_light",
+      "driver": "ambient_light",
       "electricalVerified": false
     },
     "forece": {
       "api": "forece.Forece.read_sensor_data",
-      "driver": "_lp_forece",
+      "driver": "forece",
       "electricalVerified": false
     },
     "delvebit-force": {
       "api": "delvebit.DelveBit.common_measure",
-      "driver": "_lp_delvebit",
+      "driver": "delvebit",
       "electricalVerified": false,
       "teachingApi": "educore.force.read"
     },
     "solar": {
       "api": "solar.SolarPanel.get_light_val",
-      "driver": "_lp_solar",
+      "driver": "solar",
       "electricalVerified": false
     },
     "max30102": {
       "api": "max30102.MAX30102.read_fifo",
-      "driver": "_lp_max30102",
+      "driver": "max30102",
       "electricalVerified": false
     },
     "paj7620": {
       "api": "paj7620.PAJ7620.return_gesture",
-      "driver": "_lp_paj7620",
+      "driver": "paj7620",
       "electricalVerified": false
     },
     "apds9960": {
       "api": "apds9960.Gesture.readGesture",
-      "driver": "_lp_apds9960",
+      "driver": "apds9960",
       "electricalVerified": false
     },
     "mddrv8837": {

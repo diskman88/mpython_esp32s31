@@ -7,10 +7,21 @@ espdl -- 模型推理
 
 对于支持编译期算子裁剪的 ESP-DL 版本，固件保留完整算子集合，避免设备存储中加载的模型被内置组件请求的算子范围限制。模型格式、目标芯片兼容性、可用内存和应用分区大小仍然会影响模型运行。
 
+人脸身份识别（乐动掌控Max）
+----------------------------------
+
+启用 ``ESP_VISION_ENABLE_FACE_RECOGNITION`` 的乐动掌控Max 固件提供 ``espdl.FaceRecognizer``。把 `MSR <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_detect/models/p4/human_face_detect_msr_s8_v1.espdl>`__、`MNP <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_detect/models/p4/human_face_detect_mnp_s8_v1.espdl>`__ 和 `MFN <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_recognition/models/p4/human_face_feat_mfn_s8_v1.espdl>`__ 的原始文件上传到 ``/flash/``。构造时按顺序校验 p4/S31 S8 v1 文件内容。第三个也支持 `MBF <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/human_face_recognition/models/p4/human_face_feat_mbf_s8_v1.espdl>`__。本板推荐 MFN。加载 MFN 或 MBF 权重分别需要连续的 1,295,200 或 3,522,832 字节，推理还要额外内存。应先加载模型，再创建大图和显示缓冲。只画框可使用 ``ESPDet``。
+
+征得同意后准备两个单人正脸的基线 JPEG 和另一张查询照片。只在循环外加载模型并登记。每帧调用一次 ``recognize``，原生代码负责两级检测、五点对齐、特征提取和余弦比对。无脸返回空列表；有脸但未匹配时编号为 ``None``，空库的相似度为 0。默认阈值为 0.5，分数不是概率。没有活体检测。登记编号为 1 至 65535，最多 16 人。重复编号或登记照片人脸数不等于一时抛出 ``ValueError``。删除后可再次登记。释放对象或重启会清空内存模板，照片仍在文件系统中。
+
+.. literalinclude:: ../../../example/03-Machine-Learning/00-ESP-DL/face_identity.py
+   :language: python
+   :start-at: import espdl
+
 按键确认单目标追踪
 ------------------
 
-``espdl.NanoTrack`` 运行 NanoTrack V2 全 INT8 模型。将 ``models/nanotrack_v2/`` 中的三个 ``.espdl`` 文件复制到设备的 ``/sdcard/nanotrack_v2/`` 即可，本地量化实验保存在被忽略的 ``build/experiments/nanotrack-v2``，不包含在全新检出的仓库中。P4/S31 使用 ESP32-P4 导出物；本封装不接受混合 INT16 实验模型。S3 需要面向 S3 重新量化并单独验证。
+``espdl.NanoTrack`` 使用 NanoTrack V2 的三个 INT8 模型。乐动掌控Max 没有 SD 卡，请按 ``nanotrack_photos.py`` 把 ``models/nanotrack_v2/`` 中的三个模型和两张相同尺寸的基线 JPEG 放到 ``/flash/`` 根目录。用第一张照片的中心区域初始化，在第二张照片中追踪。P4 和 S31 使用 P4 导出物。S3 需要单独量化和验证。下面的按键示例面向带 SD 卡的 P4 开发板。
 
 ``example/03-Machine-Learning/00-ESP-DL/nanotrack.py`` 默认显示中心 64x64 选框。将目标放入框内，按 BOOT 键（ESP32-P4X-EYE 和 P4 Function EV Board 均为 GPIO35）开始追踪；再次按键返回选框状态。丢失目标后保留原模板并继续局部搜索。相机图像按原尺寸显示，小屏幕只裁切中心区域，不缩放。可通过 ``BUTTON_PIN`` 和 ``BOX_SIZE`` 适配其他硬件或目标尺寸。推理在绘制标注前完成，避免图形进入模型输入。
 

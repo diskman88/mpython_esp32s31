@@ -1,0 +1,9 @@
+from machine import I2C, SoftI2C
+
+
+class SPL06:
+    def __init__(self, i2c: I2C | SoftI2C, address: int = 0x76) -> None: ...
+    def read(self) -> tuple[float, float]:
+        """Return temperature in °C and pressure in Pa."""
+        ...
+    def deinit(self) -> None: ...

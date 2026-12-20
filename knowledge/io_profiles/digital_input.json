@@ -6,7 +6,8 @@
         "digital_in"
       ],
       "interface": "digital",
-      "api": "labplus_io.DigitalInput.read"
+      "api": "machine.Pin.value",
+      "template": "DigitalInput"
     }
   ]
 }

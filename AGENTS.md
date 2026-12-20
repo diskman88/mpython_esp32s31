@@ -18,6 +18,7 @@ This shared repository contains reviewed project deliverables: source, reproduci
 
 | Task | Implementation / entry point | Reference |
 | --- | --- | --- |
+| Labplus board ports, drivers, OTG and model selection | `boards/<BOARD>/`, `cmake/labplus.cmake`, `modules/labplus/` | [Firmware development](tools/labplus/README.md), [中文](tools/labplus/README_ZH.md), [Model selection](tools/labplus/ML.md), [模型选型](tools/labplus/ML_ZH.md) |
 | Architecture and boundaries | `platform/`, `modules/`, `host/` | [Architecture](docs/en/architecture/index.rst) |
 | Device Core installation and API | [Package](host/device-core/README.md), `host/device-core/src/index.js` | [SDK guide](docs/en/device-core/index.rst), [API](docs/en/device-core/api.rst), [advanced exports](docs/en/device-core/advanced.rst) |
 | Host CLI and device discovery | `host/device-core/src/cli.js`, `node_inventory.js`, `network_discovery*.js` | [CLI](docs/en/device-core/cli.rst) |
@@ -25,7 +26,7 @@ This shared repository contains reviewed project deliverables: source, reproduci
 | Network and identity | `platform/network_service.*`, `platform/device_identity.*` | [Discovery](docs/en/communication/network-discovery.rst) |
 | Camera and LCD capture | `platform/{camera,display,preview}.c`, `boards/<BOARD>/camera.c` | [Preview/capture](docs/en/communication/preview-debug.rst) |
 | Firmware builds, application-only flashing and boards | `idf_ext.py`, `micropython.cmake`, `boards/<BOARD>/` | [IDF commands](docs/en/get-started/index.rst#idf-app-flash), board configuration and `.gitlab/ci/` |
-| Labplus Ledong Max S31 on Windows | Dot-source `tools/windows/Enter-Labplus.ps1` in PowerShell 7 before using root `idf.py` | [Windows setup](tools/windows/README.md), [中文](tools/windows/README_ZH.md) |
+| Ledong Max on Windows | Dot-source `tools/windows/Enter-Labplus.ps1` in PowerShell 7 before using root `idf.py` | [Windows setup](tools/windows/README.md), [中文](tools/windows/README_ZH.md) |
 | Mosaico Iris layout and application-only flashing | `idf_ext.py`, `boards/ESP32_S31_MOSAICO/port/partitions-16MiB-irisfw.csv` | [Iris flashing guide](docs/en/how-to/publish-firmware.rst#iris-app-flash), [中文](docs/zh_CN/how-to/publish-firmware.rst#iris-app-flash) |
 | Hardware acceptance | `host/device-core/tests/hardware-check.mjs`, `tools/ci/flash_and_test.py` | [Validation](docs/en/communication/validation.rst) |
 | Labplus board knowledge, MCP and product Wiki | [Maintenance skill](host/labplus-plugin/skills/labplus-knowledge-maintainer/SKILL.md), `tools/ci/mcp/labplus/` | [Setup, cross-machine sync and verification](knowledge/README.md) |

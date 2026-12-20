@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Requires a LABPLUS Ledong Max S31 firmware built with
+# Requires a Ledong Max firmware built with
 # ESP_VISION_ENABLE_LVGL_EXPERIMENTAL=ON. Tap +1 to increment, or Reset.
 import time
 import lvgl as lv

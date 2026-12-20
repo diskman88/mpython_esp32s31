@@ -28,18 +28,18 @@ Standard MicroPython Features
 
 Standard MicroPython features use a separate configuration path: ``overlay/micropython/ports/esp32/mpconfigport.h`` plus each board's ``mpconfigboard.h``. The table above indexes the explicitly enabled baseline features from those files, while additional conditions can depend on chip capabilities and firmware configuration.
 
-The current board headers disable Bluetooth and ESP-NOW; the S31 board additionally disables ``machine.ADC`` and ``machine.ADCBlock``. A board must still provide suitable networking hardware and firmware configuration before ``network.WLAN`` can connect.
+Ledong Max enables Bluetooth LE, ESP-NOW and fixed-range ``machine.ADC`` and leaves ``machine.ADCBlock`` disabled. A board must still provide suitable networking hardware and firmware configuration before ``network.WLAN`` can connect.
 
 Because these conditions are not determined solely by the chip, the chip selector filters the ESP-VISION API reference but does not represent a complete standard MicroPython module manifest. Build-environment compatibility details are maintained in the project README.
 
 The chip documentation describes the defaults shared by the current board profiles. A custom board or modified build option can therefore differ from the published chip page. When that happens, the firmware configuration is authoritative.
 
-Ledong Max S31 LCD
+Ledong Max LCD
 ------------------
 
 The 2.95-inch ST7102 panel uses 480 × 854 pixels and a 30 MHz, 16-bit RGB565 output from the ESP32-S31. The panel itself uses RGB666 input mode. The 1071-line vertical period requires the ESP-IDF PARLIO VSYNC patch. The RGB data GPIO mapping must match the board wiring.
 
-Ledong Max S31 shared I²C
+Ledong Max shared I²C
 -------------------------
 
 ``machine.I2C(0, freq=100000)`` uses the board-managed hardware I²C0 bus on SCL GPIO24 and SDA GPIO25. It shares the bus with board drivers and does not directly reinitialize or delete the controller. The first constructor selects the Python device frequency for that VM; repeated constructors reuse it and reject a different frequency or pin mapping. A soft reset releases Python's device and board-manager reference; Board Manager controls the physical bus lifetime. I²C0 target mode and assigning its pins to another hardware I²C controller are rejected. ``stop=False`` is unsupported by this board's hardware I²C implementation. Do not drive these pins with ``SoftI2C`` or independently configure them while the board bus is in use.
@@ -51,10 +51,12 @@ Ledong Max S31 shared I²C
    i2c = I2C(0, freq=100000)
    print([hex(address) for address in i2c.scan()])
 
-Ledong Max S31 RFID
+MFRC522 readers
 -------------------
 
-``LABPLUS_LEDONG_MAX_S31`` provides the board-specific ``rfid`` module for an MFRC522 at 7-bit I²C address ``0x2f``. It shares the Board Manager hardware I²C bus (SCL GPIO24, SDA GPIO25) with other board devices. The driver uses software reset, so the reader must be held out of hardware reset. ``rfid.uid()`` returns the current card UID as bytes, or ``None`` when no card is detected. The wallet API accesses a dedicated card data block.
+Onboard and external readers use the same ``rfid.Reader`` driver. On boards that enable it, pass a configured hardware ``machine.I2C`` bus to ``reader = rfid.Reader(bus, address=0x2f)``. Adjust the 7-bit address for the module. Hold the reader out of hardware reset because the driver uses software reset. SPI and ``SoftI2C`` are unsupported. Call ``reader.uid()`` for the current UID as bytes or ``None`` when no card is detected. Wallet methods take the same arguments as the onboard functions below. Call ``reader.deinit()`` when done.
+
+The Ledong Max onboard reader uses I²C0 (SCL GPIO24, SDA GPIO25) at ``0x2f``. Use ``mpython.rfid.uid()`` or the onboard functions below. Connect an external module with the same address to another bus such as a free I²C1. Check the pin map for your board.
 
 .. code-block:: python
 
@@ -87,10 +89,12 @@ The firmware includes an interactive example. Run it from the MicroPython REPL w
 
 Direct authenticated block writes are verified by reading the complete value block back. If the card moves away or the write cannot be verified, read the balance before retrying a recharge or debit. The card holds the balance only. This API provides no transaction history, replay protection or recovery from a damaged value block. Use separate test cards and application-managed keys for non-monetary offline credits.
 
-Ledong Max S31 audio
+Shared audio module
 --------------------
 
-The board-specific ``audio`` module controls the ES8390 through the ES8389 codec driver. Call ``audio.init('play')`` or ``audio.init('record')``, then use ``audio.write(buffer)`` for playback or ``audio.readinto(buffer)`` for recording. Samples are interleaved stereo signed 16-bit little-endian PCM at 16 kHz; buffers must contain a whole number of four-byte frames. Playback volume is set with ``audio.volume(0..100)``. Call ``audio.deinit()`` before switching modes; soft reset also releases audio resources. The configured microphone PGA gain is 36.5 dB.
+Boards that enable ``audio`` share playback, recording and loudness APIs. Applications do not select a codec or assign bus pins. Board Manager creates the ``audio_dac`` and ``audio_adc`` devices defined in ``bmgr/board_devices.yaml`` using the buses and pins in ``bmgr/board_peripherals.yaml``. Ledong Max uses the ES8389 driver for its ES8390 and requests 36 dB of microphone gain.
+
+Call ``audio.init('play')`` or ``audio.init('record')``, then use ``audio.write(buffer)`` for playback or ``audio.readinto(buffer)`` for recording. Samples are interleaved stereo signed 16-bit little-endian PCM at 16 kHz; buffers must contain a whole number of four-byte frames. Playback volume is set with ``audio.volume(0..100)``. Call ``audio.deinit()`` before switching modes; soft reset also releases audio resources.
 
 ``audio.record(file_name, record_time=5, bits_per_sample=16, channels=1, sampleRate=16000)`` records WAV or Ogg/Opus according to the filename extension, replacing an existing file. Capture supports 16-bit samples at 16 kHz with one or two channels. The final Opus packet is padded with silence if necessary. A failed recording can leave a partial file. ``audio.recorder_init()`` and ``audio.recorder_deinit()`` keep the recording device open across calls.
 
@@ -98,7 +102,9 @@ The unified recording example is ``example/06-Peripherals/09-Audio/record.py``; 
 
 Call ``audio.player_init()`` before ``audio.play(source)``. GMF plays local paths, file URIs and HTTP(S) URLs in the background. PCM WAV, MP3 decoding and Ogg/Opus are supported; use either ``.ogg`` or ``.opus`` for Ogg/Opus sources, including URLs with a query or fragment. Use ``pause()``, ``resume()``, ``stop()`` and ``player_status()`` to control playback. HTTPS requires a valid server certificate and a correctly set device clock. Playback owns the audio device until it finishes. Local playback holds the storage I/O barrier, so finish playback before handing storage to a host writer. See ``example/06-Peripherals/09-Audio/play.py`` for local playback and ``network_play.py`` in the same directory for Wi-Fi connection and network playback.
 
-Ledong Max S31 uses a 16 MiB Flash with the application at ``0x10000`` (size ``0x87D000``) and FAT at ``0x88D000`` (size ``0x773000``). Speech and vision models share the filesystem. Firmware installation does not install models.
+Speech recognition, synthesis and Xiaozhi are optional. The following model and partition instructions apply to the standard Ledong Max configuration.
+
+Ledong Max uses a 16 MiB Flash with the application at ``0x10000`` (size ``0x87D000``) and FAT at ``0x88D000`` (size ``0x773000``). Speech and vision models share the filesystem. Firmware installation does not install models.
 
 .. warning::
 
@@ -117,31 +123,31 @@ Initialization loads the file into PSRAM and verifies its size and SHA-256. Miss
 
 For offline wake-word and Chinese command recognition, ``audio.sr.init(wakeup_word=None, timeout=6000)`` starts recognition using the "Hi ESP" wake word. An optional Chinese ``wakeup_word`` is spoken as the wake-up response and requires the voice data above. Add pinyin commands with ``sr.add(id, text)`` and activate them with ``sr.update()``; ``sr.get_latest_id()`` returns and clears the latest ID, and ``sr.set_callback(id, callback)`` registers a callback. ``sr.trigger_wakeup()`` starts listening without a wake word, and ``sr.deinit()`` releases the microphone. Recognition holds the audio device. With a spoken response, it keeps the microphone and speaker channels open and starts command detection after the response.
 
-Ledong Max S31 motion and pressure
+Ledong Max motion and pressure
 ----------------------------------
 
-The board-specific ``imu`` and ``barometer`` modules use the shared hardware I²C bus. ``imu.init()`` defaults to address ``0x6b`` and ``barometer.init()`` to ``0x76``; pass the other sensor-supported 7-bit address as an optional positional argument if required. ``imu.read()`` returns ``(ax, ay, az, gx, gy, gz, temperature)`` in m/s², degrees/s, and °C. The sensor coordinate axes are not remapped. ``barometer.read()`` returns ``(temperature, pressure)`` in °C and Pa. Each module has ``deinit()``; soft reset also releases its bus reference.
+Use ``mpython.imu.read()`` for ``(ax, ay, az, gx, gy, gz, temperature)`` in m/s², degrees/s and °C along the sensor axes. The first read waits for fresh acceleration and angular velocity. ``mpython.barometer.read()`` returns ``(temperature, pressure)`` in °C and Pa. For a separate device, use ``qmi8658.QMI8658(bus, address=0x6b)`` or ``spl06.SPL06(bus, address=0x76)``. The alternate addresses are ``0x6a`` and ``0x77`` respectively.
 
-Ledong Max S31 mpython facade
+Ledong Max mpython facade
 -----------------------------
 
-Ledong Max S31 has no onboard SD card. Its firmware disables SD card initialization; use the internal Flash filesystem at ``/`` or ``/flash``. See ``example/06-Peripherals/00-Storage/flash.py`` for a file example. The shared SD card example requires a board with supported SD hardware.
+Ledong Max has no onboard SD card. Its firmware disables SD card initialization; use the internal Flash filesystem at ``/`` or ``/flash``. See ``example/06-Peripherals/00-Storage/flash.py`` for a file example. The shared SD card example requires a board with supported SD hardware.
 
-The board manifest freezes the board-specific ``mpython`` module into firmware. Its ``imu``, ``magnetometer``, ``light`` and ``barometer`` objects initialize their native drivers on the first ``read()``; ``rfid.uid()`` and wallet methods initialize the reader on first use. Initialization and I/O errors propagate to the caller. ``imu``, ``magnetometer`` and ``barometer`` use the native modules' return values and units; ``mpython.light.read()`` returns lux as a single value and ``read_raw()`` returns the ADC count. The facade owns only drivers it initialized: avoid independently initializing or deinitializing the same driver while using it.
+The frozen ``mpython`` module lazily creates sensor and controller instances on ``mpython.i2c()``. The former standalone ``imu``, ``barometer``, ``magnetometer``, ``light`` and ``shield`` modules have been removed. Use the board objects below for onboard hardware. Initialize a separate driver only for a distinct device. The RFID reader initializes on first use. Initialization and I/O errors propagate to the caller.
 
-Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range/ODR changes also update the native driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The QMI8658 interrupt is not connected, so ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` accepts only board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
+Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range/ODR changes also update the shared driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The QMI8658 interrupt is not connected, so ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` defaults to board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
 
 ``mpython.i2c()`` returns the shared I²C0 bus. ``mpython.deinit()`` releases the board controller, sensors and RFID reader. Applications manage the display, Wi-Fi and external GPIOs separately.
 
 ``mpython.uuid()`` returns the chip's factory MAC from ``machine.unique_id()`` as a 12-character uppercase hexadecimal string without separators, for example ``"A1B2C3D4E5F6"``. It is a hardware identifier, not a randomly generated UUID.
 
-Python drivers that need register access obtain I²C0 through ``i2c()`` themselves. The native sensor, RFID and controller drivers independently reference the same Board Manager bus, without creating or reconfiguring another hardware bus. The optional ``i2c_bus`` argument of ``LTR_308ALS`` is retained for reference-project compatibility and checked against board I²C0; its native driver communicates through the Board Manager handle.
+Shared Python drivers in ``modules/labplus/`` take a caller-owned ``machine.I2C`` or ``machine.SoftI2C`` instance as their first argument. They do not configure pins or release the bus. Choose free pins using the target board pin map. The board objects share I²C0 with native components such as RFID through Board Manager.
 
 Use ``network.WLAN(network.STA_IF)`` to join a network or ``network.WLAN(network.AP_IF)`` for an access point. Check ``sta.isconnected()`` for connection status. If clock synchronization is needed, call ``ntptime.settime()`` after connecting and handle failures separately. See ``example/06-Peripherals/08-WiFi/``.
 
 Draw on an ``image.Image`` and call ``write(img)`` on a ``display.Display`` instance to refresh the screen. Use ``img.draw_string_utf8()`` for Chinese text. Use ``img.bytearray()`` for direct pixel buffer access. See :doc:`labplus`.
 
-On Ledong Max S31, ``image.load(source, background=0)`` reads a non-interlaced 8-bit PNG or baseline JPEG from a path or byte buffer and returns an RGB565 ``image.Image``. PNG alpha blends with the RGB565 background color, which defaults to black. Convert progressive JPEGs to baseline before use. Encoded data is limited to 2 MiB, the longest side to 854 pixels and the pixel count to 480 × 854. Prepare images at display size to reduce decoding memory.
+On Ledong Max, ``image.load(source, background=0)`` reads a non-interlaced 8-bit PNG or baseline JPEG from a path or byte buffer and returns an RGB565 ``image.Image``. PNG alpha blends with the RGB565 background color, which defaults to black. Convert progressive JPEGs to baseline before use. Encoded data is limited to 2 MiB, the longest side to 854 pixels and the pixel count to 480 × 854. Prepare images at display size to reduce decoding memory.
 
 .. code-block:: python
 
@@ -183,17 +189,20 @@ On import, ``button_a`` configures the BOOT button on GPIO61 as a pull-up input,
    print("pressed now:", button_a.is_pressed())
    print("press count:", button_a.get_presses())
 
-``MPythonPin`` accepts P numbers: P0–P4 and P6 map to GPIO42–47 respectively, and support ``PinMode.IN``, ``OUT``, ``OUT_DRAIN``, ``PWM`` and ``ANALOG``. P7–P18 map to -1 and have no GPIO; P5 is ``button_a`` and P19/P20 are the shared onboard I²C bus, so ``MPythonPin`` does not reconfigure them. Digital input uses ``read_digital()`` and ``irq()``, digital output uses ``write_digital(value)``, and PWM uses ``write_analog(duty, freq=1000)`` (duty 0–1023). Call ``deinit()`` after using PWM to release its channel. Only one object or peripheral should manage a P pin at a time.
+On Ledong Max, P0, P1, P2, P3, P4 and P6 map to GPIO42–47 in order. P5 is button A. P19 and P20 are shared I²C0 SCL and SDA. P7–P18 are unconnected. Consult the selected board's ``mpython.PIN_MAP`` for other boards. Integers always refer to native GPIOs. Pass the resolved GPIO to the driver.
 
-The S31 ADC supports 0 dB attenuation only, with an approximately -2 V to 2 V single-ended range; observe the chip and circuit electrical limits when connecting peripherals. ``read_analog_mv()`` returns the chip-calibrated value in millivolts; ``read_analog()`` maps 0–2000 mV linearly to 0–4095 and clips values outside that range, so it is not identical to the reference board's raw ADC reading. Calibration and hardware read failures raise exceptions.
+This board's ``machine.ADC`` uses fixed 0 dB attenuation. ``read_uv()`` returns calibrated microvolts. ``read()`` and ``read_u16()`` scale 0–2000 mV to 0–4095 and 0–65535 respectively, clipping out-of-range readings. Calibration and read failures raise exceptions. Check electrical limits before wiring.
 
 .. code-block:: python
 
-   from mpython import MPythonPin, PinMode
+   from machine import ADC, Pin
+   from mpython import PIN_MAP
 
-   sensor = MPythonPin(0, PinMode.ANALOG)  # P0 / GPIO42
-   print(sensor.read_analog_mv(), sensor.read_analog())
-   sensor.deinit()
+   sensor = ADC(Pin(PIN_MAP["P0"]))
+   try:
+       print(sensor.read_uv(), sensor.read_u16())
+   finally:
+       sensor.deinit()
 
 .. code-block:: python
 
@@ -212,17 +221,17 @@ The S31 ADC supports 0 dB attenuation only, with an approximately -2 V to 2 V si
 
 Each board selects frozen Python modules in ``boards/<BOARD>/manifest.py``: ``freeze()`` compiles local modules into firmware, ``include()`` includes another manifest, and ``require()`` resolves a MicroPython library package. C modules are registered separately through board configuration and ``micropython.cmake``. A module frozen for one board is not automatically available on other boards.
 
-Ledong Max S31 magnetic and light sensors
+Ledong Max magnetic and light sensors
 -----------------------------------------
 
-The board-specific ``magnetometer`` module reads the MMC5603 at I²C address ``0x30``. After ``magnetometer.init()``, ``magnetometer.read()`` returns sensor-axis ``(x, y, z)`` magnetic field in µT. No calibration or axis remapping is applied. The ``light`` module reads the LTR-308ALS at ``0x53``; after ``light.init(1)``, ``light.read()`` returns ``(estimated_lux, raw_adc)`` using the selected gain index and 100 ms integration. The default index 1 selects 3× gain. The lux estimate assumes a clear optical path; a cover may require correction. Both modules provide ``deinit()`` and release their shared bus reference on soft reset.
+``mpython.magnetometer.read()`` returns sensor-axis ``(x, y, z)`` in µT without calibration. ``mpython.light.read()`` returns estimated lux and ``mpython.light.read_raw()`` returns the ADC count. The shared classes are ``mmc5603.MMC5603(bus, address=0x30)`` and ``ltr308.LTR308(bus, gain=1, address=0x53)``. The latter returns ``(lux, raw)`` from one ``read()``. Its default gain is 3×. A cover may require optical correction.
 
-Ledong Max S31 battery and motors
+Ledong Max battery and motors
 ---------------------------------
 
-The board-specific ``shield`` module uses the shared I²C bus to communicate with the STM8 controller at address ``0x11``. Call ``shield.init()`` before use. ``shield.battery_mv()`` returns the controller's unmodified battery voltage in millivolts. ``shield.set_motor(motor, speed)`` accepts motor 1 or 2 and an integer speed from -100 to 100; negative speeds use signed 8-bit encoding and zero stops the motor. ``shield.power_off()`` requests system power-off. ``shield.deinit()`` stops motors commanded by this module and releases the bus reference; soft reset also requests a stop. I²C errors are reported by the API and do not guarantee that a stop command reached the controller.
+The STM8 at ``0x11`` provides battery, motor and power control. The shared class ``stm8.STM8(bus, address=0x11)`` exposes ``battery_mv()``, ``set_motor(motor, speed)``, ``power_off()`` and ``deinit()``. Select motor 1 or 2 and integer speed -100 to 100. Zero stops it. Use ``deinit()`` in a ``finally`` block. On Ledong Max, soft reset also attempts to stop motors commanded through this driver. A bus failure can prevent a stop command from reaching the controller.
 
-The ``mpython`` facade provides ``battery.voltage()`` in millivolts, ``motor.set_speed(number, speed)``, and ``power_off()`` using one lazily initialized controller. ``mpython.deinit()`` stops motors commanded through this controller and releases its bus reference; failures propagate and can be retried. Do not initialize or deinitialize the native ``shield`` module independently while the facade owns it. See ``example/06-Peripherals/Sensors/battery.py`` and ``example/06-Peripherals/02-Servo/dc_motor.py``.
+Use ``mpython.battery.voltage()`` in millivolts, ``mpython.motor.set_speed(number, speed)`` and ``mpython.power_off()`` on this board. They share one controller. ``mpython.deinit()`` stops motors controlled by this instance. Errors can be retried. See ``example/06-Peripherals/Sensors/battery.py`` and ``example/06-Peripherals/02-Servo/dc_motor.py``.
 
 WebREPL and EV-MUX Network Control
 ----------------------------------

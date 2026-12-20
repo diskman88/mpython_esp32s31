@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max S31: read an MFRC522 card UID; no card data is modified.
+# Ledong Max: read an MFRC522 card UID; no card data is modified.
 from mpython import rfid
 import time
 

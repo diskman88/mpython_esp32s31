@@ -90,11 +90,11 @@ ESP-VISION 将面向应用的模块、图像算法、标准 MicroPython 功能�
 
 命令会输出分区偏移和镜像大小，不会烧录镜像，也不会将它加入普通的 ``flash`` 或 ``app-flash`` 流程。**写入镜像会替换整个 ffat 分区**，包括已有脚本和用户文件；仅在明确选择出厂安装且分区布局匹配时使用。只烧录应用不会安装或更新这些文件。初始化标记不存在时，启动流程仍会创建缺少的默认文件；镜像中已有的默认文件会保留。工具不接受符号链接。
 
-例如，安装了匹配的 Ledong Max S31 分区表并明确选择替换文件系统后，当前布局报告的偏移为 ``0x810000``。激活 ESP-IDF 环境，将 ``PORT`` 替换为 ROM 烧录接口：
+乐动掌控Max 当前标准布局的 ``ffat`` 从 ``0x88D000`` 开始，大小为 ``0x773000``。先备份文件，核对设备已安装的分区表与本次构建一致，再把镜像工具输出的 ``offset`` 填入 ``FFAT_OFFSET``。仅在明确需要覆盖整个文件系统时，使用 ESP-IDF 环境和 ROM 烧录端口执行下列命令。日常更新固件使用 ``app-flash``，跳过这一步。
 
 .. code-block:: sh
 
-   python -m esptool --chip esp32s31 -p PORT write-flash 0x810000 "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
+   python -m esptool --chip esp32s31 -p PORT write-flash "${FFAT_OFFSET:?Set FFAT_OFFSET from the verified build}" "$ESP_VISION_WORK_DIR/ledong-ffat.bin"
 
 其他布局应先核对设备上已安装的分区表，并使用对应构建实际报告的偏移。
 

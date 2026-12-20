@@ -4,7 +4,7 @@
       "text": "mpython 把主控板上的按键、传感器和电机接口组织为可直接调用的对象。先选择需要的对象，再调用它的方法。读取板载器件时无需填写芯片引脚号。"
     },
     {
-      "text": "连接外部信号时，请先查引脚功能表。传给 MPythonPin 的整数是芯片 GPIO 编号。电机接口使用独立的通道编号 1 和 2，切勿将其作为 GPIO 编号。"
+      "text": "连接外部信号时，请先查引脚功能表。P0 等丝印用当前板的 mpython.PIN_MAP 查一次。数字、IO 和 GPIO 前缀直接使用原生编号，先检查占用，再传给 machine.Pin、ADC、PWM 或外设驱动。电机接口使用独立的通道编号 1 和 2，切勿将其作为 GPIO 编号。"
     }
   ],
   "machine": [
@@ -12,10 +12,10 @@
       "text": "machine 提供芯片级硬件控制。Pin 用于读写高低电平，PWM 用于输出可调占空比的脉冲，I2C 用于与同一总线上的多个器件通信。先查开发板引脚表，确认目标 GPIO 空闲且支持所需功能。"
     },
     {
-      "code": "from machine import Pin\n\ndef read_level(gpio):\n    pin = Pin(gpio, Pin.IN)\n    return pin.value()"
+      "text": "按实物接线选择空闲 GPIO。输入悬空时电平可能波动，开关按下对应哪个值取决于接线和上拉、下拉方式。"
     },
     {
-      "text": "gpio 为芯片 GPIO 整数编号。调用 read_level(gpio) 读取已接好电路的信号，返回 0 或 1。输入悬空时读数可能波动。开关按下对应哪个值取决于接线和上拉、下拉方式。"
+      "example": "gpio_map"
     }
   ],
   "builtins": [
@@ -23,10 +23,7 @@
       "text": "内置函数无需导入。先用 len 查看容器长度，再用 sum 计算一组采样值的总和。"
     },
     {
-      "code": "samples = [21, 23, 22]\nif samples:\n    print(sum(samples) / len(samples))"
-    },
-    {
-      "text": "输出 22.0。先检查列表是否为空可以避免除以零。"
+      "example": "python_basics"
     }
   ],
   "time": [
@@ -34,10 +31,10 @@
       "text": "用 sleep_ms 暂停一段时间。测量两次采样的间隔时，使用 ticks_diff 计算差值，以处理计数器回绕。"
     },
     {
-      "code": "import time\nstart = time.ticks_ms()\ntime.sleep_ms(100)\nprint(time.ticks_diff(time.ticks_ms(), start))"
+      "text": "测得的间隔以毫秒为单位，会受到其他任务调度的影响。"
     },
     {
-      "text": "结果以毫秒为单位，调度和其他任务会使实际间隔略有变化。"
+      "example": "async_tasks"
     }
   ],
   "json": [
@@ -45,10 +42,10 @@
       "text": "用 dumps 将读数编码为字符串，便于存储或发送。用 loads 将收到的 JSON 字符串还原成 Python 对象。"
     },
     {
-      "code": "import json\nmessage = json.dumps({\"temperature\": 23.5})\nprint(json.loads(message)[\"temperature\"])"
+      "text": "接收外部数据时先捕获 ValueError，再检查字段和单位。"
     },
     {
-      "text": "接收外部数据时先捕获 ValueError，再检查字段和单位。"
+      "example": "json_log"
     }
   ],
   "network": [
@@ -61,10 +58,7 @@
       "text": "MQTT 客户端通过消息服务器转发主题消息。先让主控联网，再提供服务器地址和当前设备独有的客户端 ID。"
     },
     {
-      "code": "from umqtt.simple import MQTTClient\n\ndef publish_reading(host, client_id, value):\n    client = MQTTClient(client_id, host)\n    client.connect()\n    try:\n        client.publish(b\"classroom/light\", str(value).encode())\n    finally:\n        client.disconnect()"
-    },
-    {
-      "text": "host 是服务器地址，client_id 使用字节串。示例适用于允许匿名接入的隔离实验网络。该连接未加密，请勿传输密码或敏感数据。"
+      "text": "客户端 ID 使用字节串。未加密的连接只适合隔离实验网络，不要发送密码或敏感数据。"
     }
   ],
   "umqtt.robust": [
@@ -74,18 +68,27 @@
   ],
   "sht20": [
     {
-      "text": "SHT20 是通过 I²C 读取温湿度的外接传感器。构造 SHT20 时可传入已有的 I²C 总线对象。使用默认总线前，先核对电源、SDA、SCL 和同一总线上其他器件的地址。"
+      "text": "SHT20 的 I²C 地址为 0x40。先核对供电、SDA、SCL 和地址冲突，再将总线实例传入构造函数。两个 SHT20 需要分接不同总线，换到同一总线的另一个插座仍会冲突。请查当前板的接口表选择空闲的控制器和引脚。下面的示例用于乐动掌控Max 的共享 I²C0。"
+    },
+    {
+      "example": "sht20_environment"
     }
   ],
   "lvgl_port": [
     {
-      "text": "lvgl_port 负责把 LVGL 控件连接到屏幕和触摸输入。使用前确认固件同时包含 lvgl 和 lvgl_port。不要同时使用普通显示对象和 LVGL。支持 lvgl_port.flush 的乐动 Max S31 固件允许上位机直接抓取界面。连续预览参考 lvgl_preview 示例。"
+      "text": "lvgl_port 将 LVGL 连接到屏幕和触摸输入。不要同时使用普通显示对象和 LVGL。"
     },
     {
-      "code": "import time\nimport lvgl as lv\nimport lvgl_port\n\nlvgl_port.init()\ntry:\n    title = lv.label(lv.screen_active())\n    title.set_text(\"Labplus\")\n    title.align(lv.ALIGN.CENTER, 0, 0)\n    time.sleep(3)\nfinally:\n    lvgl_port.deinit()"
+      "text": "支持 lvgl_port.flush() 的固件可让上位机抓取当前界面。",
+      "requiresExamples": [
+        "lvgl_preview"
+      ]
     },
     {
       "text": "调用 init() 获取设备，完成后通过 deinit() 释放。两次初始化之间必须先释放资源。请从主循环退出时清理，不要在触摸回调里释放显示设备。"
+    },
+    {
+      "example": "lvgl_preview"
     }
   ],
   "educore": [
@@ -100,10 +103,225 @@
   ],
   "image": [
     {
-      "text": "在乐动 Max S31 上用 img = image.load('/flash/photo.jpg') 读取基线 JPEG，也可传入非交错 8 位 PNG 的路径或两种格式的字节数据。返回 RGB565 图像，可用 lcd.write(img) 显示。PNG 透明度按 background 指定的 RGB565 背景色合成，默认黑色。文件最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。"
+      "section": ""
     },
     {
-      "text": "在乐动 Max S31 标准固件上用 img.draw_qrcode(4, 36, 'Hello', scale=4) 绘制黑白二维码，再调用 lcd.write(img, fit=False)。坐标从四格白边的左上角算起，每格占 scale 个像素，内容最多 106 字节。无需启动 LVGL。识别图像中的二维码使用 img.find_qrcodes()。"
+      "section": "绘图与颜色色块追踪"
+    },
+    {
+      "section": "滤波与二值分割"
+    },
+    {
+      "section": "二维码识别"
+    },
+    {
+      "section": "直线、线段与圆检测"
+    },
+    {
+      "section": "编码并保存图像"
+    },
+    {
+      "text": "在乐动掌控Max 上用 img = image.load('/flash/photo.jpg') 读取基线 JPEG，也可传入非交错 8 位 PNG 的路径或两种格式的字节数据。返回 RGB565 图像，可用 lcd.write(img) 显示。PNG 透明度按 background 指定的 RGB565 背景色合成，默认黑色。文件最多 2 MiB，长边最多 854 像素，总像素数最多 480 × 854。"
+    },
+    {
+      "text": "在乐动掌控Max 标准固件上用 img.draw_qrcode(4, 36, 'Hello', scale=4) 绘制黑白二维码，再调用 lcd.write(img, fit=False)。坐标从四格白边的左上角算起，每格占 scale 个像素，内容最多 106 字节。无需启动 LVGL。识别图像中的二维码使用 img.find_qrcodes()。"
+    }
+  ],
+  "espdl": [
+    {
+      "section": ""
+    },
+    {
+      "text": "先按任务选择分类、位置检测或关键点检测。分类返回标签和分数，检测返回位置框。人脸检测不能区分身份。"
+    },
+    {
+      "text": "模型需单独上传。在循环外加载，结束时用 deinit() 释放。load_model() 只检查能否加载，会立即释放模型。"
+    },
+    {
+      "example": "hand_photo"
+    },
+    {
+      "section": "人脸身份识别（乐动掌控Max）",
+      "requiresExamples": [
+        "face_identity"
+      ]
+    },
+    {
+      "example": "face_identity"
+    },
+    {
+      "text": "使用摄像头进行身份识别可参考 face_identity_lcd。",
+      "requiresExamples": [
+        "face_identity_lcd"
+      ]
+    },
+    {
+      "text": "NanoTrack 先从第一帧的中心区域提取模板，再在第二帧中查找目标。两张照片尺寸要一致。",
+      "requiresExamples": [
+        "track_photos"
+      ]
+    },
+    {
+      "example": "track_photos"
+    },
+    {
+      "section": "原始输出 tensor",
+      "requiresExamples": [
+        "espdl_raw"
+      ]
+    },
+    {
+      "section": "目标检测",
+      "requiresExamples": [
+        "espdet_face"
+      ]
+    },
+    {
+      "section": "PedestrianDetect",
+      "requiresExamples": [
+        "pedestrian"
+      ]
+    },
+    {
+      "section": "图像分类",
+      "requiresExamples": [
+        "single_object"
+      ]
+    },
+    {
+      "section": "姿态估计",
+      "requiresExamples": [
+        "pose"
+      ]
+    },
+    {
+      "section": "运行时调整阈值",
+      "requiresExamples": [
+        "espdet_face"
+      ]
+    },
+    {
+      "section": "结果元组",
+      "requiresExamples": [
+        "hand_photo"
+      ]
+    }
+  ],
+  "tflite": [
+    {
+      "section": ""
+    },
+    {
+      "section": "基本用法"
+    },
+    {
+      "text": "predict 按张量顺序接收输入。先检查 shape、dtype、scale 和 zero_point，量化参数跟模型绑定。"
+    },
+    {
+      "example": "tf_sine"
+    },
+    {
+      "section": "Callable 输入"
+    },
+    {
+      "section": "后处理"
+    },
+    {
+      "text": "tf_person 只有两个类别分数，不能用于画行人框。",
+      "requiresExamples": [
+        "tf_person"
+      ]
+    }
+  ],
+  "display": [
+    {
+      "section": ""
+    },
+    {
+      "section": "LVGL 界面调试",
+      "requiresExamples": [
+        "lvgl_preview"
+      ]
+    },
+    {
+      "section": "摄像头预览",
+      "requiresExamples": [
+        "camera"
+      ]
+    },
+    {
+      "example": "camera"
+    },
+    {
+      "section": "复用 Image 绘制内容"
+    },
+    {
+      "example": "drawing"
+    },
+    {
+      "section": "定位、缩放与裁剪"
+    },
+    {
+      "section": "背光与资源释放"
+    }
+  ],
+  "sensor": [
+    {
+      "section": ""
+    },
+    {
+      "section": "摄像头初始化与连续采集"
+    },
+    {
+      "example": "live_qr"
+    },
+    {
+      "section": "图像方向与摄像头状态"
+    },
+    {
+      "text": "结束采集时调用 sensor.shutdown()。下次使用先调用 sensor.reset()，重新设置像素格式与分辨率，待曝光稳定后再取帧。"
+    }
+  ],
+  "lvgl": [
+    {
+      "text": "先调用 lvgl_port.init()，再创建控件。显示和触摸由 LVGL 独占。停止时从主循环调用 lvgl_port.deinit()，释放后不要继续访问旧控件。"
+    },
+    {
+      "text": "默认的 heiti_22 字体支持常用中文。先运行触摸计数器，观察回调怎样更新标签。",
+      "requiresExamples": [
+        "lv_chinese"
+      ]
+    },
+    {
+      "example": "lv_chinese"
+    },
+    {
+      "example": "lvgl_controls"
+    }
+  ],
+  "uvc": [
+    {
+      "section": ""
+    },
+    {
+      "example": "usb_chart"
+    }
+  ],
+  "micropython": [
+    {
+      "text": "先确认当前固件可用的模块，再写最小程序。MicroPython 与桌面 Python 支持的库和硬件接口有差异。按板型查阅 API，确认参数和资源释放方式。"
+    },
+    {
+      "example": "python_basics"
+    },
+    {
+      "section": "线程与原生任务",
+      "requiresExamples": [
+        "thread_result"
+      ]
+    },
+    {
+      "example": "thread_result"
     }
   ]
 }

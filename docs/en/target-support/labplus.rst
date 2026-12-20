@@ -1,23 +1,74 @@
-Ledong Max S31 classroom extensions
+Ledong Max classroom extensions
 ===================================
 
 :link_to_translation:`zh_CN:[中文]`
 
 The Labplus Wiki groups API references by MicroPython, ESP-VISION, Labplus, third-party libraries and teaching libraries. Use ``machine`` or ``mpython`` for general programming. When build data is present, the full firmware API inventory lists static members and missing dependencies. Availability of upstream APIs varies by build.
 
-These modules are frozen for ``LABPLUS_LEDONG_MAX_S31``. Import only what you need. Keep ESP-VISION startup and storage initialization intact. This example shows light and pressure readings and a QR code on the LCD for five seconds.
+Select the board, firmware version and profile in the Labplus catalog. The manual, Wiki and AI tools share example IDs. Ledong Max supports Bluetooth Low Energy via ``bluetooth.BLE`` and communication between devices on the same channel via ``espnow.ESPNow``. Check ``network.ble`` and ``network.espnow`` on earlier builds. Verify peripherals, wiring and files before running an example.
 
-Power-on and hardware reset initialize the 480 × 854 LCD and show the embedded Ledong MAX splash before user scripts run. A default-size ``display.Display()`` reuses the framebuffer. The first draw or clear replaces the splash. The factory ``main.py`` switches to camera preview automatically. Use ``display.Display().deinit()`` to release an unused display. MicroPython soft resets skip the splash. Display errors do not block user scripts or the REPL.
+Each board selects files and dependencies from ``modules/labplus/`` in its ``manifest.py``. Available modules can vary by board. Import them by their original names. The ``mpython`` module handles calibration and unit conversions for onboard sensors.
+
+These modules are frozen for ``LABPLUS_LEDONG_MAX_S31``. Import only what you need. Keep ESP-VISION startup and storage initialization intact. The light and pressure experiments use onboard sensors. Displaying a QR code also requires an LCD.
+
+Power-on and hardware reset initialize the 480 × 854 LCD and show the embedded Ledong Max splash before user scripts run. A default-size ``display.Display()`` reuses the framebuffer. The first draw or clear replaces the splash. The factory ``main.py`` switches to camera preview automatically. Use ``display.Display().deinit()`` to release an unused display. MicroPython soft resets skip the splash. Display errors do not block user scripts or the REPL.
 
 When LVGL and ``audio.play()`` run together, the GMF playback task needs a contiguous 24 KiB stack in internal RAM. The board defaults prefer PSRAM for ordinary allocations and reserve 64 KiB of internal RAM for tasks and drivers that require it. If task creation fails, check the largest free block in internal RAM. ``gc.mem_free()`` alone cannot tell you whether the stack will fit.
 
-Shared protocols and algorithms live in ``drivers/labplus/``. Each board selects drivers in ``manifest.py`` and supplies bus and pin adapters. Import the temperature and humidity sensor with ``from sht20 import SHT20``. Existing ``from bluebit import SHT20`` imports resolve to the same class. Use ``ultrasonic.Ultrasonic`` for the I²C module and ``hcsr04.HCSR04`` for trigger and echo GPIOs. Check the module variant, signal levels and power before wiring.
+Each board selects shared drivers from ``modules/labplus/`` in its ``manifest.py``. For external I²C devices, obtain the shared bus once and pass it to each driver. Check the module variant, signal levels and power before wiring.
 
-Use native ``machine.Pin`` GPIO numbers 42–47 for expansion IO. Use ``mpython.MPythonPin(42)`` for GPIO42. Replace old connector indices 0, 1, 2, 3, 4 and 6 with 42, 43, 44, 45, 46 and 47 respectively. Keep existing native GPIO calls unchanged.
+.. code-block:: python
 
-Use ``labplus_io.DualAnalogInput(42, 43)`` to read channels in argument order. Verify left/right or X/Y wiring. Use ``AnalogInput`` for a single ADC channel and ``DigitalInput`` for switches. Converting raw ADC values (0–4095) to physical quantities requires calibration.
+   import mpython
+   from sht20 import SHT20
+   from ultrasonic import Ultrasonic
 
-Use a ``with`` block or call ``deinit()`` for cleanup. Specify the active level for ``DigitalOutput``. Use ``PWMOutput`` only for active-high loads with an explicit frequency and a duty value of 0–1023. Output examples only define functions that keep outputs inactive.
+   bus = mpython.i2c()
+   climate = SHT20(bus)
+   distance = Ultrasonic(bus)
+
+The ``bluebit`` imports refer to the same classes and also require the bus. Replace ``SHT20()`` with ``SHT20(bus)``. For DelveBit, pass the address first, as in ``DelveBit(0x6f, bus)``. Use ``hcsr04.HCSR04`` for trigger and echo GPIOs.
+
+All three I²C0 sockets on Ledong Max share GPIO24 (SCL) and GPIO25 (SDA). Two SHT20 sensors share address 0x40, so connect the second to I²C1. This example assumes GPIO42 (SCL) and GPIO43 (SDA) are free. The GPIO and I²C0 connectors have different contact orders. Disconnect power, match each signal individually and check supply, ground, logic levels and pull-ups.
+
+.. code-block:: python
+
+   import machine
+   import mpython
+   from sht20 import SHT20
+
+   bus0 = mpython.i2c()
+   bus1 = machine.I2C(1, scl=machine.Pin(42), sda=machine.Pin(43), freq=100000)
+   first = SHT20(bus0)
+   second = SHT20(bus1)
+   print(first.temperature(), second.temperature())
+
+Alternatively, use GPIO44/45 or GPIO46/47 in SCL/SDA order. I²C1 supports one pair at a time. Devices with distinct addresses can share the same bus instance. Check the available controllers and pins again when changing boards.
+
+With the first two sensors wired as in the example, use software I²C on free GPIO44/45 for a third sensor at the same address. Software I²C uses no hardware controller. It requires a separate open-drain pair with suitable pull-ups. Actual speed depends on software timing.
+
+.. code-block:: python
+
+   soft = machine.SoftI2C(scl=machine.Pin(44), sda=machine.Pin(45), freq=100000)
+   third = SHT20(soft)
+   print(third.temperature())
+
+Resolve case labels separately from native GPIOs. On Ledong Max, ``P0`` maps to GPIO42. Use integer 42 directly for ``42``, ``IO42`` and ``GPIO42``. Bare 0 always means GPIO0. Check the map again when switching boards. Exclude unknown labels, reserved buttons and onboard buses.
+
+Use ``machine.Pin``, ``machine.ADC`` and ``machine.PWM`` directly for basic IO. Verify polarity and initialize outputs inactive. Call ``deinit()`` when done with PWM. Use shared drivers for threshold detection, unit conversions and communication protocols. Water level and gas drivers use 0–4095 thresholds. Calibrate the trigger point in the actual environment.
+
+This example reads a water level module connected to P0.
+
+.. code-block:: python
+
+   from mpython import PIN_MAP
+   from water_level import WaterLevelSensor
+
+   sensor = WaterLevelSensor(PIN_MAP["P0"])
+   try:
+       print(sensor.get_raw_val(), sensor.detect())
+   finally:
+       sensor.deinit()
 
 .. code-block:: python
 
@@ -75,16 +126,20 @@ Camera, images and the LCD
 
 **Drawing on an image**. Use ``img.draw_qrcode(4, 36, text, scale=4)`` to draw a QR code, then ``lcd.write(img, fit=False)`` to show it at the original size. For a progress bar, draw the border and the filled area with two ``img.draw_rectangle()`` calls.
 
-**Pixels and overlays**. Ledong Max S31 firmware disables ``framebuf``. Draw with ``img.set_pixel()``, ``img.draw_line()``, ``img.draw_rectangle()`` and ``img.scroll()``. Overlay images with ``img.draw_image()``. Grayscale indices can select colors and opacity from 256-entry RGB565 and grayscale palettes. Binary images align rows to 32 bits. External display drivers that require a custom stride, a specific monochrome bit order or packed 2-bit or 4-bit grayscale need a layout conversion.
+**Pixels and overlays**. Ledong Max firmware disables ``framebuf``. Draw with ``img.set_pixel()``, ``img.draw_line()``, ``img.draw_rectangle()`` and ``img.scroll()``. Overlay images with ``img.draw_image()``. Grayscale indices can select colors and opacity from 256-entry RGB565 and grayscale palettes. Binary images align rows to 32 bits. External display drivers that require a custom stride, a specific monochrome bit order or packed 2-bit or 4-bit grayscale need a layout conversion.
 
 **LVGL display**. ``lvgl_port`` manages the panel and touch input. ``lvgl`` renders widgets. Direct display and LVGL cannot drive the same panel simultaneously. Release the current owner before switching. Call ``lcd.deinit()`` for direct display or ``lvgl_port.deinit()`` for LVGL.
 
 **Buffer lifetime**. The default ``sensor.snapshot()`` reuses its capture buffer. Copy a frame or supply a separate writable buffer to keep its pixels. A 320 × 240 RGB565 preview takes 150 KiB and a 480 × 854 image takes 819840 bytes. ``example/06-Peripherals/05-LVGL/lvgl_camera.py`` allocates a single QVGA ``bytearray``, binds it with ``lv.canvas.set_buffer()`` and invalidates the canvas after capture. Keep the buffer alive until LVGL releases it. Check its size and row stride when changing resolution. Call ``sensor.shutdown()`` when capture ends.
 
+**Shared GC0328 driver.** Set ``ESP_VISION_ENABLE_GC0328`` to ``ON`` in the target board's ``board.cmake`` to compile ``platform/sensors/gc0328/gc0328.c``. It registers a DVP detector with ``esp_cam_sensor`` at SCCB address ``0x21`` (PID ``0x9d``) and provides one 320 × 240 YUYV format. The board supplies DVP pins, SCCB bus, clock and reset wiring. Its capture backend must accept ``ESP_VISION_GC0328_PID`` and the dimensions in ``esp_vision_gc0328_format`` from ``sensors/gc0328/gc0328.h``. The Ledong Max board uses an external oscillator. Other boards must verify their timing before reusing the register table.
+
 Display architecture and source files
 -----------------------------------------
 
 The board has one 480 × 854 ST7102 panel. Direct display submits images with ``display.Display.write()``. LVGL acquires the same panel through ``lvgl_port`` and redraws invalidated widgets. Both paths share the panel, backlight and ST7123 touch hardware. ``img.flush()`` sends a preview to the host without updating the onboard LCD.
+
+For PNG and baseline JPEG loading, enable ``ESP_VISION_HAS_IMAGE_CODEC`` and freeze ``modules/_image_codec.py`` in the board manifest. The public entry point is ``image.load()``. The size check uses the target's ``ESP_VISION_LCD_WIDTH`` and ``ESP_VISION_LCD_HEIGHT`` to bound the longest edge and total pixel count in either orientation.
 
 In this table, ``<board>`` stands for ``boards/LABPLUS_LEDONG_MAX_S31``.
 
@@ -97,10 +152,10 @@ In this table, ``<board>`` stands for ``boards/LABPLUS_LEDONG_MAX_S31``.
      - Repository files
    * - Capture
      - ``sensor.snapshot()``
-     - ``modules/py_sensor.c``, ``platform/camera_framebuffer.c``, ``<board>/camera.c``
+     - ``modules/py_sensor.c``, ``platform/camera_framebuffer.c``, ``platform/sensors/gc0328/``, ``<board>/camera.c``
    * - Files and buffers
      - ``image.load()`` returns an RGB565 image
-     - ``<board>/_image_codec.py``, ``modules/py_image.c``
+     - ``modules/_image_codec.py``, ``modules/py_image.c``
    * - Image processing
      - ``image.Image``, drawing, Chinese text and QR codes
      - ``modules/py_image.c``, ``platform/esp_vision_shapes.c``, ``components/imlib/``
@@ -132,6 +187,8 @@ Pins and resources
 Use ``educore`` only for courses or platforms that require EduCore. General examples use MicroPython and ``mpython``. In that teaching environment, ``educore.pin`` accepts GPIO42–47. GPIO61 is button A. GPIO24/25 are I²C0 SCL/SDA. Analog inputs use the board's calibrated 0–2 V range. Read onboard devices with ``button().status()``, ``accelerometer().X()`` (g) and ``compass().direction()`` from educore. External sound sensors and PWM speakers require a pin. Call ``deinit()`` on pins, servos and speakers when done.
 
 Use ``display.Display()``, ``audio`` and ``mpython.rfid``. There are no ``button_b``, ``music``, ``lcd`` or ``rfid.rfid_522`` aliases. Callers own UART baud rate, timeout and cleanup. Validate external drivers with the actual module, power supply and firmware.
+
+For an external MFRC522, use the hardware I²C1 configuration above with ``reader = rfid.Reader(bus1, address=0x2f)`` and call ``reader.uid()``. The onboard and external readers report their cards independently. Instances on the same hardware bus and address share one scanner. Call ``deinit()`` on each instance before reconfiguring the bus.
 
 On each new mPython driver session, the IMU waits 50 ms before the first read and the pressure sensor waits 260 ms at initialization. Subsequent reads reuse the session. An RC522 initialization or FIFO self-test failure raises ``OSError``. Only a working reader with no detected card returns ``None``. Check the reader type, address and reset state if initialization fails.
 
@@ -181,7 +238,7 @@ Licenses refer to explicit reference file notices. A question mark means no file
      - ``PM25`` requires a calibrated analog divider, baseline and LED pin. ``SolarPanel`` uses I²C 0x12 for light and servos. ``Forece`` at 0x50 returns newtons and grams. ``educore.force`` uses DelveBit at 0x6f.
    * - ``M/mddrv8837``, ``M/ir_remote``, ``M/mfrc``
      - ?
-     - Call ``MDDRV8837(i2c).begin()`` before motor commands. ``IRReceiver(gpio).scan()`` polls standard NEC. ``Rfid().get_serial_num()`` reads the onboard UID as a little-endian decimal string or returns ``None``. Use native ``rfid`` for wallet operations.
+     - Call ``MDDRV8837(i2c).begin()`` before motor commands. ``IRReceiver(gpio).scan()`` polls standard NEC. ``Rfid().get_serial_num()`` uses the onboard reader. ``Rfid(bus).get_serial_num()`` uses an external reader. Either returns the UID as a little-endian decimal string or returns ``None``. Use native ``rfid`` for wallet operations.
    * - ``M/xgo``, ``M/helloFly``
      - ?
      - ``XGO(uart)`` reads battery and firmware only. ``helloFly.pyLink_pack`` and ``unpack`` handle PyLink frames only.
@@ -199,7 +256,7 @@ Licenses refer to explicit reference file notices. A question mark means no file
      - Absent in this branch. Local ``SmartHomeMQTT`` publishes registration, state and events under ``sh/v1/<key>``. Only registered local actions run. No inbound remote control or Aqara gateway client.
    * - ``M/mpython_ble/``, ``B/educore/mpython_ble/``, ``B/educore/_ble``, ``M/espnow``, ``M/radio``
      - MIT\*
-     - BLE and ESP-NOW are disabled in the board configuration. These wrappers require native stacks, free heap during camera/audio use and a compatible peer. Wi-Fi alone does not provide the legacy APIs.
+     - Use the MicroPython BLE and ESP-NOW interfaces on enabled builds. The legacy wrappers are not bundled. Use the default ESP-NOW rate. ESP-IDF 6 configures rates per peer. This port does not support the global ``config(rate=...)`` setting.
    * - ``C/lib/k210_ai/``, ``C/lib/k230_ai/``, ``B/educore/k230_ai/``, ``C/smartcamera_new``, ``C/smartcamera_k230``, ``B/educore/_smartcamera``, ``B/educore/_camera1956``, ``V/``
      - ?
      - ``camera_uart.CameraUART(uart, model)`` supports K210, K230 and V831 fixed binary packets (type 1). ``send(cmd, subtype, data)`` takes up to eight bytes. ``receive()`` returns a tuple or ``None`` pending more input. Checksum errors raise ``ValueError``. No string protocol, model management or S31 inference.
