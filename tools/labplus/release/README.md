@@ -23,6 +23,7 @@ bash deploy.sh check board.example.org
 | --- | --- |
 | `/wiki/`、`/docs/` | 浏览器 Wiki、学习手册 |
 | `/mcp` | 知识库 Streamable HTTP POST，只读，不操作板卡 |
+| `/install/`、`/install/install.ps1` | Windows 安装与维护页面、PowerShell 脚本 |
 | `/plugin/latest.json` | 当前插件版本、文件名、字节数与 SHA-256 |
 | `/firmware/catalog.json` | 此版本的应用升级清单，设备分区必须匹配 |
 
@@ -30,15 +31,30 @@ bash deploy.sh check board.example.org
 
 ## 用户安装与升级
 
-用户电脑需要 Node.js 24+、npm，以及所选客户端。Codex 和 Claude Code 的原生命令需要在 PATH 中可直接运行。用实际 HTTPS 站点替换示例域名，文件名取自 `/plugin/latest.json`。
+### Windows 新用户
 
-```bash
-npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz install codex --base-url https://board.example.org
+在 Windows 10/11 x64 或 ARM64 上打开本站的 `/install/`，选择 WorkBuddy 或 Codex 和要执行的操作。确认 HTTPS 地址属于发布者，在普通 PowerShell 中运行页面生成的命令。页面校验脚本摘要，脚本从同一站点读取 `/plugin/latest.json`，核对包名、版本、字节数及 SHA-256。只在测试中允许本机回环 HTTP。请遵守单位的脚本执行策略，勿关闭证书校验。需要 Windows 自带的 PowerShell 5.1、curl.exe 和 tar.exe。已下载且独立核对过的脚本也可以直接执行。
+
+```powershell
+.\install.ps1 -Client workbuddy -BaseUrl https://board.example.org
+.\install.ps1 -Client workbuddy -Action check-update
 ```
 
-把 `codex` 换为 `claude` 或 `workbuddy` 选择客户端。WorkBuddy 需要手动导入输出目录里的 `skills/labplus-development` 和 `workbuddy.json`，升级和回滚后重新导入，卸载后自行移除。首次连接时由用户确认信任。保持安装目录位置不变。旧版同名手动配置应由用户核对后处理。
+安装脚本优先使用 PATH 中的 Node.js 24+。缺少时从 nodejs.org 下载对应架构的便携版 node.exe，按脚本固定的 SHA-256 验证后存入 `~/.labplus/runtime`，不改系统 PATH。设备命令使用安装时的绝对路径。首次缺少运行时需要联网。重新发布运行时版本时同步更新脚本的两个摘要和测试。可选操作有 `install`、`version`、`check-update`、`update`、`rollback`、`uninstall`。卸载解除注册，历史版本、运行时和备份留在用户目录。
 
-可用 `npm install -g --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz` 获得下列 `labplus` 命令，也可用上面的 `npx -y --ignore-scripts <包地址>` 替换命令开头的 `labplus`。
+WorkBuddy 先启动一次，再从托盘退出。脚本在 `~/.workbuddy/skills/labplus-development` 写入技能，将 `labplus-knowledge` 合入 `~/.workbuddy/mcp.json`，修改前在 `~/.workbuddy/labplus-backups` 备份，请勿分享备份。遇到已有同名手动配置或本地更改会停止，先自行保留和处理冲突。旧版手动导出用户先用旧版命令解除管理，再检查客户端中的手动条目。重启客户端后自行核对并确认信任。Codex 需要终端能运行 `codex.exe --version`，用客户端原生命令注册。新建对话请求调用 `list_boards` 并运行设备工具的 `--help`，不需要连接开发板。
+
+### npm 用户
+
+此入口需要 Node.js 24+、npm，以及所选客户端。Codex 和 Claude Code 的原生命令需要在 PATH 中可直接运行。用实际 HTTPS 站点替换示例域名，文件名取自 `/plugin/latest.json`。
+
+```bash
+npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.2.0.tgz install codex --base-url https://board.example.org
+```
+
+把 `codex` 换为 `claude` 或 `workbuddy` 选择客户端。WorkBuddy 首次安装可在命令末尾追加 `--configure-workbuddy` 启用上述配置管理。省略时保留手动导出模式，用户自行导入输出目录里的 `skills/labplus-development` 和 `workbuddy.json`，升级和回滚后重新导入，卸载后自行移除。
+
+可用 `npm install -g --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.2.0.tgz` 获得下列 `labplus` 命令，也可用上面的 `npx -y --ignore-scripts <包地址>` 替换命令开头的 `labplus`。
 
 ```bash
 labplus version codex
@@ -60,6 +76,7 @@ labplus uninstall codex
 
 ```powershell
 python -B tools/labplus/release/test_plugin.py $Runtime
+python -B tools/labplus/release/test_windows.py $Runtime
 python -B tools/labplus/release/build.py $Build $Runtime $Out
 python -B tools/labplus/release/models.py "$Out/release/public/wiki/labplus.json" $Review $EspDlModels $EspSr
 ```
@@ -72,4 +89,6 @@ For BaoTa Linux, follow the [panel instructions](BAOTA.md). Run `bash panel.sh v
 
 Build from the repository root with the commands above. Use an empty external output directory and a trusted ESP-VISION 0.2.0 runtime. The archive contains one application release with its matching knowledge snapshot. Keep model review ZIPs private. Upload only the archive and checksum. Verify the digest independently, extract outside the web root and run the commands in the first section on a dedicated systemd host with Nginx, Node.js 24 at `/usr/bin/node` and an existing Let's Encrypt certificate. Substitute the DNS hostname. Use `update` for a new archive, `check` for HTTPS checks and `rollback` for the previous deployment. Only `public/` should be served. The read-only MCP service listens on loopback.
 
-Use the npx command above with your HTTPS origin and client name. WorkBuddy requires manual Skill and MCP import after each switch. Device commands check for plugin updates at most daily. Updates are explicit. The HTTPS server is trusted, with checksums for integrity. Reinstall the global launcher separately if needed. Check firmware compatibility and obtain permission to reboot before any application update. Never use the sample port without verifying the actual device.
+On Windows 10/11 x64 or ARM64, open `/install/` on your trusted HTTPS host. Select a client and an action, then run the displayed command in ordinary PowerShell. The script uses Windows curl and tar, checks the plugin digest and uses Node.js 24+ or downloads a SHA-256 pinned private runtime from nodejs.org. No system npm or PATH edits are required. Start WorkBuddy once and exit it before setup. Keep the backups in `~/.workbuddy/labplus-backups` private. The installer manages only its Skill and MCP entry, stops on conflicts and leaves trust approval to the user. Codex needs codex.exe on PATH. Restart and verify `list_boards` and CLI help. Uninstall keeps local files and runtime.
+
+Alternatively use npx with Node.js 24+ and npm. Pass `--configure-workbuddy` after the origin for managed WorkBuddy setup or import the exported files manually after each switch. Device commands check for plugin updates at most daily. Updates are explicit. The HTTPS server is trusted, with checksums for integrity. Reinstall the global launcher separately if needed. Check firmware compatibility and obtain permission to reboot before any application update. Never use the sample port without verifying the actual device.

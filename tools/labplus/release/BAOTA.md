@@ -1,6 +1,6 @@
 # 乐动掌控Max · 阿里云宝塔 Linux 部署
 
-适用于有 systemd 的 Linux 主机、宝塔 Nginx 和一个专用的子域名。本页以 `board.example.org` 举例。不要直接照用示例域名。后台只在本机 8787 提供 MCP，不需要开放这个端口。服务器不会读取用户的 USB 串口。固件下载后由用户电脑上的设备工具执行更新。
+适用于有 systemd 的 Linux 主机、宝塔 Nginx 和一个专用的 HTTPS 站点。本页以 `board.example.org` 举例。不要直接照用示例域名。使用公网 IPv4 时，把示例域名替换为该 IP，确认默认 HTTPS 站点提供覆盖该 IP 的有效证书并可自动续签。后台只在本机 8787 提供 MCP，不需要开放这个端口。服务器不会读取用户的 USB 串口。固件下载后由用户电脑上的设备工具执行更新。
 
 ## 1. 还没有域名时，先做这三步
 
@@ -36,7 +36,7 @@ sha256sum -c ledong-max-*.tar.gz.sha256 &&
 
 ## 3. 安装后台和接入网站
 
-用管理员在宝塔「终端」执行，`id -u` 输出 0 时直接运行。普通账号需有 sudo 权限，在安装命令前加 sudo。
+用管理员在宝塔「终端」执行，`id -u` 输出 0 时直接运行。普通账号需有 sudo 权限，在安装命令前加 sudo。若仅在终端临时运行过 MCP，确认进程后先在原终端按 Ctrl+C 释放 8787，再首次 install。已安装 labplus.service 时使用下一节的 update。同一站点的测试 HTTP 端口不能替代正式 HTTPS。
 
 ```bash
 cd /www/labplus-upload/rc1/release
@@ -55,10 +55,12 @@ include /opt/labplus/current/panel-nginx.conf;
 bash panel.sh check board.example.org && echo HTTPS_OK
 ```
 
-确认输出 `HTTPS_OK`，再用自己电脑的浏览器打开 `https://board.example.org/wiki/` 与 `https://board.example.org/docs/`。服务器本机检查不能替代公网 DNS、防火墙和外部连通性测试。MCP 入口为 `https://board.example.org/mcp`，浏览器地址栏 GET 返回 405 属正常行为。用户安装命令如下，WorkBuddy 会提示导入本地 Skill 和 MCP 文件。Codex 用户把 `workbuddy` 换为 `codex`。
+确认输出 `HTTPS_OK`，再用自己电脑的浏览器打开 `https://board.example.org/wiki/`、`https://board.example.org/docs/` 和 `https://board.example.org/install/`。服务器本机检查不能替代公网 DNS、防火墙和外部连通性测试。MCP 入口为 `https://board.example.org/mcp`，浏览器地址栏 GET 返回 405 属正常行为。确认新站点可用后关闭临时服务和测试端口。
+
+Windows 10/11 用户从 `/install/` 选择 WorkBuddy 或 Codex，按页面操作即可，无需预装 Node.js 或 npm。首次使用先启动一次 WorkBuddy，再从托盘退出。安装器自动配置 Skill 和 MCP，重启后由用户确认信任。Codex 需能在终端运行 codex.exe。详细维护步骤见 README.md。已有 Node.js 24+ 和 npm 的用户也可使用下面的命令。
 
 ```bash
-npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz install workbuddy --base-url https://board.example.org
+npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.2.0.tgz install workbuddy --base-url https://board.example.org --configure-workbuddy
 ```
 
 ## 4. 更新与定位问题

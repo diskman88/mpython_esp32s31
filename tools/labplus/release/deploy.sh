@@ -10,11 +10,13 @@ verify() {
     sha256sum --quiet -c SHA256SUMS
     test -f public/wiki/index.html
     test -f public/docs/index.html
+    test -s public/install/index.html
+    test -s public/install/install.ps1
     test -s private/mcp/labplus.json
 }
 check() {
     local base="https://$domain" item
-    for item in wiki/ docs/ plugin/latest.json firmware/catalog.json; do
+    for item in wiki/ docs/ install/ install/install.ps1 plugin/latest.json firmware/catalog.json; do
         curl -fsS --max-time 10 --resolve "$domain:443:127.0.0.1" "$base/$item" -o /dev/null || return 1
     done
     curl -fsS --max-time 10 --resolve "$domain:443:127.0.0.1" "$base/mcp" \

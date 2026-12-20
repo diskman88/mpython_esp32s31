@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, w
 import { createHash, randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { homedir } from 'node:os'
+import { configure } from './workbuddy.mjs'
 
 const pkg = resolve(import.meta.dirname, '..')
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -12,7 +13,7 @@ const save = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) +
 const { version } = read(join(pkg, 'package.json'))
 const [command, client, ...args] = process.argv.slice(2)
 const clients = ['codex', 'claude', 'workbuddy']
-const usage = 'labplus install <codex|claude|workbuddy> --base-url https://HOST [--dry-run]\nlabplus version|check-update|update|rollback|uninstall <client>\nlabplus device <client> <device-cli arguments>'
+const usage = 'labplus install <codex|claude|workbuddy> --base-url https://HOST [--configure-workbuddy] [--dry-run]\nlabplus version|check-update|update|rollback|uninstall <client>\nlabplus device <client> <device-cli arguments>'
 const fail = msg => { throw Error(msg) }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const cli = 'cli/device-cli.mjs'
@@ -70,14 +71,16 @@ function prepare (home, base) {
   save(join(dir, '.mcp.json'), mcp('http'))
   save(join(dir, 'workbuddy.json'), mcp('streamableHttp'))
   const skill = join(dir, 'skills/labplus-development/SKILL.md')
-  writeFileSync(skill, '\n## Installed device tools\n\nFor authorized operations run \u0060node "' + join(dir, 'device.mjs').replaceAll('\\', '/') + '" --help\u0060 first. The launcher selects the matching Labplus catalog. Use \u0060firmware check\u0060 before proposing an application update. Never switch to install mode.\n', { flag: 'a' })
+  const quote = path => process.platform === 'win32' ? "'" + path.replaceAll("'", "''") + "'" : "'" + path.replaceAll("'", "'\\''") + "'"
+  const launch = (process.platform === 'win32' ? '& ' : '') + quote(process.execPath) + ' ' + quote(join(dir, 'device.mjs'))
+  writeFileSync(skill, '\n## Installed device tools\n\nFor authorized operations run \u0060' + launch + ' --help\u0060 first (PowerShell on Windows). The launcher selects the matching Labplus catalog. Use \u0060firmware check\u0060 before proposing an application update. Never switch to install mode.\n', { flag: 'a' })
   writeFileSync(join(dir, 'device.mjs'), 'import { execFileSync } from "node:child_process"\n' +
     'execFileSync(process.execPath, [' + JSON.stringify(join(dir, 'bin/labplus.mjs')) +
     ', "device", "' + client + '", ...process.argv.slice(2)], {stdio:"inherit"})\n')
   cpSync(join(pkg, 'bin'), join(dir, 'bin'), { recursive: true })
   cpSync(join(pkg, 'package.json'), join(dir, 'package.json'))
   execFileSync(process.execPath, [join(dir, cli), '--help'])
-  return { dir, base, version }
+  return { dir, base, version, runtime: process.execPath }
 }
 
 async function latest (current, timeout = 10000) {
@@ -135,28 +138,34 @@ async function main () {
     writeFileSync(file, bytes)
     const npm = ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', '--prefix', '.', './' + info.file]
     const options = { cwd: stage, stdio: 'inherit' }
-    if (process.env.npm_execpath?.endsWith('npm-cli.js')) execFileSync(process.execPath, [process.env.npm_execpath, ...npm], options)
-    else if (process.platform === 'win32') execFileSync('cmd.exe', ['/d', '/c', 'npm.cmd', ...npm], options)
+    const windows = process.platform === 'win32'
+    if (windows) execFileSync(join(process.env.SystemRoot, 'System32/tar.exe'), ['-xzf', info.file], options)
+    else if (process.env.npm_execpath?.endsWith('npm-cli.js')) execFileSync(process.execPath, [process.env.npm_execpath, ...npm], options)
     else execFileSync('npm', npm, options)
-    const root = join(stage, 'node_modules/@labplus/plugin')
+    const root = join(stage, windows ? 'package' : 'node_modules/@labplus/plugin')
     const meta = read(join(root, 'package.json'))
     if (meta.name !== info.name || meta.version !== info.version) fail('Package identity mismatch')
     return execFileSync(process.execPath, [join(root, 'bin/labplus.mjs'), 'install', client, '--base-url', current.base], { stdio: 'inherit' })
   }
   let next
+  const manage = client === 'workbuddy' && (current?.workbuddy || (command === 'install' && args.includes('--configure-workbuddy')))
   if (command === 'install') {
+    if (manage && args[2] === '--configure-workbuddy') args.splice(2, 1)
     if (args[0] !== '--base-url' || !args[1] || args.length > 3 || (args.length === 3 && args[2] !== '--dry-run')) fail(usage)
     const base = origin(args[1])
     if (args[2]) return console.log({ client, version, base, home })
     if (current && current.base !== base) fail('Uninstall before changing server')
-    if (current?.version === version) return console.log('Already prepared', current.dir)
+    if (current?.version === version && !manage) return console.log('Already prepared', current.dir)
     mkdirSync(home, { recursive: true })
-    next = prepare(home, base)
+    next = current?.version === version && current.runtime === process.execPath ? { ...current } : prepare(home, base)
   } else if (command === 'rollback' && previous) next = previous
   else if (command !== 'uninstall') fail(usage)
   if (next && !existsSync(join(next.dir, cli))) fail('Missing installation')
   const temp = join(home, randomUUID() + '.json')
-  save(temp, next ? { current: next, previous: current } : {})
+  const commit = () => {
+    save(temp, next ? { current: next, previous: next.version === current?.version ? previous : current } : {})
+    renameSync(temp, path)
+  }
   if (client !== 'workbuddy') {
     const list = JSON.parse(native(['marketplace', 'list', '--json'], true))
     const entries = list.marketplaces ?? list
@@ -171,14 +180,16 @@ async function main () {
     try {
       if (next) register(next.dir)
       installed = Boolean(next)
-      renameSync(temp, path)
+      commit()
     } catch (err) {
       if (installed) unregister()
       if (current) register(current.dir)
       throw err
     }
+  } else if (manage) {
+    configure(current, next, commit)
   } else {
-    renameSync(temp, path)
+    commit()
     console.log(next ? 'Import skills/labplus-development and workbuddy.json manually from' : 'Remove the imported Skill and MCP manually in WorkBuddy')
   }
   console.log(client, next?.version ?? 'unregistered', next?.dir ?? '')

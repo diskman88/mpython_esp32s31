@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Labplus · Windows 安装助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#162c3f;font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:850px;margin:auto;padding:36px 22px}nav,section header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{font-weight:700;letter-spacing:.04em}a{color:#006758}h1{font-size:clamp(28px,5vw,38px);line-height:1.3;margin:40px 0 12px}
+h2{font-size:19px;margin:0}p{margin:9px 0 18px}section{padding:24px;margin:20px 0;border-radius:16px;background:white;border:1px solid #d8e2eb}
+button,select{font:inherit;padding:8px 16px;border-radius:9px;border:1px solid #acbfcc;color:inherit;background:white;cursor:pointer}
+button{background:#006758;color:white;border-color:#006758}button:disabled{opacity:.6;cursor:not-allowed}
+label{display:inline-block;margin:8px 16px 12px 0}select{margin-left:8px}
+pre{padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c9f7e8;background:#142839;font:14px/1.65 Consolas,monospace;border-radius:10px;user-select:all}
+small{display:block;overflow-wrap:anywhere;color:#4f6576}#notice{color:#923e0d}summary{cursor:pointer;font-weight:600}
+</style>
+<main>
+<nav>LABPLUS　/　WINDOWS <a href="/wiki/">开发板知识库 ↗</a></nav>
+<h1>安装 Labplus 硬件编程工具</h1>
+<p>适用于 Windows 10 / 11 x64、ARM64。安装程序会检查 Node.js，缺少合适版本时从 Node.js 官网下载便携版。无需管理员权限，也不会修改系统 PATH。</p>
+<section>
+<h2>1　选择客户端和操作</h2>
+<label>客户端<select id="client"><option value="workbuddy">WorkBuddy</option><option value="codex">Codex</option></select></label>
+<label>操作<select id="action"><option value="install">安装</option><option value="version">查看版本</option><option value="check-update">检查更新</option><option value="update">升级</option><option value="rollback">回退一版</option><option value="uninstall">卸载</option></select></label>
+<div id="hint">先启动一次 WorkBuddy，然后从系统托盘退出。安装时会备份本地配置，添加编程技能和知识库连接器。</div>
+</section>
+<section>
+<header><h2>2　在 Windows PowerShell 中运行</h2><button id="copy" disabled>复制命令</button></header>
+<p>确认你信任本站后，打开普通 PowerShell 窗口，粘贴下方命令并按回车。请按单位的脚本执行策略操作。</p>
+<div id="notice" role="alert"></div>
+<pre id="command"></pre>
+<small><a href="./install.ps1">查看安装脚本</a>　SHA-256　@SCRIPT_SHA256@</small>
+</section>
+<section>
+<h2>3　重新打开客户端并验证</h2>
+<p>首次使用时核对 labplus-knowledge 的服务地址并确认信任。新建对话，发送以下内容。</p>
+<pre>使用 Labplus 知识库调用 list_boards，列出开发板和固件版本。仅运行设备工具的 --help，不连接串口。</pre>
+<small>安装和验证不会烧录固件。卸载会解除注册，保留本机备份、运行环境和历史文件。</small>
+</section>
+<details><summary>Instructions for AI assistants / Windows setup</summary>
+<p>Confirm the requested client and action. Use the trusted HTTPS origin of this page. Download /install/install.ps1 without redirects, verify SHA-256 against this page and run it in Windows PowerShell with -Client workbuddy or codex, -BaseUrl followed by the origin, and -Action install. WorkBuddy must be closed. Codex requires codex.exe on PATH. Leave connector trust decisions to the user. Verify tool discovery separately from hardware operations.</p></details>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+const command=byId('command'),copy=byId('copy')
+function render(){
+  const client=byId('client').value,action=byId('action').value
+  byId('hint').textContent=client==='workbuddy'?'先启动一次 WorkBuddy，然后从系统托盘退出。安装时会备份本地配置，添加编程技能和知识库连接器。':'请先确认在 PowerShell 输入 codex.exe --version 可以看到版本号。安装程序通过 Codex CLI 注册插件。'
+  if(location.protocol!=='https:' || !/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/.test(location.origin)){
+    byId('notice').textContent='请从正式 HTTPS 站点打开此页。当前地址不提供安装命令。'
+    return
+  }
+  command.textContent=[
+    "& {",
+    "  $site = '"+location.origin+"'",
+    "  $file = Join-Path $env:TEMP ('labplus-' + [guid]::NewGuid() + '.ps1')",
+    '  curl.exe -fsS "$site/install/install.ps1" -o "$file"',
+    "  if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '@SCRIPT_SHA256@') { throw 'Download or checksum failed' }",
+    '  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$file" -Client '+client+' -BaseUrl "$site" -Action '+action,
+    "  if ($LASTEXITCODE -ne 0) { throw 'Labplus setup failed' }",
+    "}"
+  ].join('\n')
+  copy.disabled=false
+  copy.textContent='复制命令'
+}
+byId('client').onchange=byId('action').onchange=render
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(command.textContent);copy.textContent='已复制'}catch{copy.textContent='请手动复制'}}
+render()
+</script>
+</html>

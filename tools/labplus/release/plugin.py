@@ -23,7 +23,8 @@ def pack(runtime, dest):
     meta = json.loads((SOURCE / 'package.json').read_bytes())
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp)
-        for directory, names in [(SOURCE, ['package.json', 'bin/labplus.mjs', 'skills/labplus-development/SKILL.md',
+        for directory, names in [(SOURCE, ['package.json', 'bin/labplus.mjs', 'bin/workbuddy.mjs',
+                                           'skills/labplus-development/SKILL.md',
                                            'skills/labplus-development/agents/openai.yaml']),
                                  (runtime, ['LICENSE', 'DEVICE_CORE_NOTICE.md', 'THIRD_PARTY_NOTICES.md',
                                             'cli/device-cli.mjs'])]:

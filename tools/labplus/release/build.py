@@ -26,6 +26,15 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def windows_setup(public):
+    folder = public / 'install'
+    folder.mkdir()
+    script = folder / 'install.ps1'
+    script.write_bytes((HERE / script.name).read_bytes().replace(b'\r\n', b'\n'))
+    page = (HERE / 'install.html').read_text(encoding='utf8')
+    (folder / 'index.html').write_bytes(page.replace('@SCRIPT_SHA256@', digest(script)).encode())
+
+
 def firmware(build, public):
     table = build / 'partition_table/partition-table.bin'
     app = build / 'esp-vision.bin'
@@ -85,6 +94,7 @@ def main():
     run('node', 'host/knowledge-mcp/scripts/bundle-labplus.mjs', backend)
     shutil.copyfile(snapshot, backend / 'labplus.json')
     pack(args.runtime, public / 'plugin')
+    windows_setup(public)
     run('node', args.runtime.resolve() / 'cli/device-cli.mjs', 'firmware', 'check', '--board', BOARD,
         '--current-version', 'previous', '--version', version, '--catalog', public / 'firmware/catalog.json',
         '--mode', 'update', '--json')
@@ -94,7 +104,8 @@ def main():
     (tree / 'SHA256SUMS').write_bytes(''.join(
         digest(p) + '  ' + p.relative_to(tree).as_posix() + '\n'
         for p in sorted(tree.rglob('*')) if p.is_file()).encode())
-    archive = out / f'ledong-max-{version}-{data["snapshotVersion"][:8]}.tar.gz'
+    plugin_version = json.loads((public / 'plugin/latest.json').read_bytes())['version']
+    archive = out / f'ledong-max-{version}-{data["snapshotVersion"][:8]}-plugin-{plugin_version}.tar.gz'
     with tarfile.open(archive, 'w:gz') as tar:
         tar.add(tree, arcname='release')
     archive.with_suffix('.gz.sha256').write_bytes((digest(archive) + '  ' + archive.name + '\n').encode())

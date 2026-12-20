@@ -7,6 +7,7 @@ server {
     autoindex off;
     add_header X-Content-Type-Options nosniff always;
     location = / { return 302 /wiki/; }
+    location = /install { return 302 /install/; }
     location = /mcp {
         client_max_body_size 128k;
         proxy_set_header Host 127.0.0.1:8787;
@@ -14,7 +15,7 @@ server {
         proxy_buffering off;
         proxy_pass http://127.0.0.1:8787;
     }
-    location ~ ^/(wiki|docs|plugin|firmware)/ {
+    location ~ ^/(wiki|docs|plugin|firmware|install)/ {
         try_files $uri $uri/ =404;
     }
     location / { return 404; }
