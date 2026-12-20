@@ -1,0 +1,71 @@
+# 乐动掌控Max / Ledong Max 自托管发布
+
+## 运维人员
+
+发布包用于独立 Linux 主机。需要 systemd、Nginx、curl、flock、域名解析、有效的 HTTPS 证书和位于 `/usr/bin/node` 的 Node.js 24 或更高版本。先启动 Nginx 并确认证书位于 `/etc/letsencrypt/live/<域名>/`。安装脚本管理 `/opt/labplus`、`/etc/nginx/conf.d/labplus.conf` 和 `labplus.service`，不签发证书。首次安装要求这两个配置名未被占用。已有网关或不同目录结构时，请先审核和适配模板。
+
+只手动上传 `.tar.gz` 及其 `.sha256` 到非网站目录。先从本机独立核对 SHA-256，再解压可信归档。使用普通用户解压，确认目录仅管理员可写后再以管理员身份运行脚本。用真实主机名替换下面的示例。
+
+```bash
+sha256sum -c ledong-max-*.tar.gz.sha256
+tar -xzf ledong-max-*.tar.gz
+cd release
+bash deploy.sh verify
+sudo bash deploy.sh install board.example.org
+bash deploy.sh check board.example.org
+```
+
+后续将新版本解到另一个空目录，执行 `sudo bash deploy.sh update board.example.org`。只在已安装的同一域名使用。入口检查失败会尝试恢复上一版，可执行 `sudo bash deploy.sh rollback board.example.org` 切回。切换时 MCP 会短暂重启。回滚网站不会改写用户电脑或开发板。保留旧目录和独立备份，勿公开部署根目录、源码、个人配置、证书私钥或模型核对包。
+
+| URL | 内容 |
+| --- | --- |
+| `/wiki/`、`/docs/` | 浏览器 Wiki、学习手册 |
+| `/mcp` | 知识库 Streamable HTTP POST，只读，不操作板卡 |
+| `/plugin/latest.json` | 当前插件版本、文件名、字节数与 SHA-256 |
+| `/firmware/catalog.json` | 此版本的应用升级清单，设备分区必须匹配 |
+
+将 Nginx 的 `root` 保持在 `current/public`。MCP 仅监听 `127.0.0.1:8787`，拒绝浏览器 Origin。公开域名下的固件二进制与知识库内容可被下载。内部试用需在网关限制来源。HTTPS 是下载信任边界，同站哈希用于检查传输完整性，未配置独立签名。
+
+## 用户安装与升级
+
+用户电脑需要 Node.js 24+、npm，以及所选客户端。Codex 和 Claude Code 的原生命令需要在 PATH 中可直接运行。用实际 HTTPS 站点替换示例域名，文件名取自 `/plugin/latest.json`。
+
+```bash
+npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz install codex --base-url https://board.example.org
+```
+
+把 `codex` 换为 `claude` 或 `workbuddy` 选择客户端。WorkBuddy 需要手动导入输出目录里的 `skills/labplus-development` 和 `workbuddy.json`，升级和回滚后重新导入，卸载后自行移除。首次连接时由用户确认信任。保持安装目录位置不变。旧版同名手动配置应由用户核对后处理。
+
+可用 `npm install -g --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.1.0.tgz` 获得下列 `labplus` 命令，也可用上面的 `npx -y --ignore-scripts <包地址>` 替换命令开头的 `labplus`。
+
+```bash
+labplus version codex
+labplus check-update codex
+labplus update codex
+labplus rollback codex
+labplus device codex inspect --port COM79 --fields identity,storage,runtime
+labplus device codex firmware check --port COM79
+labplus uninstall codex
+```
+
+串口仅为示例。设备命令每天至多尝试一次联网检查插件更新，离线也可继续操作。升级下载同一站点的新版，检查大小和 SHA-256 后离线安装，保留上一个版本供切回。命令更新客户端插件，单独全局安装的启动命令仍按 npm 管理。卸载解除注册并保留本机目录。服务器更新编程指导和示例后，新任务会重新请求匹配的知识，无需重装插件。固定安全规则、CLI、安装程序变更仍需升级插件。
+
+固件升级独立执行。先核对板型、当前版本、目标版本、USB 接口和分区，并确认允许重启。关闭串口占用和当前程序后，用 `labplus device codex firmware update --port COM79 --version <清单版本>`。仅适用于已运行匹配布局的设备。空板、分区不符或工具不能验证身份时停止，联系维护人员。此命令不支持全片刷写。
+
+## 维护者重新打包
+
+在仓库根目录使用项目文档 Python 环境、已安装依赖的 `host/knowledge-mcp`、Node.js 24、npm 与受信任的 ESP-VISION 0.2.0 插件目录。确保构建版本唯一，提供新的外部输出目录。发布前核对第三方许可和包内容。包名为 `@labplus/plugin`，禁用 npm 公共发布。保留插件版本号时不要更换该版本的内容。
+
+```powershell
+python -B tools/labplus/release/test_plugin.py $Runtime
+python -B tools/labplus/release/build.py $Build $Runtime $Out
+python -B tools/labplus/release/models.py "$Out/release/public/wiki/labplus.json" $Review $EspDlModels $EspSr
+```
+
+`$EspDlModels` 为 ESP-DL 提交 `6d3c4da1087d35916858dd0f9b3e9d6a85186e11` 的 models 目录，`$EspSr` 为 ESP-SR 2.6.0 组件目录。`$Review` 必须单独存放。核对包不附照片，按 catalog.json 选择文件，模型和数据集再分发条款由发布者逐项确认。每个服务包附一个固件版本及对应知识快照。服务器更新会保留已有的历史固件、插件下载和不同固件版本的 MCP 快照，当前 Wiki 与手册随新包切换。相同固件版本只允许替换知识快照，二进制变动需更换版本号。同一插件版本的包必须逐字节相同。
+
+## English quick reference
+
+Build from the repository root with the commands above. Use an empty external output directory and a trusted ESP-VISION 0.2.0 runtime. The archive contains one application release with its matching knowledge snapshot. Keep model review ZIPs private. Upload only the archive and checksum. Verify the digest independently, extract outside the web root and run the commands in the first section on a dedicated systemd host with Nginx, Node.js 24 at `/usr/bin/node` and an existing Let's Encrypt certificate. Substitute the DNS hostname. Use `update` for a new archive, `check` for HTTPS checks and `rollback` for the previous deployment. Only `public/` should be served. The read-only MCP service listens on loopback.
+
+Use the npx command above with your HTTPS origin and client name. WorkBuddy requires manual Skill and MCP import after each switch. Device commands check for plugin updates at most daily. Updates are explicit. The HTTPS server is trusted, with checksums for integrity. Reinstall the global launcher separately if needed. Check firmware compatibility and obtain permission to reboot before any application update. Never use the sample port without verifying the actual device.

@@ -1,5 +1,7 @@
 # Labplus 固件开发指南
 
+[自托管部署、插件升级与模型核对](release/README.md)
+
 [English](README.md) · [Windows 安装与编译](../windows/README_ZH.md) · [模型与推理](ML_ZH.md) · [公共驱动清单](../../modules/labplus/README.md)
 
 供固件开发者和仓库内的编程助手使用。以 `LABPLUS_LEDONG_MAX_S31` 为例。新板先确认目标芯片、IDF 版本、Flash 分区、PSRAM、原理图和板上实际安装的器件。公共源码可复用，每块板的能力须单独验证。

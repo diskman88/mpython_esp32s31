@@ -6,6 +6,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Package the public Labplus programming Skill, local Device CLI, application-only firmware catalog, Wiki, manual and HTTP knowledge service for self-hosting. Support explicit client upgrades and rollback, with a separate offline model inventory.
+
 - Serve bilingual Labplus programming guidance from board and firmware snapshots via `get_programming_guide` over stdio or Streamable HTTP. Keep device authorization and safe fallback rules in the development Skill.
 - Enable Bluetooth LE and ESP-NOW on Ledong Max. Add board-filtered lessons covering accessories, networking, audio, imaging and MicroPython, with ESP-VISION references in the manual, Wiki and MCP.
 - Add native ESP-DL face enrollment and identification on Ledong Max with filesystem models, photo and camera examples, and firmware-aware knowledge entries.

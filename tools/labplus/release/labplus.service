@@ -1,0 +1,19 @@
+[Unit]
+Description=Labplus read-only programming knowledge
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/labplus/current/private/mcp
+ExecStart=/bin/sh -c 'exec /usr/bin/node labplus-http.mjs *.json'
+Environment=PORT=8787
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

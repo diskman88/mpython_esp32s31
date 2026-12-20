@@ -1,5 +1,7 @@
 # Labplus firmware development
 
+[Self-hosted distribution, plugin updates and model inventory](release/README.md)
+
 [中文](README_ZH.md) · [Windows setup and build](../windows/README.md) · [Models and inference](ML.md) · [Shared driver inventory](../../modules/labplus/README.md)
 
 For firmware contributors and coding agents working in this repository. Examples assume `LABPLUS_LEDONG_MAX_S31`. For each new board confirm the chip, IDF release, Flash layout, PSRAM, schematic and fitted devices before enabling shared features.
