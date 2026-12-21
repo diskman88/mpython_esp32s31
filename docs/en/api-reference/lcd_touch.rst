@@ -5,6 +5,8 @@ lcd_touch -- Touch Input
 
 The ``lcd_touch`` module reads the board's touchscreen. ``Touch()`` requires configured touch hardware and raises ``OSError`` on unsupported boards. On the Ledong Max, initialize ``display.Display()`` before creating ``Touch()`` and keep the display running until after touch is released; its in-cell touch controller requires the LCD output to scan.
 
+On Ledong Max, the board retains a reference to the shared I²C0 bus from startup across MicroPython soft resets. Touch, audio and camera drivers release their own devices and references on shutdown. The bus stays initialized after the last peripheral exits. Devices on the bus can still fail to respond.
+
 Read Touch Coordinates
 ----------------------
 

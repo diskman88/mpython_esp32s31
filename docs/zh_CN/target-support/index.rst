@@ -42,7 +42,7 @@ API 导航和芯片相关的符号条件会根据这些构建文件生成。因�
 乐动掌控Max 共享 I²C
 ------------------------
 
-``machine.I2C(0, freq=100000)`` 复用 Board Manager 管理的硬件 I²C0（SCL GPIO24、SDA GPIO25），与板载驱动共享，不会直接重新初始化或删除控制器。首次构造为当前 VM 的 Python 设备选择频率；后续构造复用句柄，拒绝不同频率或引脚配置。软复位释放 Python 自己的设备和 Board Manager 引用，物理总线生命周期由 Board Manager 控制。禁止将 I²C0 用作从设备或把其引脚分配给其他硬件 I²C 控制器；本板的硬件 I²C 实现不支持 ``stop=False``。板级总线使用期间不要通过 ``SoftI2C`` 或其他方式独立配置这些引脚。
+``machine.I2C(0)`` 和 ``machine.I2C(0, freq=100000)`` 复用同一条硬件总线，SCL 为 GPIO24，SDA 为 GPIO25。地址探测、寄存器传输以及板载音频、触摸、摄像头和 RFID 驱动均使用 100 kHz。从第一次创建开始，指定其他频率或引脚都会触发 ``ValueError``。Board Manager 保留跨 MicroPython 软复位的板级引用，各驱动只释放自己的资源。I²C0 不支持从设备模式，其他硬件 I²C 控制器不能占用这两个引脚。本板的硬件 I²C 不支持 ``stop=False``。请勿通过 ``SoftI2C`` 或其他接口独立驱动这两个引脚。
 
 .. code-block:: python
 
@@ -102,9 +102,15 @@ MFRC522 读卡器
 
 调用 ``audio.player_init()`` 后，``audio.play(source)`` 使用 GMF 在后台播放本地路径、文件 URI 或 HTTP(S) URL，支持 PCM WAV、MP3 解码和 Ogg/Opus。Ogg/Opus 源可使用 ``.ogg`` 或 ``.opus`` 扩展名，也支持带查询参数或片段的 URL。使用 ``pause()``、``resume()``、``stop()`` 和 ``player_status()`` 控制播放。HTTPS 需要有效的服务器证书和正确的设备时间。播放期间独占音频设备；本地播放持有存储 I/O 屏障，将存储交给主机写入前应先结束播放。本地播放示例位于 ``example/06-Peripherals/09-Audio/play.py``，同目录的 ``network_play.py`` 展示 Wi-Fi 连接和网络播放。
 
+乐动掌控Max 使用 ES8389 兼容驱动时，歌曲正常结束或调用 ``audio.stop()`` 会释放播放任务和文件。15 秒内切歌会复用 I²S 发送通道。连续空闲 15 秒后，播放器关闭发送通道并保留编解码器对象，下次播放自动重新打开通道。此操作不保证芯片进入低功耗状态。暂停播放不会启动空闲计时。
+
+无需继续播放时，先调用 ``audio.stop()``，再调用 ``audio.player_deinit()`` 完整释放空闲输出。切换到录音或软复位也会释放它。录音和原始 PCM 仍使用各自的释放接口。
+
 语音识别、合成和小智是可选功能。以下模型和分区说明适用于乐动掌控Max 的标准配置。
 
 乐动掌控Max 的 16 MiB Flash 中，应用从 ``0x10000`` 开始，大小为 ``0x87D000``。FAT 从 ``0x88D000`` 开始，大小为 ``0x773000``。语音和视觉模型共享文件系统，固件不预装模型。
+
+对于实装 32 MiB Flash 的乐动掌控Max，使用独立的空构建目录，在 ``idf.py`` 的 ``build`` 前加 ``-DESP_VISION_LEDONG_FLASH_32MB=ON``。应用分区和 FAT 起点保持不变，FAT 大小增至 ``0x1773000``。首次安装需同时写入引导程序、分区表和应用。更换布局前请备份文件，仅更新应用不会扩容已有文件系统。
 
 .. warning::
 

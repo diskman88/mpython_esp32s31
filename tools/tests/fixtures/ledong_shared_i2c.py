@@ -3,9 +3,20 @@
 """Run on a fresh Ledong Max VM; requires its MMC5603 sensor."""
 
 import machine
+
+try:
+    machine.I2C(0, freq=400000)
+except ValueError:
+    pass
+else:
+    raise AssertionError("I2C0 accepted 400 kHz on first construction")
+
+bus = machine.I2C(0)
+assert "freq=100000," in repr(bus)
+assert machine.I2C(0, freq=100000) is bus
+
 from mpython import magnetometer
 
-bus = machine.I2C(0, freq=100000)
 magnetometer.init()
 try:
     assert machine.I2C(0) is bus

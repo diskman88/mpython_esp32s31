@@ -19,7 +19,7 @@ devices:
       - name: i2s_audio_out
       - name: i2c_master
         address: 0x20
-        frequency: 50000
+        frequency: 100000
 
   - name: audio_adc
     chip: es8389
@@ -37,7 +37,7 @@ devices:
       - name: i2s_audio_in
       - name: i2c_master
         address: 0x20
-        frequency: 50000
+        frequency: 100000
 
   - name: display_lcd
     chip: st7102

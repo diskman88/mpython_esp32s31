@@ -226,7 +226,11 @@ static void audio_player_reap(bool force)
     }
     s_player_state = session->state;
     vEventGroupDelete(session->events);
-    esp_vision_audio_deinit();
+    if (session->started && session->state != ESP_ASP_STATE_ERROR) {
+        esp_vision_audio_player_idle();
+    } else {
+        esp_vision_audio_deinit();
+    }
     s_player_active = false;
     if (session->local && !esp_vision_msc_writer_vfs_finish(session->volume)) {
         s_player_state = ESP_ASP_STATE_ERROR;
@@ -459,6 +463,7 @@ static mp_obj_t audio_player_deinit(void)
     if (s_player) {
         return mp_const_none;
     }
+    esp_vision_audio_release_idle();
     s_player_state = ESP_ASP_STATE_NONE;
     s_player_ready = false;
     return mp_const_none;

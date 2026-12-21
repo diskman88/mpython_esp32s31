@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "driver/i2c_master.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -20,13 +21,22 @@ esp_err_t esp_vision_audio_i2c_add(i2c_master_bus_handle_t bus, const i2c_device
 esp_err_t esp_vision_audio_i2c_read(i2c_master_dev_handle_t dev, const uint8_t *tx, size_t tx_len,
                                     uint8_t *rx, size_t rx_len, int timeout_ms)
 {
+    // ES8389/ES8390 can NACK the first DAC read or isolation write after
+    // digital reset. Back off without holding the shared bus.
+    bool recovering = false;
+#ifdef CONFIG_CODEC_ES8389_SUPPORT
+    recovering = (rx && tx_len == 1 && tx[0] == 0x40) ||
+                 (!rx && tx_len == 2 && tx[0] == 0xf3 && tx[1] == 0x38);
+#endif
+    int64_t deadline = recovering ? esp_timer_get_time() + 600000 : 0;
     for (unsigned attempt = 1; ; ++attempt) {
         esp_err_t err = rx ? i2c_master_transmit_receive(dev, tx, tx_len, rx, rx_len, timeout_ms)
                         : i2c_master_transmit(dev, tx, tx_len, timeout_ms);
-        if (attempt >= 12 || (err != ESP_ERR_TIMEOUT && err != ESP_ERR_INVALID_RESPONSE)) {
+        if ((err != ESP_ERR_TIMEOUT && err != ESP_ERR_INVALID_RESPONSE) ||
+                (recovering ? esp_timer_get_time() >= deadline : attempt >= 12)) {
             return err;
         }
-        vTaskDelay(1);
+        vTaskDelay(recovering ? pdMS_TO_TICKS(25) + 1 : 1);
     }
 }
 

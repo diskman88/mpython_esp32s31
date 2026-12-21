@@ -41,6 +41,7 @@
 #define MICROPY_HW_I2C0_SDA (25)
 #define MICROPY_HW_ESP_NEW_I2C_DRIVER (1)
 #define ESP_VISION_SHARED_BOARD_I2C0 (1)
+#define ESP_VISION_BOARD_I2C0_FREQ_HZ (100000)
 
 // Sensor variants use different raw modes. Keep the common UVC profile.
 #ifndef MICROPY_HW_USB_UVC_ENABLE_TARGET_MODES

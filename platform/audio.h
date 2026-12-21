@@ -15,5 +15,7 @@ esp_err_t esp_vision_audio_init_duplex(void);
 esp_err_t esp_vision_audio_restart_capture(void);
 bool esp_vision_audio_is_open(void);
 void esp_vision_audio_deinit(void);
+void esp_vision_audio_player_idle(void);
+void esp_vision_audio_release_idle(void);
 esp_err_t esp_vision_audio_transfer(void *data, size_t size, bool record);
 esp_err_t esp_vision_audio_volume(int value);

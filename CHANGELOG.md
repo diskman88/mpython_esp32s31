@@ -6,6 +6,10 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Support a 32 MiB Flash option for Ledong Max S31 with the extra 16 MiB assigned to FAT. The default layout remains 16 MiB.
+
+- Add a Ledong Max LVGL touchscreen player example for local MP3 files and HTTP streams with optional Wi-Fi setup on the device.
+
 - Add a Windows Labplus setup page and PowerShell installer with a verified per-user Node.js fallback, WorkBuddy Skill and connector configuration, and Codex CLI registration.
 
 - Provide a BaoTa Linux panel deployment entry point and a dedicated Nginx include for the self-hosted Labplus package.
@@ -81,6 +85,12 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Add UVC examples for direct camera streaming, a fixed color chart, and app-controlled camera sizing after USB mode negotiation.
 
 ### Changed
+
+- Use 100 kHz for Ledong Max S31 audio and shared I2C0 transfers, including the first `machine.I2C(0)` call. Other frequencies on this bus raise `ValueError`.
+
+- Keep the Ledong Max S31 shared I2C0 bus initialized across peripheral shutdown and MicroPython soft resets with one board-owned reference.
+
+- Reuse ES8389-compatible playback output between tracks, close I²S TX after 15 idle seconds while retaining the codec, and allow extra time for register access to recover after reset.
 
 - Use 乐动掌控Max in Chinese and Ledong Max in English across board metadata, documentation, examples and knowledge tools. Keep the firmware board ID `LABPLUS_LEDONG_MAX_S31` unchanged.
 

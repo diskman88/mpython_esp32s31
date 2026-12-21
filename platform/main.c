@@ -73,6 +73,9 @@
 
 #include "camera.h"
 #include "boardconfig.h"
+#if defined(ESP_VISION_SHARED_BOARD_I2C0) && ESP_VISION_SHARED_BOARD_I2C0
+#include "esp_board_periph.h"
+#endif
 #include "debug.h"
 #include "display.h"
 #include "ev_stdio.h"
@@ -201,6 +204,14 @@ void mp_task(void *pvParameter)
         esp_restart();
     }
     esp_vision_launcher_state_init0();
+
+    #if defined(ESP_VISION_SHARED_BOARD_I2C0) && ESP_VISION_SHARED_BOARD_I2C0
+    // Keep one board reference across VM resets. Each client releases only its own.
+    err = esp_board_periph_init("i2c_master");
+    if (err != ESP_OK) {
+        ESP_LOGE("esp_init", "Cannot retain board I2C0: %s", esp_err_to_name(err));
+    }
+    #endif
 
 soft_reset:
     mp_cstack_init_with_top((void *)sp, MICROPY_TASK_STACK_SIZE);

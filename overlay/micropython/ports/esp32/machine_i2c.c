@@ -435,7 +435,7 @@ mp_obj_t machine_hw_i2c_make_new(const mp_obj_type_t *type, size_t n_args, size_
                 (args[ARG_sda].u_obj != MP_OBJ_NULL && machine_pin_get_id(args[ARG_sda].u_obj) != MICROPY_HW_I2C0_SDA)) {
             mp_raise_ValueError(MP_ERROR_TEXT("board I2C0 pins are fixed"));
         }
-        if (self->base.type != NULL && args[ARG_freq].u_int != -1 && args[ARG_freq].u_int != self->freq) {
+        if (args[ARG_freq].u_int != -1 && args[ARG_freq].u_int != ESP_VISION_BOARD_I2C0_FREQ_HZ) {
             mp_raise_ValueError(MP_ERROR_TEXT("board I2C0 frequency cannot be changed"));
         }
         if ((args[ARG_freq].u_int != -1 && args[ARG_freq].u_int <= 0) ||
@@ -468,7 +468,11 @@ mp_obj_t machine_hw_i2c_make_new(const mp_obj_type_t *type, size_t n_args, size_
         self->port = i2c_id;
         self->scl = (i2c_id == I2C_NUM_0) ? MICROPY_HW_I2C0_SCL : MICROPY_HW_I2C1_SCL;
         self->sda = (i2c_id == I2C_NUM_0) ? MICROPY_HW_I2C0_SDA : MICROPY_HW_I2C1_SDA;
+        #if defined(ESP_VISION_SHARED_BOARD_I2C0) && ESP_VISION_SHARED_BOARD_I2C0
+        self->freq = i2c_id == I2C_NUM_0 ? ESP_VISION_BOARD_I2C0_FREQ_HZ : 400000;
+        #else
         self->freq = 400000;
+        #endif
         self->timeout_us = I2C_DEFAULT_TIMEOUT_US;
     }
 

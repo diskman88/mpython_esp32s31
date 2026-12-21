@@ -42,7 +42,7 @@ The 2.95-inch ST7102 panel uses 480 × 854 pixels and a 30 MHz, 16-bit RGB565 ou
 Ledong Max shared I²C
 -------------------------
 
-``machine.I2C(0, freq=100000)`` uses the board-managed hardware I²C0 bus on SCL GPIO24 and SDA GPIO25. It shares the bus with board drivers and does not directly reinitialize or delete the controller. The first constructor selects the Python device frequency for that VM; repeated constructors reuse it and reject a different frequency or pin mapping. A soft reset releases Python's device and board-manager reference; Board Manager controls the physical bus lifetime. I²C0 target mode and assigning its pins to another hardware I²C controller are rejected. ``stop=False`` is unsupported by this board's hardware I²C implementation. Do not drive these pins with ``SoftI2C`` or independently configure them while the board bus is in use.
+``machine.I2C(0)`` and ``machine.I2C(0, freq=100000)`` share the same hardware bus on GPIO24 (SCL) and GPIO25 (SDA). Address probes, register transfers and onboard audio, touch, camera and RFID drivers use 100 kHz. Requesting another frequency or pin mapping raises ``ValueError`` even on the first call. Board Manager retains a board reference across MicroPython soft resets. Each client releases only its own resources. I²C0 target mode and assigning its pins to another hardware I²C controller are rejected. The board's hardware I²C implementation does not support ``stop=False``. Do not drive these pins independently with ``SoftI2C`` or other interfaces.
 
 .. code-block:: python
 
@@ -102,9 +102,15 @@ The unified recording example is ``example/06-Peripherals/09-Audio/record.py``; 
 
 Call ``audio.player_init()`` before ``audio.play(source)``. GMF plays local paths, file URIs and HTTP(S) URLs in the background. PCM WAV, MP3 decoding and Ogg/Opus are supported; use either ``.ogg`` or ``.opus`` for Ogg/Opus sources, including URLs with a query or fragment. Use ``pause()``, ``resume()``, ``stop()`` and ``player_status()`` to control playback. HTTPS requires a valid server certificate and a correctly set device clock. Playback owns the audio device until it finishes. Local playback holds the storage I/O barrier, so finish playback before handing storage to a host writer. See ``example/06-Peripherals/09-Audio/play.py`` for local playback and ``network_play.py`` in the same directory for Wi-Fi connection and network playback.
 
+On Ledong Max with the ES8389-compatible driver, normal completion and ``audio.stop()`` release the playback task and file. Tracks started within 15 seconds reuse the I²S transmit channel. After 15 seconds of inactivity the player closes TX, retains the codec object and reopens TX on the next playback. This does not guarantee a low-power codec state. Pausing playback does not start the idle timer.
+
+When playback is no longer needed, call ``audio.stop()`` followed by ``audio.player_deinit()`` to fully release the idle output. Switching to recording or performing a soft reset also releases it. Recording and raw PCM retain their own cleanup APIs.
+
 Speech recognition, synthesis and Xiaozhi are optional. The following model and partition instructions apply to the standard Ledong Max configuration.
 
 Ledong Max uses a 16 MiB Flash with the application at ``0x10000`` (size ``0x87D000``) and FAT at ``0x88D000`` (size ``0x773000``). Speech and vision models share the filesystem. Firmware installation does not install models.
+
+For a Ledong Max fitted with 32 MiB Flash, use a separate empty build directory and pass ``-DESP_VISION_LEDONG_FLASH_32MB=ON`` before the ``build`` action in ``idf.py``. The application partition and FAT offset stay unchanged. FAT grows to ``0x1773000``. Install the bootloader, partition table and application together on a new chip. Back up files before changing layouts. An application-only update cannot expand an existing filesystem.
 
 .. warning::
 

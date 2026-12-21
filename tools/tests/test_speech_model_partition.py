@@ -15,13 +15,22 @@ BOARD = ROOT / 'boards/LABPLUS_LEDONG_MAX_S31'
 
 class SpeechModelPartitionTests(unittest.TestCase):
     def test_partition_layout(self):
-        with (BOARD / 'port/partitions-16MiB-esp-vision.csv').open() as stream:
+        for mib in (16, 32):
+            with self.subTest(mib=mib):
+                self.check_layout(mib)
+
+    def check_layout(self, mib):
+        table = f'partitions-{mib}MiB-esp-vision.csv'
+        config = (BOARD / f'port/sdkconfig.flash{mib}').read_text()
+        self.assertIn(f'CONFIG_ESPTOOLPY_FLASHSIZE_{mib}MB=y', config)
+        self.assertIn(f'boards/{BOARD.name}/{table}', config)
+        with (BOARD / 'port' / table).open() as stream:
             rows = [row for row in csv.reader(line for line in stream if not line.startswith('#')) if row]
         entries = {row[0].strip(): (int(row[3], 0), int(row[4], 0)) for row in rows}
         self.assertEqual(set(entries), {'nvs', 'phy_init', 'factory', 'ffat'})
         self.assertEqual(entries['factory'], (0x10000, 0x800000 + 500 * 1024))
         self.assertEqual(entries['ffat'][0], sum(entries['factory']))
-        self.assertEqual(sum(entries['ffat']), 16 * 1024 * 1024)
+        self.assertEqual(sum(entries['ffat']), mib * 1024 * 1024)
 
     def test_loader_success_and_failures(self):
         compiler = shutil.which('cc')
