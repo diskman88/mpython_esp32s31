@@ -14,6 +14,8 @@ set(MICROPY_MANIFEST_ESP_VISION_ROOT "${ESP_VISION_ROOT}")
 
 
 set(ESP_VISION_ENABLE_BARCODE OFF)
+set(ESP_VISION_ENABLE_CAMERA ON)
+set(ESP_VISION_ENABLE_LCD_TOUCH ON)
 set(ESP_VISION_ENABLE_CAMERA_IPA_CONTROL OFF)
 if(EXISTS "${ESP_VISION_BOARD_DIR}/board.cmake")
     include("${ESP_VISION_BOARD_DIR}/board.cmake")
@@ -60,10 +62,25 @@ if(IDF_TARGET STREQUAL "esp32p4")
     )
 endif()
 
-set(ESP_VISION_CAMERA_SOURCE "${ESP_VISION_ROOT}/platform/camera.c")
 set(ESP_VISION_BOARD_SOURCES)
-if(EXISTS "${ESP_VISION_BOARD_DIR}/camera.c")
-    set(ESP_VISION_CAMERA_SOURCE "${ESP_VISION_BOARD_DIR}/camera.c")
+if(ESP_VISION_ENABLE_CAMERA)
+    if(EXISTS "${ESP_VISION_BOARD_DIR}/camera.c")
+        list(APPEND ESP_VISION_BOARD_SOURCES "${ESP_VISION_BOARD_DIR}/camera.c")
+    else()
+        list(APPEND ESP_VISION_BOARD_SOURCES "${ESP_VISION_ROOT}/platform/camera.c")
+    endif()
+    list(APPEND ESP_VISION_BOARD_SOURCES
+        ${ESP_VISION_ROOT}/platform/camera_framebuffer.c
+        ${ESP_VISION_ROOT}/platform/camera_lifecycle.c
+    )
+else()
+    list(REMOVE_ITEM ESP_VISION_MODULE_SOURCES ${ESP_VISION_ROOT}/modules/py_sensor.c)
+endif()
+
+if(ESP_VISION_ENABLE_LCD_TOUCH)
+    list(APPEND ESP_VISION_BOARD_SOURCES ${ESP_VISION_ROOT}/platform/lcd_touch.c)
+else()
+    list(REMOVE_ITEM ESP_VISION_MODULE_SOURCES ${ESP_VISION_ROOT}/modules/py_lcd_touch.c)
 endif()
 
 foreach(source sdcard.c display.c)
@@ -192,6 +209,16 @@ endif()
 
 add_library(usermod_esp_vision_platform INTERFACE)
 
+foreach(feature CAMERA LCD_TOUCH)
+    if(ESP_VISION_ENABLE_${feature})
+        set(enabled 1)
+    else()
+        set(enabled 0)
+    endif()
+    target_compile_definitions(usermod_esp_vision_platform INTERFACE ESP_VISION_ENABLE_${feature}=${enabled})
+    list(APPEND MICROPY_CPP_DEF_EXTRA ESP_VISION_ENABLE_${feature}=${enabled})
+endforeach()
+
 if(COMMAND esp_vision_configure_board_modules)
     esp_vision_configure_board_modules()
 endif()
@@ -199,9 +226,6 @@ endif()
 target_sources(usermod_esp_vision_platform INTERFACE
     ${ESP_VISION_ROOT}/platform/esp_vision_shapes.c
     ${ESP_VISION_MODULE_SOURCES}
-    ${ESP_VISION_CAMERA_SOURCE}
-    ${ESP_VISION_ROOT}/platform/camera_framebuffer.c
-    ${ESP_VISION_ROOT}/platform/camera_lifecycle.c
     ${ESP_VISION_BOARD_MANAGER_SOURCES}
     ${ESP_VISION_ROOT}/platform/debug.c
     ${ESP_VISION_ROOT}/platform/display.c
@@ -227,7 +251,6 @@ target_sources(usermod_esp_vision_platform INTERFACE
     ${ESP_VISION_ROOT}/platform/storage_provision.c
     ${ESP_VISION_ROOT}/platform/storage_label.c
     ${ESP_VISION_ROOT}/platform/storage_vfs.c
-    ${ESP_VISION_ROOT}/platform/lcd_touch.c
     ${ESP_VISION_ROOT}/platform/storage_writer_msc.c
     ${ESP_VISION_ROOT}/platform/uvc.c
     ${ESP_VISION_ROOT}/platform/uvc_logo.c

@@ -83,10 +83,10 @@ USB 功能组合、配置、卷标和固定 MSC LUN 见 :doc:`usb`。
      - P4 开发板及 ``ESP32_S31_CHATBOT``；部分 IDF system console 原始输出仍有独立配置。
    * - ``usb``
      - SoC/port 提供 USB device 且 ``MICROPY_HW_USB_CDC`` 有效。
-     - ``ESP32_S3_EYE``、``ESP32_S31_KORVO``、``ESP32_S31_MOSAICO``、``AtomS3R-M12``；P4 板卡也可依据 SoC 支持同时暴露 CDC 与 USJ。
+     - ``ESP32_S3_EYE``、``ESP32_S31_KORVO``、``ESP32_S31_MOSAICO``、``AtomS3R-M12``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20``。P4 板卡也可依据 SoC 支持同时暴露 CDC 与 USJ。
    * - ``uart``
      - ``MICROPY_HW_ENABLE_UART_REPL`` 启用，使用板级引脚与波特率。
-     - P4、``ESP32_S3_EYE``、``AtomS3R-M12``、``ESP32_S31_KORVO`` 启用；当前 ``ESP32_S31_MOSAICO``、``ESP32_S31_CHATBOT`` 关闭。
+     - P4、``ESP32_S3_EYE``、``AtomS3R-M12``、``ESP32_S31_KORVO`` 启用。``ESP32_S31_MOSAICO``、``ESP32_S31_CHATBOT``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20`` 关闭。
    * - ``tcp``
      - ``ESP_VISION_ENABLE_TCP_TRANSPORT=1``，底层 WLAN 驱动可用。
      - STA 获得 IPv4 后才能监听。当前 ``ESP32_P4X_VISION`` 的 port 配置关闭 WLAN，不能由 TCP 编译开关推断其网络可运行。

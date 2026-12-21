@@ -1,0 +1,10 @@
+{
+    "deploy": ["../deploy.md"],
+    "docs": "",
+    "features": ["WiFi", "BLE", "ESP-NOW", "ST7789", "ES8311", "USB CDC", "USB MSC"],
+    "mcu": "esp32s3",
+    "product": "Labplus Z20",
+    "thumbnail": "",
+    "url": "",
+    "vendor": "Labplus"
+}

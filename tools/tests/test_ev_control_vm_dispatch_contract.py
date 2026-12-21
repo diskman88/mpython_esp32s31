@@ -49,6 +49,30 @@ def function_text(source, signature):
 
 
 class VmDispatchContractTests(unittest.TestCase):
+    def test_camera_capabilities_and_debug_handlers_follow_board_selection(self):
+        compiler = shutil.which("cc") or shutil.which("gcc")
+        if compiler is None:
+            self.skipTest("a native C compiler is unavailable")
+
+        source = "\n".join(line for line in CONTROL.splitlines() if not line.startswith("#include"))
+        for camera in (0, 1):
+            with self.subTest(camera=camera):
+                output = subprocess.run(
+                    [compiler, "-E", "-P", "-x", "c", f"-DESP_VISION_ENABLE_CAMERA={camera}", "-"],
+                    input=source, text=True, capture_output=True, check=True,
+                ).stdout
+                caps = output[output.index("ev_control_send_capabilities("):
+                              output.index("ev_control_build_hello_discovery_payload(")]
+                self.assertIn("debug.capture_screen", caps)
+                self.assertIn("preview.subscribe", caps)
+                self.assertEqual(r'\"debug.capture_frame\"' in caps, bool(camera))
+                self.assertEqual("debug.capture_frame.observed.v1" in caps, bool(camera))
+                self.assertEqual("esp_vision_camera_get_observed_frame(" in output, bool(camera))
+                self.assertEqual("esp_vision_camera_get_status(" in output, bool(camera))
+                if not camera:
+                    for handler in ("ev_control_handle_debug_rpc(", "ev_control_send_debug_info("):
+                        self.assertIn('"NOT_SUPPORTED"', function_body(output, handler))
+
     def test_dispatch_runs_at_tight_loop_event_and_sleep_safe_points(self):
         self.assertIn("#define MICROPY_VM_HOOK_LOOP", PORT_CONFIG)
         vm_hook = function_body(PORT_CONFIG, "#define MICROPY_VM_HOOK_LOOP")

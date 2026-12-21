@@ -34,6 +34,28 @@ API 导航和芯片相关的符号条件会根据这些构建文件生成。因�
 
 芯片文档描述当前开发板配置共同采用的默认能力。自定义开发板或修改编译选项后的固件可能与已发布芯片页面不同；发生差异时应以固件配置为准。
 
+Labplus Z20
+------------
+
+使用 ``idf.py --board LABPLUS_Z20 build`` 构建。主控 ESP32-S3R8 内置 8 MiB 八线 PSRAM，外接 16 MiB 四线 SPI Flash。USB CDC 承载 EV-MUX，USB MSC 提供 Flash 文件访问。为避免占用 I²C 引脚，固件关闭了 UART0 控制台。固件支持 320 × 240 的 ST7789 屏幕、图像处理、屏幕抓取和 ES8311 音频，未启用 ``sensor``、``lcd_touch``、UVC 和 SD 卡。
+
+每次开启录音时，固件将 ES8311 的 ADC 数字增益设为 +24 dB。播放音量独立调节。
+
+Board Manager 启动时以 100 kHz 初始化 I²C0，软复位时保留总线。SC7U22（``0x18``）、ES8311（``0x19``）、MMC5603（``0x30``）与金手指 P19（SCL，GPIO43）、P20（SDA，GPIO44）上的外接模块共享总线。使用 ``machine.I2C(0)`` 或 ``mpython.i2c()`` 访问。修改引脚或频率会触发 ``ValueError``。
+
+.. code-block:: python
+
+   import mpython
+   from machine import Pin
+
+   print(mpython.PIN_MAP)
+   print(Pin(Pin.board.P0, Pin.IN).value())
+   print([hex(addr) for addr in mpython.i2c.scan()])
+   print(mpython.imu.read())           # 三轴加速度（m/s²）、三轴角速度（度/秒）
+   print(mpython.magnetometer.read())  # 三轴磁场（µT）
+
+P5、P11 分别与低电平有效的 A、B 键共用。GPIO21 接蜂鸣器输入，未引到 J1。外接模块需要独立总线时，``I2C(1)`` 默认使用 P6/P7（SCL/SDA），``SPI(2)`` 默认使用 P13/P14/P15（SCK/MISO/MOSI），均按需初始化。屏幕占用 ``SPI(1)``。使用外接串口时，请显式指定空闲的 TX 和 RX 引脚。
+
 乐动掌控Max LCD
 ------------------
 

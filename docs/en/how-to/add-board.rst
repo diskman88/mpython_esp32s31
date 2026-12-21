@@ -51,7 +51,14 @@ In ``boards/<BOARD>/``:
    * - ``sdcard.c``
      - SD card power and card-detect implementation.
 
-``micropython.cmake`` automatically picks up ``camera.c``, ``display.c``, and ``sdcard.c`` from the board directory when present, and includes the board's optional ``board.cmake``.
+The shared ``micropython.cmake`` reads the selected board's optional ``boards/<BOARD>/board.cmake`` before choosing sources. It picks up board-specific ``camera.c``, ``display.c`` and ``sdcard.c`` implementations when present. Camera and touch support default to enabled. On a board without either device, follow ``LABPLUS_Z20`` and set these options in its own ``board.cmake``.
+
+.. code-block:: cmake
+
+   set(ESP_VISION_ENABLE_CAMERA OFF)
+   set(ESP_VISION_ENABLE_LCD_TOUCH OFF)
+
+This removes the ``sensor`` and ``lcd_touch`` bindings while retaining display and screen capture. Disable USB video separately with ``#define MICROPY_HW_USB_UVC (0)`` in ``port/mpconfigboard.h``. ESP32-S3 boards using the camera driver declare ``espressif/esp32-camera`` in their own ``idf_component.yml``, as in ``ESP32_S3_EYE``.
 
 Build and Flash
 ---------------

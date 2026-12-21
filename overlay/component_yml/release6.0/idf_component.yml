@@ -24,10 +24,6 @@ dependencies:
     version: "2.5.0"
     rules:
       - if: "target in [esp32p4, esp32s31]"
-  espressif/esp32-camera:
-    version: "2.1.7"
-    rules:
-      - if: "target in [esp32s3]"
   espressif/esp-dl:
     version: "3.3.13"
     rules:

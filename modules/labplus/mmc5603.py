@@ -10,6 +10,10 @@ class MMC5603:
         self._addr = address
         if i2c.readfrom_mem(address, 0x39, 1)[0] != 0x10:
             raise OSError("MMC5603 ID mismatch")
+        # A pending data-ready flag survives until a data register is read.
+        # Discard it so the first conversion cannot return stale power-up data.
+        if i2c.readfrom_mem(address, 0x18, 1)[0] & 0x40:
+            i2c.readfrom_mem(address, 0, 1)
         i2c.writeto_mem(address, 0x1b, b"\x20")
 
     def read(self):

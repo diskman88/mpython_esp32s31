@@ -6,6 +6,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add the Labplus Z20 ESP32-S3R8 board with 8 MiB octal PSRAM, 16 MiB flash, a 320 × 240 ST7789 display, ES8311 audio, SC7U22 and MMC5603 sensors, and shared I²C0 on the edge connector. Digital recording gain defaults to +24 dB. Camera capture, UVC, touch and SD are disabled.
+
 - Support a 32 MiB Flash option for Ledong Max S31 with the extra 16 MiB assigned to FAT. The default layout remains 16 MiB.
 
 - Add a Ledong Max LVGL touchscreen player example for local MP3 files and HTTP streams with optional Wi-Fi setup on the device.
@@ -123,6 +125,10 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
+
+- Split Z20 LCD transfers into DMA-sized chunks so the display can start while Wi-Fi is online.
+
+- Clear pending MMC5603 data before requesting the first magnetic field sample.
 
 - Skip unavailable Visual Studio installation drives when selecting a working Windows build toolchain.
 

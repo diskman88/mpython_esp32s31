@@ -51,7 +51,14 @@ ESP-VISION 侧
    * - ``sdcard.c``
      - SD 卡供电与插卡检测实现。
 
-当板目录下存在 ``camera.c``、``display.c``、``sdcard.c`` 时，``micropython.cmake`` 会 自动选用它们，并包含板卡可选的 ``board.cmake``。
+公共入口 ``micropython.cmake`` 在选择源文件前会读取当前板卡可选的 ``boards/<BOARD>/board.cmake``。板目录下存在 ``camera.c``、``display.c``、``sdcard.c`` 时会自动选用相应实现。摄像头和触摸默认开启。两者都没有的板卡可参考 ``LABPLUS_Z20``，在自己的 ``board.cmake`` 中设置以下开关。
+
+.. code-block:: cmake
+
+   set(ESP_VISION_ENABLE_CAMERA OFF)
+   set(ESP_VISION_ENABLE_LCD_TOUCH OFF)
+
+这会移除 ``sensor`` 和 ``lcd_touch`` 模块，保留显示和屏幕抓取。USB 视频需在 ``port/mpconfigboard.h`` 中单独设置 ``#define MICROPY_HW_USB_UVC (0)`` 关闭。使用摄像头驱动的 ESP32-S3 板卡需在自己的 ``idf_component.yml`` 声明 ``espressif/esp32-camera`` 依赖，可参考 ``ESP32_S3_EYE``。
 
 构建与烧录
 ----------

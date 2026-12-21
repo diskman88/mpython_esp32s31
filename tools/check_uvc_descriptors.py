@@ -40,7 +40,7 @@ TARGET_MODE_PROFILES = {
 }
 EXPECTED_DIMENSIONS = {name: [profile[0] for profile in profiles]
                        for name, profiles in TARGET_MODE_PROFILES.items()}
-UNVERIFIED_NO_PROFILE_BOARDS = {"ESP32_S31_KORVO"}
+UNVERIFIED_NO_PROFILE_BOARDS = {"ESP32_S31_KORVO", "LABPLUS_LEDONG_MAX_S31"}
 FALLBACK = (1, 320, 240, 49152, 1, 1000000, 0, 0)
 
 
@@ -336,9 +336,9 @@ def source_check(root):
     for board_name, header in usbdev_boards:
         enable = int_define(header, "MICROPY_HW_USB_UVC_ENABLE_TARGET_MODES")
         body = macro_body(header, "MICROPY_HW_USB_UVC_TARGET_MODE_LIST", "X")
-        if board_name == "TEMPLATE":
-            require(enable in (None, 0), "template board must not enable target modes")
-            require(body is None, "template board must not claim camera target modes")
+        if board_name == "TEMPLATE" or int_define(header, "MICROPY_HW_USB_UVC") == 0:
+            require(enable in (None, 0), f"{board_name}: board must not enable target modes")
+            require(body is None, f"{board_name}: board must not claim camera target modes")
             continue
         require(enable == 0, f"{board_name}: unverified target modes must stay disabled by default")
         if board_name in UNVERIFIED_NO_PROFILE_BOARDS:
@@ -384,7 +384,7 @@ def parse_descriptors(data):
     return descriptors
 
 
-def validate_elf_descriptor(data):
+def validate_elf_descriptor(data, video=True):
     require(len(data) >= 9 and int.from_bytes(data[2:4], "little") == len(data),
             "configuration descriptor wTotalLength mismatch")
     descriptors = parse_descriptors(data)
@@ -392,6 +392,10 @@ def validate_elf_descriptor(data):
     endpoints = [desc[2] for desc in descriptors if desc[1] == 5]
     require(len(endpoints) == len(set(endpoints)), "duplicate endpoint address")
     require(interfaces == set(range(data[4])), f"interface list mismatch: {interfaces}")
+    if not video:
+        classes = [desc[5] for desc in descriptors if desc[1] == 4]
+        require(0x0e not in classes, "unexpected USB Video interface")
+        return []
 
     formats = [desc for desc in descriptors if desc[1] == 0x24 and len(desc) >= 11 and desc[2] == 0x06]
     frames = [desc for desc in descriptors if desc[1] == 0x24 and len(desc) >= 26 and desc[2] == 0x07]
@@ -570,6 +574,9 @@ def build_check(build_dir, output_dir, root, descriptor_only=False):
         "target-capability-enabled": ({"MICROPY_HW_USB_UVC_ENABLE_TARGET_MODES": 1,
                                        "MICROPY_HW_USB_UVC_MODE_TABLE_CAPABLE": 1}, True),
     }
+    video = int_define(board_header, "MICROPY_HW_USB_UVC") != 0
+    if not video:
+        configurations = {"board-default": ({}, True)}
     for name, (overrides, expect_success) in configurations.items():
         source = out / (name + ".c")
         object_file = out / (name + ".o")
@@ -582,7 +589,7 @@ def build_check(build_dir, output_dir, root, descriptor_only=False):
                          f"#define MICROPY_HW_USB_UVC_TARGET_MODE_LIST(X) {row_calls}\n")
         source.write_text('#include "py/mpconfig.h"\n' + defines + mode_list +
                           f'#include "{descriptor_source}"\n')
-        compile_target_object = name == "target-capability-enabled"
+        compile_target_object = name in ("target-capability-enabled", "board-default")
         compile_args = compiler_args + (["-c", str(source), "-o", str(object_file)]
                                         if compile_target_object else ["-fsyntax-only", str(source)])
         result = subprocess.run(compile_args,
@@ -596,6 +603,13 @@ def build_check(build_dir, output_dir, root, descriptor_only=False):
         print("PASS descriptor compile", name)
 
     target_data = extract_elf_symbol(object_file, "mp_usbd_builtin_desc_cfg")
+    if not video:
+        validate_elf_descriptor(target_data, video=False)
+        if not descriptor_only:
+            data = extract_elf_symbol(build / "esp-vision.elf", "mp_usbd_builtin_desc_cfg")
+            require(data == target_data, f"{board_name}: USB descriptor differs from firmware")
+        print(f"PASS USB descriptor without UVC ({board_name})")
+        return
     target_frames = validate_elf_descriptor(target_data)
     require(len(target_frames) == len(expected_target_rows),
             f"compiled target table has {len(target_frames)} frames; expected {len(expected_target_rows)}")

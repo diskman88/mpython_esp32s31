@@ -458,8 +458,16 @@ static void set_freq(machine_pwm_obj_t *self, unsigned int freq) {
     }
 }
 
+// Boards can keep the highest LEDC channels and timers for fixed peripherals.
+#ifndef MICROPY_HW_PWM_CHANNELS
+#define MICROPY_HW_PWM_CHANNELS LEDC_CHANNEL_MAX
+#endif
+#ifndef MICROPY_HW_PWM_TIMERS
+#define MICROPY_HW_PWM_TIMERS LEDC_TIMER_MAX
+#endif
+
 static bool is_free_channels(int mode, int pin) {
-    for (int channel = 0; channel < LEDC_CHANNEL_MAX; ++channel) {
+    for (int channel = 0; channel < MICROPY_HW_PWM_CHANNELS; ++channel) {
         if ((chans[mode][channel].pin < 0) || (chans[mode][channel].pin == pin)) {
             return true;
         }
@@ -468,7 +476,7 @@ static bool is_free_channels(int mode, int pin) {
 }
 
 static bool is_free_timers(int mode, int32_t freq) {
-    for (int timer = 0; timer < LEDC_TIMER_MAX; ++timer) {
+    for (int timer = 0; timer < MICROPY_HW_PWM_TIMERS; ++timer) {
         if ((timers[mode][timer].freq < 0) || (timers[mode][timer].freq == freq)) {
             return true;
         }
@@ -485,7 +493,7 @@ static void find_channel(machine_pwm_obj_t *self, int *ret_mode, int *ret_channe
             continue;
         }
         #endif
-        for (int channel = 0; channel < LEDC_CHANNEL_MAX; ++channel) {
+        for (int channel = 0; channel < MICROPY_HW_PWM_CHANNELS; ++channel) {
             if (chans[mode][channel].pin == self->pin) {
                 *ret_mode = mode;
                 *ret_channel = channel;
@@ -500,7 +508,7 @@ static void find_channel(machine_pwm_obj_t *self, int *ret_mode, int *ret_channe
             continue;
         }
         #endif
-        for (int channel = 0; channel < LEDC_CHANNEL_MAX; ++channel) {
+        for (int channel = 0; channel < MICROPY_HW_PWM_CHANNELS; ++channel) {
             if ((chans[mode][channel].pin < 0) && is_free_timers(mode, freq)) {
                 *ret_mode = mode;
                 *ret_channel = channel;
@@ -519,7 +527,7 @@ static void find_timer(machine_pwm_obj_t *self, int freq, int *ret_mode, int *re
         }
         #endif
         if (is_free_channels(mode, self->pin)) {
-            for (int timer = 0; timer < LEDC_TIMER_MAX; ++timer) {
+            for (int timer = 0; timer < MICROPY_HW_PWM_TIMERS; ++timer) {
                 if (timers[mode][timer].freq == freq) {
                     *ret_mode = mode;
                     *ret_timer = timer;
@@ -553,7 +561,7 @@ static void select_timer(machine_pwm_obj_t *self, int freq) {
         }
     }
     if (timer < 0) {
-        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("out of %sPWM timers:%d"), self->lightsleep ? "light sleep capable " : "", self->lightsleep ? LEDC_TIMER_MAX : LEDC_SPEED_MODE_MAX *LEDC_TIMER_MAX);
+        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("out of %sPWM timers:%d"), self->lightsleep ? "light sleep capable " : "", self->lightsleep ? MICROPY_HW_PWM_TIMERS : LEDC_SPEED_MODE_MAX *MICROPY_HW_PWM_TIMERS);
     }
     // If the timer is found, then register
     if (self->timer != timer) {
@@ -690,7 +698,7 @@ static void mp_machine_pwm_init_helper(machine_pwm_obj_t *self,
     int channel = -1;
     find_channel(self, &mode, &channel, freq);
     if (channel < 0) {
-        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("out of %sPWM channels:%d"), self->lightsleep ? "light sleep capable " : "", self->lightsleep ? LEDC_CHANNEL_MAX : LEDC_SPEED_MODE_MAX *LEDC_CHANNEL_MAX);
+        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("out of %sPWM channels:%d"), self->lightsleep ? "light sleep capable " : "", self->lightsleep ? MICROPY_HW_PWM_CHANNELS : LEDC_SPEED_MODE_MAX *MICROPY_HW_PWM_CHANNELS);
     }
     self->mode = mode;
     self->channel = channel;

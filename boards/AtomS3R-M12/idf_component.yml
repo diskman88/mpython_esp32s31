@@ -5,3 +5,4 @@ dependencies:
   espressif/esp_board_manager:
     version: "0.6.1"
     require: public
+  espressif/esp32-camera: "2.1.7"

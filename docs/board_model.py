@@ -145,6 +145,11 @@ def board_info(board, target):
     port_macros.update(_defined_macros(MP_BOARD_ROOT / board / 'port' / 'mpconfigboard.h'))
     imlib_macros = _defined_macros(BOARD_ROOT / board / 'imlib_config.h')
     modules = TARGET_CAPABILITIES[target]['modules']
+    board_file = BOARD_ROOT / board / 'board.cmake'
+    board_cmake = board_file.read_text(encoding='utf-8') if board_file.is_file() else ''
+    for feature, module in (('CAMERA', 'sensor'), ('LCD_TOUCH', 'lcd_touch')):
+        if re.search(r'^\s*set\(ESP_VISION_ENABLE_' + feature + r'\s+OFF\)', board_cmake, re.MULTILINE):
+            modules = tuple(name for name in modules if name != module)
     if any(re.search(r'#define\s+' + name + r'\s+\(?0\)?\s*(?://.*)?$',
                      (MP_BOARD_ROOT / board / 'port' / 'mpconfigboard.h').read_text(),
                      re.MULTILINE)

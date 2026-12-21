@@ -83,7 +83,7 @@ class PythonDriverTests(unittest.TestCase):
 
     def test_magnetometer_axis_low_nibbles_and_timeout(self):
         bus = Bus({(0x30, 0x39): b"\x10", (0x30, 0x18): b"\x40",
-                   (0x30, 0): bytes.fromhex("80007fff800a10f000")})
+                   (0x30, 0): [b"\x00", bytes.fromhex("80007fff800a10f000")]})
         sensor = load("mmc5603").MMC5603(bus)
         self.assertEqual(sensor.read(), (0.00625, -0.00625, 1))
         bus.regs[0x30, 0x18] = b"\0"

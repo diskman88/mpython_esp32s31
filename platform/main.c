@@ -237,9 +237,13 @@ soft_reset:
                  esp_err_to_name(ev_mux_init_err));
     }
     esp_vision_storage_mount_micropython();
+    #if ESP_VISION_ENABLE_CAMERA
     esp_vision_camera_framebuffer_init0();
     esp_vision_camera_init0();
+    #endif
+    #if ESP_VISION_ENABLE_LCD_TOUCH
     esp_vision_lcd_touch_deinit();
+    #endif
     esp_vision_display_init0();
     esp_vision_preview_init0();
 #if MICROPY_HW_ENABLE_SDCARD && SOC_SDMMC_HOST_SUPPORTED
@@ -317,13 +321,17 @@ soft_reset_exit:
     extern void ESP_VISION_BOARD_SOFT_RESET(void);
     ESP_VISION_BOARD_SOFT_RESET();
 #endif
+    #if ESP_VISION_ENABLE_LCD_TOUCH
     esp_vision_lcd_touch_deinit();
+    #endif
     esp_vision_display_deinit();
     py_uvc_soft_reset();
     esp_vision_uvc_reset();
     esp_vision_preview_deinit();
+    #if ESP_VISION_ENABLE_CAMERA
     esp_vision_camera_release_snapshot_buffer();
     esp_vision_camera_deinit();
+    #endif
     fb_alloc_init0();
 
     #if MICROPY_BLUETOOTH_NIMBLE

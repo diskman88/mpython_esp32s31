@@ -34,6 +34,28 @@ Because these conditions are not determined solely by the chip, the chip selecto
 
 The chip documentation describes the defaults shared by the current board profiles. A custom board or modified build option can therefore differ from the published chip page. When that happens, the firmware configuration is authoritative.
 
+Labplus Z20
+------------
+
+Build with ``idf.py --board LABPLUS_Z20 build``. The ESP32-S3R8 uses 8 MiB octal PSRAM and 16 MiB quad SPI flash. USB CDC carries EV-MUX and USB MSC exposes the flash filesystem. UART0 console output is disabled to keep the I²C pins free. The firmware supports the 320 × 240 ST7789 display, image processing, screen capture and ES8311 audio. It omits ``sensor``, ``lcd_touch``, UVC and SD card support.
+
+The firmware sets the ES8311 ADC digital gain to +24 dB each time it opens the recording input. Playback volume is independent.
+
+Board Manager initializes I²C0 once at 100 kHz and retains it across soft resets. The SC7U22 (``0x18``), ES8311 (``0x19``), MMC5603 (``0x30``) and external devices on P19 (SCL, GPIO43) and P20 (SDA, GPIO44) share the bus. Use ``machine.I2C(0)`` or ``mpython.i2c()``. Changing these pins or the bus frequency raises ``ValueError``.
+
+.. code-block:: python
+
+   import mpython
+   from machine import Pin
+
+   print(mpython.PIN_MAP)
+   print(Pin(Pin.board.P0, Pin.IN).value())
+   print([hex(addr) for addr in mpython.i2c.scan()])
+   print(mpython.imu.read())           # ax, ay, az (m/s²), gx, gy, gz (degrees/s)
+   print(mpython.magnetometer.read())  # x, y, z (µT)
+
+P5 and P11 share the active-low A and B buttons. GPIO21 feeds the buzzer and is not connected to J1. For a separate expansion bus, ``I2C(1)`` defaults to P6/P7 (SCL/SDA) and ``SPI(2)`` defaults to P13/P14/P15 (SCK/MISO/MOSI). They are initialized on request. The display uses ``SPI(1)``. Specify free TX and RX pins when using an external UART.
+
 Ledong Max LCD
 ------------------
 

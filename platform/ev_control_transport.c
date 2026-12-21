@@ -32,7 +32,9 @@
 #include "shared/readline/readline.h"
 
 #include "boardconfig.h"
+#if ESP_VISION_ENABLE_CAMERA
 #include "camera.h"
+#endif
 #include "display.h"
 #include "ev_channel.h"
 #include "ev_memory.h"
@@ -1515,12 +1517,15 @@ static MP_NOINLINE esp_err_t ev_control_send_capabilities(uint32_t seq)
 #if defined(ESP_VISION_ENABLE_IRISFW) && ESP_VISION_ENABLE_IRISFW
                      "\"firmware.status.v1\","
 #endif
-#if MICROPY_HW_ENABLE_USBDEV && MICROPY_HW_USB_MSC
-                     "\"debug.info\",\"debug.capture_frame\",\"debug.capture_frame.observed.v1\",\"debug.capture_screen\",\"device.control\",\"storage.writer.lease\"],"
-#else
-                     "\"debug.info\",\"debug.capture_frame\",\"debug.capture_frame.observed.v1\",\"debug.capture_screen\",\"device.control\"],"
+                     "\"debug.info\","
+#if ESP_VISION_ENABLE_CAMERA
+                     "\"debug.capture_frame\",\"debug.capture_frame.observed.v1\","
 #endif
-                     "\"limits\":{\"metadataMax\":384,\"rxPayloadMax\":2048,"
+                     "\"debug.capture_screen\",\"device.control\""
+#if MICROPY_HW_ENABLE_USBDEV && MICROPY_HW_USB_MSC
+                     ",\"storage.writer.lease\""
+#endif
+                     "],\"limits\":{\"metadataMax\":384,\"rxPayloadMax\":2048,"
                      "\"fileWriteChunkMax\":16384,\"replInputMax\":511,\"vmPendingMax\":1,\"txLargePayloadMax\":%u,"
                      "\"txFrameTimeoutMs\":1500,\"txQueueTimeoutMs\":2000},"
                      "\"session\":{\"policy\":\"firstCome\",\"leaseMs\":%u,\"keepaliveMs\":%u},"
@@ -2014,6 +2019,7 @@ static esp_err_t ev_control_send_debug_info_memory(uint32_t seq)
     return ev_control_send_rpc_with_seq("rsp", "debug.info", payload, seq);
 }
 
+#if ESP_VISION_ENABLE_CAMERA
 static esp_err_t ev_control_send_debug_info_sensor(uint32_t seq)
 {
     esp_vision_camera_status_t status;
@@ -2040,6 +2046,7 @@ static esp_err_t ev_control_send_debug_info_sensor(uint32_t seq)
     }
     return ev_control_send_rpc_with_seq("rsp", "debug.info", payload, seq);
 }
+#endif
 
 static esp_err_t ev_control_send_debug_info_fs_list(uint32_t seq, const char *request)
 {
@@ -2195,7 +2202,11 @@ static esp_err_t ev_control_send_debug_info(uint32_t seq, const char *request)
         return ev_control_send_debug_info_memory(seq);
     }
     if (strcmp(scope, "sensor") == 0) {
+#if ESP_VISION_ENABLE_CAMERA
         return ev_control_send_debug_info_sensor(seq);
+#else
+        return ev_control_send_error("debug.info", seq, "NOT_SUPPORTED", "board has no camera");
+#endif
     }
     if (strcmp(scope, "fs.list") == 0) {
         return ev_control_send_debug_info_fs_list(seq, request);
@@ -2209,6 +2220,7 @@ static esp_err_t ev_control_send_debug_info(uint32_t seq, const char *request)
     return ev_control_send_error("debug.info", seq, "INVALID_SCOPE", "unsupported debug.info scope");
 }
 
+#if ESP_VISION_ENABLE_CAMERA
 static esp_err_t ev_control_send_debug_capture_frame(uint32_t seq, const char *request)
 {
     int quality = (int)ev_control_json_get_u32(request, "quality", ESP_VISION_JPEG_QUALITY_LOW);
@@ -2239,6 +2251,7 @@ static esp_err_t ev_control_send_debug_capture_frame(uint32_t seq, const char *r
     }
     return ESP_OK;
 }
+#endif
 
 static esp_err_t ev_control_send_debug_capture_screen(uint32_t seq, const char *request)
 {
@@ -2786,7 +2799,11 @@ static void ev_control_handle_debug_rpc(uint32_t seq, const char *method, const 
     } else if (strcmp(method, "debug.info") == 0) {
         (void)ev_control_send_debug_info(seq, payload);
     } else if (strcmp(method, "debug.capture_frame") == 0) {
+#if ESP_VISION_ENABLE_CAMERA
         (void)ev_control_send_debug_capture_frame(seq, payload);
+#else
+        (void)ev_control_send_error(method, seq, "NOT_SUPPORTED", "board has no camera");
+#endif
     } else if (strcmp(method, "debug.capture_screen") == 0) {
         (void)ev_control_send_debug_capture_screen(seq, payload);
     } else {
@@ -2866,16 +2883,16 @@ static bool ev_control_rpc_needs_vm(ev_control_rpc_domain_t domain, const char *
         return (strcmp(method, "script.write") == 0) ||
                (strcmp(method, "script.run") == 0);
     }
-    if ((strcmp(method, "debug.capture_frame") == 0) ||
+    if ((ESP_VISION_ENABLE_CAMERA && strcmp(method, "debug.capture_frame") == 0) ||
             (strcmp(method, "debug.capture_screen") == 0)) {
         return true;
     }
     if (strcmp(method, "debug.info") == 0) {
-        // transport.stats is pure C and must stay answerable while the VM
-        // is busy; all other scopes involve MicroPython state or the camera.
+        // Transport stats and unsupported camera requests need no VM state.
         char scope[24] = "";
         (void)ev_control_json_get_string(payload, "scope", scope, sizeof(scope));
-        return strcmp(scope, "transport.stats") != 0;
+        return strcmp(scope, "transport.stats") != 0 &&
+               (ESP_VISION_ENABLE_CAMERA || strcmp(scope, "sensor") != 0);
     }
     return false;
 }
