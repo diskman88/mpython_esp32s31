@@ -4,6 +4,9 @@
 
 # Board Manager dependencies must be known before the generator runs.
 set(LABPLUS_MODULE_SOURCES "${ESP_VISION_ROOT}/platform/labplus_reset.c")
+if(MICROPY_BOARD STREQUAL "LABPLUS_Z20")
+    list(APPEND LABPLUS_MODULE_SOURCES "${ESP_VISION_ROOT}/modules/py_ir_edges.c")
+endif()
 
 if(ESP_VISION_ENABLE_FACE_RECOGNITION)
     list(APPEND LABPLUS_MODULE_SOURCES "${ESP_VISION_ROOT}/platform/face_recognizer.cpp")
@@ -104,7 +107,16 @@ macro(esp_vision_configure_board_modules)
         set_source_files_properties("${ESP_VISION_HEITI_SOURCE}" PROPERTIES GENERATED TRUE)
         target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_HEITI_SOURCE}")
         target_include_directories(usermod_esp_vision_platform INTERFACE "${ESP_VISION_ROOT}/platform")
-        target_compile_definitions(usermod_esp_vision_platform INTERFACE ESP_VISION_HAS_HEITI_FONT=1)
+        # The standalone renderer must use the same pixel metrics as LVGL.
+        foreach(metric IN ITEMS line_height base_line)
+            file(STRINGS "${ESP_VISION_HEITI_FONT_FILE}" font_metric REGEX "^[ ]*[.]${metric} *= *[0-9]+,")
+            if(NOT font_metric MATCHES "= *([0-9]+),")
+                message(FATAL_ERROR "Missing ${metric} in ${ESP_VISION_HEITI_FONT_FILE}")
+            endif()
+            set(heiti_${metric} "${CMAKE_MATCH_1}")
+        endforeach()
+        target_compile_definitions(usermod_esp_vision_platform INTERFACE ESP_VISION_HAS_HEITI_FONT=1
+            ESP_VISION_FONT_LINE_HEIGHT=${heiti_line_height} ESP_VISION_FONT_BASELINE=${heiti_base_line})
         list(APPEND MICROPY_CPP_DEF_EXTRA ESP_VISION_HAS_HEITI_FONT=1)
     endif()
 

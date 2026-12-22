@@ -6,14 +6,17 @@ from machine import Pin, PWM
 
 class Servo:
     def __init__(self, pin, freq=50, angle=0, min_us=750, max_us=2250, actuation_range=180):
-        from mpython import _gpio
+        import mpython
         if not 0 < min_us < max_us or not actuation_range > 0:
             raise ValueError("invalid servo range")
         self.min_us = min_us
         self.max_us = max_us
         self.actuation_range = actuation_range
         self.angle = angle
-        self.pin_id = _gpio(pin)
+        self.pin_id = mpython._gpio(pin)
+        prepare = getattr(mpython, "_prepare_servo", None)
+        if prepare is not None:
+            prepare()
         self.pwm = PWM(Pin(self.pin_id), freq=50, duty=0)
         try:
             self.freq(freq)

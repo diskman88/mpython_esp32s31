@@ -20,6 +20,12 @@ def _gpio(pin):
     return pin
 
 
+def _prepare_servo():
+    # Keep the buzzer input low before enabling servo PWM to avoid audio noise.
+    from machine import Pin
+    Pin(BUZZER_PIN, Pin.OUT, value=0)
+
+
 def uuid():
     import binascii
     import machine

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-"""Pack the ESP-SR 2.6.0 Chinese command and Hi ESP wake models for S31."""
+"""Pack the ESP-SR 2.6.0 Chinese command and Hi ESP wake models for Ledong Max S31 and Z20."""
 
 import argparse
 import hashlib

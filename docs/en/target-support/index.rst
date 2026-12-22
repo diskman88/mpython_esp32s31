@@ -39,6 +39,10 @@ Labplus Z20
 
 Build with ``idf.py --board LABPLUS_Z20 build``. The ESP32-S3R8 uses 8 MiB octal PSRAM and 16 MiB quad SPI flash. USB CDC carries EV-MUX and USB MSC exposes the flash filesystem. UART0 console output is disabled to keep the I²C pins free. The firmware supports the 320 × 240 ST7789 display, image processing, screen capture and ES8311 audio. It omits ``sensor``, ``lcd_touch``, UVC and SD card support.
 
+The application partition starts at ``0x10000`` and holds 6,732 KiB. The FAT filesystem starts at ``0x6A3000`` and occupies the remaining 9,588 KiB. Back up ``/flash`` before migrating from the old FAT offset of ``0x810000``. Flashing only the application leaves the existing partition table in place. Initializing the new filesystem can erase existing files.
+
+Z20 supports offline Mandarin commands (``audio.sr``) and speech synthesis (``audio.tts``). Follow the ESP-SR 2.6.0 packing and copying instructions below to put ``srmodels.bin`` and ``esp_tts_voice_data_xiaole.dat`` in ``/flash/models/``. The application image excludes these files. Run ``example/labplus/audio/z20_voice_colors.py``. After the spoken prompt, wait for “请说颜色” and say “红色” (red), “绿色” (green) or “蓝色” (blue). The example listens again automatically. Press B to exit. Recognition starts after playback and releases the synthesis model to save memory.
+
 The firmware sets the ES8311 ADC digital gain to +24 dB each time it opens the recording input. Playback volume is independent.
 
 Board Manager initializes I²C0 once at 100 kHz and retains it across soft resets. The SC7U22 (``0x18``), ES8311 (``0x19``), MMC5603 (``0x30``) and external devices on P19 (SCL, GPIO43) and P20 (SDA, GPIO44) share the bus. Use ``machine.I2C(0)`` or ``mpython.i2c()``. Changing these pins or the bus frequency raises ``ValueError``.

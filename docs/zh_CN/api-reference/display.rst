@@ -12,7 +12,7 @@ display -- LCD 显示
 LVGL 界面调试
 --------------
 
-在支持 ``lvgl_port.flush()`` 的乐动掌控Max 上，单次检查界面可从上位机请求 ``capture screen``，无需修改程序。连续预览时，在 ``lvgl_port.init()`` 后从主循环调用 ``lvgl_port.flush()``。先让出执行时间给 LVGL 刷新，示例见 ``example/06-Peripherals/05-LVGL/lvgl_preview.py``。
+在支持 ``lvgl_port.flush()`` 的乐动掌控Max 和 Z20 上，单次检查界面可从上位机请求 ``capture screen``，无需修改程序。连续预览时，在 ``lvgl_port.init()`` 后从主循环调用 ``lvgl_port.flush()``。先让出执行时间给 LVGL 刷新，示例见 ``example/06-Peripherals/05-LVGL/lvgl_preview.py``。
 
 该函数提交最近完成刷新的屏幕，首帧未就绪返回 ``False``。``True`` 表示有完整帧并已交给预览通道，无接收方或队列繁忙时仍可能跳过发送。未初始化、在 LVGL 定时处理回调中调用或预览出错时抛出 ``OSError``。不要为抓屏创建普通显示对象。``img.flush()`` 只提交该图像自身的像素。
 

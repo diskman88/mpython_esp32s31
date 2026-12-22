@@ -1,6 +1,19 @@
 [
   {
     "topic": "general",
+    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["r1_remote.Remote.read"], "accessories": ["labplus-r1"]},
+    "zh_CN": "R1 的 17 键遥控器优先用 r1_remote.Remote() 建立一个实例，循环调用 read()，返回字符串 0 到 9、*、#、UP、LEFT、OK、RIGHT、DOWN 或 None。用户说数字键时用同名字符串，例如按 1 比较 key == \"1\"，不是整数。星号/星键为 *，井号/井字键为 #，上/↑ 为 UP，左/← 为 LEFT，确认/中键为 OK，右/→ 为 RIGHT，下/↓ 为 DOWN。键 1 编码为 0，要用 is not None 判断原始码。read(True) 包含长按重复帧。每轮先处理遥控，每次只执行一项耗时操作，传感器和显示分别用 ticks_diff 定时。避免长时间 sleep，方向控制设超时停车，切换类操作只处理首帧。key_code 和 key_name 双向转换。退出时 deinit()，不要同时调用 Robot.ir_button() 占用 P16。",
+    "en": "Use one r1_remote.Remote for the R1 17-key remote. Poll read() for a key string or None. Use digit strings, * for star, # for hash, UP/LEFT/RIGHT/DOWN for arrows and OK for confirm. Code zero means key 1. read(True) includes repeats. Poll before each slow task, schedule display and sensors separately, ignore repeats for toggles and stop motion on timeout. Convert via key_name and key_code. Call deinit() on exit and do not share P16 with Robot.ir_button()."
+  },
+  {
+    "topic": "general",
+    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["labplus_R1.Robot.motor"], "accessories": ["labplus-r1"]},
+    "example": "labplus_r1_sensors",
+    "zh_CN": "R1 小车用 from labplus_R1 import Robot，先读取设备 ID 和版本。CH582M 地址 0x12。motor(0, speed) 左轮，1 右轮，速度 -100 到 100，架空车轮调试，finally 调用 stop()。车载舵机用 Robot.servo。前灯 rgb 和底灯 bottom 分开。蜂鸣器 beep 用 P0，distance_cm 用 P14/P13，ir_button 用 P16，底灯用 P15，不重复占用引脚。",
+    "en": "For R1 use from labplus_R1 import Robot. Check CH582M at 0x12 first. Wheel 0 is left, 1 right. Test with wheels raised and call stop() in finally. Use Robot.servo for the chassis, rgb for headlights, bottom on P15, beep on P0, distance_cm on P14/P13 and ir_button on P16."
+  },
+  {
+    "topic": "general",
     "zh_CN": "先确定输入、输出和运行条件。用 list_capabilities 和 check_capability 核对所需能力。declared 仅有源码依据，enabled 有构建依据，均不能证明硬件在场。区分 unknown、disabled、unsupported 和 external，优先用本板公开的 MicroPython API。仅在课程或兼容需求明确时选教学封装。",
     "en": "Identify inputs, outputs and operating conditions. Check list_capabilities and check_capability. Declared means source evidence and enabled means build evidence. Neither verifies hardware. Distinguish unknown, disabled, unsupported and external. Prefer public MicroPython APIs for this board. Use teaching adapters only for explicit course or compatibility needs."
   },
@@ -14,6 +27,19 @@
     "concept": "esp-vision-resources",
     "zh_CN": "需要原理和上游参考时查阅官方资料。本板固件是否提供某个功能，以对应构建和公开 API 为准。",
     "en": "Consult the upstream resources for background. Confirm actual support against the selected build and public APIs."
+  },
+  {
+    "topic": "general",
+    "requires": {"symbols": ["servo.Servo.write_angle", "servo.Servo.deinit"], "accessories": ["servo"]},
+    "zh_CN": "控制舵机优先用 from servo import Servo 和 write_angle()，在 finally 中 deinit()。按丝印查本板 GPIO。除非用户明确要求研究底层时序，避免自行用 machine.PWM 生成舵机脉冲。",
+    "en": "For servos prefer from servo import Servo, write_angle() and deinit() in finally. Resolve the board GPIO. Avoid synthesizing servo pulses with machine.PWM unless the user explicitly asks for raw timing."
+  },
+  {
+    "topic": "general",
+    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["mpython.BUZZER_PIN"]},
+    "example": "z20_servo_center",
+    "zh_CN": "Z20 舵机运行期间保持蜂鸣器 GPIO21 为低电平以减少喇叭噪声。先停止已有的蜂鸣器 PWM，不要同时发声。新版 Servo 初始化时自动拉低；旧版或无法核实时，在创建舵机前显式执行 Pin(mpython.BUZZER_PIN, Pin.OUT, value=0)。",
+    "en": "On Z20 keep buzzer GPIO21 low during servo operation to reduce speaker noise. Stop any buzzer PWM first. New Servo builds do this pin setup automatically. On older or unverified builds run Pin(mpython.BUZZER_PIN, Pin.OUT, value=0) before constructing the servo."
   },
   {
     "topic": "pins",
@@ -140,6 +166,23 @@
     "en": "Verify the MQTT broker, port, transport requirements and topics. Test subscriptions and publishing on a separate topic that cannot operate real equipment."
   },
   {
+    "topic": "general",
+    "requires": {"boards": ["LABPLUS_Z20"]},
+    "zh_CN": "Z20 使用同一个 USB 口运行和烧录。运行时是 USB-OTG CDC，即使系统显示 USB Serial/JTAG，也不提供 JTAG 调试。正常烧录先通过运行串口的 DTR/RTS 请求进入下载模式，无需按键。切换模式后重新扫描串口，异常恢复查 troubleshooting。",
+    "en": "Z20 uses one USB-OTG CDC port for runtime and flashing. Its USB Serial/JTAG identity supports the reset protocol only. Try automatic DTR/RTS download entry first. Rediscover ports after mode changes. See troubleshooting for recovery."
+  },
+  {
+    "topic": "troubleshooting",
+    "zh_CN": "进入下载模式及烧录后复位时，串口号都可能变化。每次等待 USB 重新枚举，重新扫描并核对目标设备。多板无法区分时先确认，切勿直接选择第一个串口。烧录后核对运行板型和固件版本。启动键可能标为 A 或 BOOT，按目标板资料核对按键和 GPIO，不能跨板套用 P5 映射。",
+    "en": "The port may change on download entry and again on reset. Wait for USB enumeration, rescan and confirm the target each time. Resolve ambiguity before flashing. Verify the running board and version afterwards. Check the board-specific boot button (A or BOOT) and GPIO mapping."
+  },
+  {
+    "topic": "troubleshooting",
+    "requires": {"boards": ["LABPLUS_Z20"]},
+    "zh_CN": "Z20 使用同一个 USB 口运行和烧录。运行时是 USB-OTG CDC，即使系统显示 USB Serial/JTAG，也不提供 JTAG 调试。正常烧录先通过运行串口的 DTR/RTS 请求进入下载模式，无需按键。若固件异常、无法自动进入下载模式，断电后按住 Z20 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。",
+    "en": "Z20 uses USB-OTG CDC. Try automatic DTR/RTS entry first. If firmware cannot respond, hold A (BOOT, P5 = GPIO0) while powering on via USB or tapping RESET. Release A and flash via the rediscovered download port. Reset with A released and rediscover the runtime port."
+  },
+  {
     "topic": "troubleshooting",
     "zh_CN": "先收集固件标识、完整异常和最小复现。逐层检查导入、成员、参数、文件路径、资源占用和实际接线。只给出已验证的结论，明确区分静态推断和实机结果。",
     "en": "Collect the firmware identity, complete traceback and minimal reproduction. Check imports, members, arguments, paths, resource ownership and wiring separately. Distinguish static inference from observed results."
@@ -149,5 +192,62 @@
     "buildOnly": true,
     "zh_CN": "使用 list_firmware_modules 和 get_firmware_api，保留应用 SHA-256。查看 apiSource、references、构建证据、缺失源码和未解析导入。内置函数查 builtins，区分内部成员、条件成员、返回对象方法和公开 API，静态结果不证明执行成功。",
     "en": "Use list_firmware_modules and get_firmware_api, keeping the application SHA-256. Review apiSource, references, build evidence, missing sources and unresolved imports. Query builtins for built-in functions. Separate internal and conditional members and returned object methods from public APIs. Static evidence does not verify execution."
+  },
+  {
+    "topic": "general",
+    "zh_CN": "Z20 使用双按键和共享 I²C0。用 mpython.imu.read() 一次读取加速度及角速度。",
+    "en": "Use both buttons and shared I²C0. Read acceleration and angular velocity together with mpython.imu.read().",
+    "example": "z20_buttons",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    },
+    "concept": "first-program"
+  },
+  {
+    "topic": "i2c",
+    "zh_CN": "machine.I2C(0) 使用 SCL43、SDA44，100 kHz。保留 0x18、0x19 和 0x30，退出时不释放总线。",
+    "en": "Keep I²C0 on SCL43 SDA44 at 100 kHz. Reserve 0x18, 0x19 and 0x30. Do not release it.",
+    "example": "z20_motion",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    }
+  },
+  {
+    "topic": "display",
+    "zh_CN": "普通显示和 LVGL 只能选一种，使用按键输入，无触摸。",
+    "en": "Select one display owner and use physical buttons.",
+    "example": "z20_drawing",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    },
+    "concept": "display-selection"
+  },
+  {
+    "topic": "audio",
+    "zh_CN": "用 list_assets 查询模型并检查剩余空间，先完成合成播放再启动识别。",
+    "en": "Query list_assets and free space first. Finish TTS playback before recognition.",
+    "example": "z20_voice_colors",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    }
+  },
+  {
+    "topic": "network",
+    "zh_CN": "用 network.WLAN 连接网络，MQTT 使用 umqtt.simple.MQTTClient，需外部服务器。",
+    "en": "Use network.WLAN with umqtt.simple.MQTTClient and an external broker.",
+    "example": "wifi_signal",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    }
   }
 ]

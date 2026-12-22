@@ -1,6 +1,10 @@
 # Labplus Z20
 
-Build with `idf.py --board LABPLUS_Z20 build` from the ESP-VISION repository root. The ESP32-S3R8 has 8 MiB of octal PSRAM and 16 MiB of external quad SPI flash. The factory application starts at `0x10000` and the FAT volume at `0x810000`.
+Build with `idf.py --board LABPLUS_Z20 build` from the ESP-VISION repository root. The ESP32-S3R8 has 8 MiB of octal PSRAM and 16 MiB of external quad SPI flash. The factory application occupies 6,732 KiB at `0x10000`. The FAT volume occupies the remaining 9,588 KiB at `0x6A3000`.
+
+When migrating from the previous FAT offset (`0x810000`), back up `/flash` before flashing the partition table. Application-only flashing leaves the old layout in place. Initializing the new volume can erase the previous files.
+
+The default build includes LVGL 9.5 and the 20-pixel Chinese font shared by LVGL and image drawing. Call `lvgl_port.init()` to use the SPI display and `lvgl_port.deinit()` before reopening it with `display.Display`. Use the physical buttons for input.
 
 Use native USB CDC for EV-MUX and USB MSC for flash storage. UART0 shares GPIO43 and GPIO44 with the board I²C bus, so the UART console is disabled.
 

@@ -77,6 +77,10 @@ int main(void) {
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
+#define ESP_ERR_NO_MEM 4
+#define MALLOC_CAP_SPIRAM 1
+#define MALLOC_CAP_8BIT 2
 #include <stddef.h>
 typedef int esp_err_t;
 typedef void *esp_lcd_panel_io_handle_t;
@@ -88,7 +92,20 @@ typedef void *esp_lcd_panel_handle_t;
 #define ESP_VISION_LCD_WIDTH 480
 #define ESP_VISION_LCD_HEIGHT 800
 static struct { bool ready,panel_leased,boot_splash,frame_valid,panel_draw_failed;
-                unsigned width,height,backlight; void *io_handle,*panel_handle; } s_display;
+                uint16_t *framebuffer; size_t framebuffer_size; unsigned width,height,backlight; void *io_handle,*panel_handle; } s_display;
+#if ESP_VISION_LCD_LVGL_SPI
+static uint16_t pixels[ESP_VISION_LCD_WIDTH * ESP_VISION_LCD_HEIGHT];
+static bool out_of_memory;
+static void *esp_vision_memory_aligned_alloc_caps(size_t alignment, size_t size, unsigned caps) {
+    assert(alignment==16 && size==sizeof(pixels) && caps==(MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    return out_of_memory ? NULL : pixels;
+}
+static void esp_vision_display_release_framebuffer(void) {
+    s_display.framebuffer=NULL;
+    s_display.framebuffer_size=0;
+}
+static int esp_vision_display_submit_frame(void) { return 17; }
+#endif
 static void esp_vision_display_deinit(void) {
     assert(s_display.boot_splash && s_display.ready);
     s_display.ready=false;
@@ -132,6 +149,16 @@ int main(void) {
     assert(esp_vision_display_owner()==ESP_VISION_DISPLAY_OWNER_LVGL);
     assert(io==(void *)1 && panel==(void *)2 && s_display.panel_leased);
     assert(esp_vision_display_acquire_panel(100,&io,&panel)==ESP_ERR_INVALID_STATE);
+#if ESP_VISION_LCD_LVGL_SPI
+    uint16_t *canvas=NULL;
+    out_of_memory=true;
+    assert(esp_vision_display_alloc_canvas(&canvas)==ESP_ERR_NO_MEM && !canvas);
+    assert(esp_vision_display_submit_canvas()==ESP_ERR_INVALID_STATE);
+    out_of_memory=false;
+    assert(esp_vision_display_alloc_canvas(&canvas)==0 && canvas==pixels);
+    assert(esp_vision_display_alloc_canvas(&canvas)==ESP_ERR_INVALID_STATE);
+    assert(esp_vision_display_submit_canvas()==17);
+#endif
     s_display.frame_valid=true;
     release_error=7;
     assert(esp_vision_display_release_panel()==7 && s_display.panel_leased && released==1);
@@ -142,6 +169,13 @@ int main(void) {
     assert(!s_display.panel_leased && released==2);
     assert(esp_vision_display_owner()==ESP_VISION_DISPLAY_OWNER_NONE);
     esp_vision_display_release_panel(); assert(released==2);
+#if ESP_VISION_LCD_LVGL_SPI
+    assert(!s_display.framebuffer && !s_display.framebuffer_size);
+    assert(esp_vision_display_submit_canvas()==ESP_ERR_INVALID_STATE);
+    assert(esp_vision_display_acquire_panel(100,&io,&panel)==0);
+    assert(esp_vision_display_alloc_canvas(&canvas)==0);
+    assert(esp_vision_display_release_panel()==0);
+#endif
     return 0;
 }
 '''
@@ -149,9 +183,11 @@ int main(void) {
             source = Path(directory) / 'panel-lease.c'
             binary = Path(directory) / 'panel-lease'
             source.write_text(harness + owner_type + lease + main)
-            subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', str(source), '-o', str(binary)],
-                           check=True, capture_output=True, text=True)
-            subprocess.run([str(binary)], check=True, capture_output=True)
+            for spi in (0, 1):
+                subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror',
+                                f'-DESP_VISION_LCD_LVGL_SPI={spi}', str(source), '-o', str(binary)],
+                               check=True, capture_output=True, text=True)
+                subprocess.run([str(binary)], check=True, capture_output=True)
 
     def test_last_display_frame_errors_and_binary_response(self):
         compiler = shutil.which('cc')

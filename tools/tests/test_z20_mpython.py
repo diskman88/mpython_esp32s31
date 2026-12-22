@@ -36,6 +36,27 @@ class Z20Tests(unittest.TestCase):
         self.assertEqual(len(data), size)
         return data
 
+    def test_servo_quiets_buzzer_before_enabling_pwm(self):
+        with patch.dict(sys.modules, mpython=self.board):
+            spec = importlib.util.spec_from_file_location("servo", ROOT / "modules/labplus/servo.py")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            with self.assertRaises(ValueError):
+                module.Servo(21)
+            self.machine.Pin.assert_not_called()
+            self.machine.PWM.assert_not_called()
+            arm = module.Servo(self.board.PIN_MAP["P0"])
+            self.machine.assert_has_calls([
+                call.Pin(21, self.machine.Pin.OUT, value=0),
+                call.Pin(1),
+                call.PWM(self.machine.Pin.return_value, freq=50, duty=0),
+            ])
+            arm.write_angle(90)
+            arm.pwm.duty_ns.assert_called_once_with(1500000)
+            arm.deinit()
+            self.machine.PWM.return_value.deinit.assert_called_once_with()
+            self.assertEqual(self.machine.Pin.call_count, 2)
+
     def test_pin_labels_and_active_low_buttons(self):
         self.machine.Pin.assert_not_called()
         self.machine.unique_id.return_value = b"\x00\x1a\xff"

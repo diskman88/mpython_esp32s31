@@ -6,7 +6,7 @@
 from typing import Any
 
 #: 读取 PAJ7620 手势识别结果。
-#: i2c: 必填的 I²C 总线实例。乐动掌控Max 可用 mpython.i2c() 获取共享总线。
+#: i2c: 必填的 I²C 总线实例。提供 mpython.i2c() 的主控可用它获取共享总线。
 class PAJ7620:
     def __init__(self, i2c: Any, *, profile: Any = None) -> None: ...
     def paj7620WriteReg(self, addr: Any, cmd: Any) -> Any: ...

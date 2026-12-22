@@ -128,6 +128,23 @@ class TestExtensions(unittest.TestCase):
             self.assertFalse(names & {"_ledong_adc", "bluebit"}, path.name)
             if path.stem == "educore":
                 continue  # This adapter consumes the selected board's public peripherals.
+            if path.stem == "r1_remote":
+                self.assertNotIn("machine", names)
+                imports = [a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)
+                           and n.module == "mpython" for a in n.names]
+                self.assertEqual(imports, ["PIN_MAP"])
+                continue
+            if path.stem == "labplus_R1":
+                imports = {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)
+                           and n.module == "mpython" for a in n.names}
+                self.assertEqual(imports, {"i2c", "PIN_MAP"})
+                continue
+            if path.stem == "microbit_shield":
+                # This edge connector is wired to the host's default bus.
+                self.assertNotIn("machine", names)
+                imports = [n for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module == "mpython"]
+                self.assertEqual([[a.name for a in n.names] for n in imports], [["i2c"]])
+                continue
             if path.stem == "siot":
                 self.assertNotIn("mpython", names)
                 continue

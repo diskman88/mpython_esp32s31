@@ -9,7 +9,10 @@
 #include "esp_lvgl_port.h"
 #include "esp_system.h"
 #include "display.h"
+#include "boardconfig.h"
+#if ESP_VISION_ENABLE_LCD_TOUCH
 #include "lcd_touch.h"
+#endif
 #include "preview.h"
 #include "py_helper.h"
 
@@ -18,8 +21,10 @@ static bool s_running;
 static bool s_pending;
 static unsigned s_generation;
 static lv_display_t *s_display;
+#if ESP_VISION_ENABLE_LCD_TOUCH
 static lv_indev_t *s_touch;
 static bool s_touch_owned;
+#endif
 static bool s_port_started;
 static bool s_stopping;
 static bool s_in_handler;
@@ -63,9 +68,11 @@ void esp_vision_lvgl_display_delete(lv_display_t *display)
 
 void esp_vision_lvgl_indev_delete(lv_indev_t *indev)
 {
+#if ESP_VISION_ENABLE_LCD_TOUCH
     if (indev == s_touch) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("input is owned by lvgl_port"));
     }
+#endif
     lv_indev_delete(indev);
 }
 
@@ -128,6 +135,7 @@ void esp_vision_lvgl_schedule(void)
     }
 }
 
+#if ESP_VISION_ENABLE_LCD_TOUCH
 static void py_lvgl_touch_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
@@ -145,11 +153,53 @@ static void py_lvgl_touch_read(lv_indev_t *indev, lv_indev_data_t *data)
         data->state = LV_INDEV_STATE_RELEASED;
     }
 }
-
+#endif
 static void py_lvgl_raise(esp_err_t err)
 {
     mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("lvgl port: %s"), esp_err_to_name(err));
 }
+
+#if ESP_VISION_LCD_LVGL_SPI
+// Direct rendering keeps a complete RGB565 frame for capture and preview.
+// The SPI submit path drains DMA before LVGL can write to the buffer again.
+static void py_lvgl_spi_flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
+{
+    (void)area;
+    (void)pixels;
+    if (lv_display_flush_is_last(display)) {
+        esp_vision_lvgl_record_display_error(esp_vision_display_submit_canvas());
+    }
+    lv_display_flush_ready(display);
+}
+
+static void py_lvgl_spi_init(void)
+{
+    uint16_t *pixels;
+    esp_err_t err = esp_vision_display_alloc_canvas(&pixels);
+    if (err != ESP_OK) {
+        py_lvgl_deinit();
+        py_lvgl_raise(err);
+    }
+    uint32_t width = esp_vision_display_get_width();
+    uint32_t height = esp_vision_display_get_height();
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        s_display = lv_display_create(width, height);
+        if (s_display != NULL) {
+            lv_display_set_color_format(s_display, LV_COLOR_FORMAT_RGB565);
+            lv_display_set_buffers(s_display, pixels, NULL, width * height * sizeof(*pixels),
+                                   LV_DISPLAY_RENDER_MODE_DIRECT);
+            lv_display_set_flush_cb(s_display, py_lvgl_spi_flush);
+        }
+        nlr_pop();
+    } else {
+        // The display can be linked before its constructor raises.
+        s_display = lv_display_get_next(NULL);
+        py_lvgl_deinit();
+        nlr_jump(nlr.ret_val);
+    }
+}
+#endif
 
 static mp_obj_t py_lvgl_init(void)
 {
@@ -161,9 +211,11 @@ static mp_obj_t py_lvgl_init(void)
     if (esp_vision_display_owner() == ESP_VISION_DISPLAY_OWNER_DIRECT) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LCD owned by Display; release with lcd.deinit() before switching"));
     }
+#if ESP_VISION_ENABLE_LCD_TOUCH
     if (esp_vision_lcd_touch_in_use()) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("touch in use; release the Touch object with deinit() first"));
     }
+#endif
     mp_import_name(MP_QSTR_lvgl, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
     if (mp_lv_roots == NULL || !lv_is_initialized()) {
         lv_init();
@@ -190,6 +242,10 @@ static mp_obj_t py_lvgl_init(void)
         py_lvgl_raise(ret);
     }
     s_port_started = true;
+    s_stopping = true;
+#if ESP_VISION_LCD_LVGL_SPI
+    py_lvgl_spi_init();
+#else
     const lvgl_port_display_cfg_t display_cfg = {
         .io_handle = io, .panel_handle = panel,
         .buffer_size = esp_vision_display_get_default_width() * 20,
@@ -199,13 +255,14 @@ static mp_obj_t py_lvgl_init(void)
         .flags = {.buff_spiram = true},
     };
     const lvgl_port_display_rgb_cfg_t rgb_cfg = {.flags = {.bb_mode = true}};
-    s_stopping = true;
     s_display = lvgl_port_add_disp_rgb(&display_cfg, &rgb_cfg);
+#endif
     s_stopping = false;
     if (s_display == NULL) {
         py_lvgl_deinit();
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LVGL display initialization failed"));
     }
+#if ESP_VISION_ENABLE_LCD_TOUCH
     ret = esp_vision_lcd_touch_acquire();
     if (ret != ESP_OK) {
         py_lvgl_deinit();
@@ -234,6 +291,7 @@ static mp_obj_t py_lvgl_init(void)
     lv_indev_set_type(s_touch, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(s_touch, s_display);
     lv_indev_set_read_cb(s_touch, py_lvgl_touch_read);
+#endif
     portENTER_CRITICAL(&s_lock);
     s_generation = (s_generation + 1) & 0x00ffffff;
     s_running = true;
@@ -277,6 +335,7 @@ static mp_obj_t py_lvgl_deinit(void)
     portEXIT_CRITICAL(&s_lock);
     s_touch_error = ESP_OK;
     s_display_error = ESP_OK;
+#if ESP_VISION_ENABLE_LCD_TOUCH
     if (s_touch != NULL) {
         lv_indev_delete(s_touch);
         s_touch = NULL;
@@ -288,19 +347,23 @@ static mp_obj_t py_lvgl_deinit(void)
         }
         s_touch_owned = false;
     }
+#endif
+#if ESP_VISION_LCD_LVGL_SPI
     if (s_display != NULL) {
-        esp_err_t ret = esp_vision_display_release_panel();
-        if (ret != ESP_OK) {
-            py_lvgl_raise(ret);
-        }
+        lv_display_delete(s_display);
+        s_display = NULL;
+    }
+#endif
+    esp_err_t release_ret = esp_vision_display_release_panel();
+    if (release_ret != ESP_OK) {
+        py_lvgl_raise(release_ret);
+    }
+#if !ESP_VISION_LCD_LVGL_SPI
+    if (s_display != NULL) {
         lvgl_port_remove_disp(s_display);
         s_display = NULL;
-    } else {
-        esp_err_t ret = esp_vision_display_release_panel();
-        if (ret != ESP_OK) {
-            py_lvgl_raise(ret);
-        }
     }
+#endif
     if (s_port_started) {
         esp_err_t ret = lvgl_port_deinit();
         if (ret != ESP_OK) {

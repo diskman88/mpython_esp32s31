@@ -12,7 +12,7 @@ ESP32-P4 板级配置和乐动掌控Max 启用 ZXing-C++ 条形码后端及 :py:
 绘图与颜色色块追踪
 ------------------
 
-在乐动掌控Max 上，``draw_string_utf8()`` 使用内置 22 像素字体绘制文本，无需启动 LVGL，支持二值、灰度和 RGB565 图像。缺失的字形使用 ``?``；其他开发板抛出 ``NotImplementedError``。启用可选 LVGL 集成时，两者共享字体数据。示例见 ``example/02-Image-Processing/00-Drawing/chinese_text.py``。
+``draw_string_utf8()`` 使用板型指定的内置字体绘制文本（Z20 为 20 像素，乐动掌控Max 为 22 像素），无需启动 LVGL，支持二值、灰度和 RGB565 图像。缺失的字形使用 ``?``。未编入字库的固件抛出 ``NotImplementedError``。启用可选 LVGL 集成时，两者共享字体数据。示例见 ``example/02-Image-Processing/00-Drawing/chinese_text.py``。
 
 ``draw_polygon()``、``draw_triangle()``、``draw_rounded_rectangle()``、``draw_circle_quadrants()`` 和 ``scroll()`` 提供额外的原地绘图操作。``draw_image()`` 可用于图像叠加。这些新增几何图形和滚动操作支持二值、灰度和 RGB565 图像。
 

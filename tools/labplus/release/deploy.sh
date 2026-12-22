@@ -63,6 +63,9 @@ else
     printf '%s\n' "$domain" > "$next/domain"
     sed "s/labplus.invalid/$domain/g" nginx.conf.in > "$next/nginx.conf"
     sed -i "s/labplus.invalid/$domain/g" "$next/public/firmware/catalog.json"
+    if [[ -f "$next/public/assets/catalog.json" ]]; then
+        sed -i "s/labplus.invalid/$domain/g" "$next/public/assets/catalog.json"
+    fi
     if [[ -n "$old" ]]; then "$node" retain.mjs "$old" "$next"; fi
     chmod -R u=rwX,go=rX "$next"
 fi

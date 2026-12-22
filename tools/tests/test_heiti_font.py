@@ -20,7 +20,17 @@ class Glyph(ctypes.Structure):
 
 class HeitiFontTests(unittest.TestCase):
     def test_standalone_lookup_matches_source_glyphs(self):
-        source = (ROOT / 'assets/heiti_22.c').read_text(encoding='utf-8')
+        for board, size in [('LABPLUS_Z20', 20), ('LABPLUS_LEDONG_MAX_S31', 22)]:
+            with self.subTest(board=board):
+                config = (ROOT / 'boards' / board / 'board.cmake').read_text(encoding='utf-8')
+                font = f'assets/heiti_{size}.c'
+                self.assertIn(f'set(ESP_VISION_HEITI_FONT_FILE "${{ESP_VISION_ROOT}}/{font}")', config)
+                self.check_font(ROOT / font, size)
+
+    def check_font(self, path, size):
+        source = path.read_text(encoding='utf-8')
+        self.assertIn(f'Size: {size} px', source)
+        self.assertIn(f'const lv_font_t heiti_{size} =', source)
         bitmaps = source[source.index('glyph_bitmap[]'):source.index('GLYPH DESCRIPTION')]
         codes = [int(code, 16) for code in re.findall(r'/\* U\+([0-9A-F]+) ', bitmaps)]
         desc = source[source.index('glyph_dsc[]'):source.index('static const uint16_t unicode_list_2')]
@@ -28,7 +38,7 @@ class HeitiFontTests(unittest.TestCase):
         self.assertEqual(len(records), len(codes) + 1)
         with tempfile.TemporaryDirectory() as temp:
             generated, library = Path(temp) / 'font.c', Path(temp) / 'font.so'
-            subprocess.run([sys.executable, str(ROOT / 'tools/prepare_heiti_font.py'), str(ROOT / 'assets/heiti_22.c'), str(generated)], check=True)
+            subprocess.run([sys.executable, str(ROOT / 'tools/prepare_heiti_font.py'), str(path), str(generated)], check=True)
             subprocess.run(['cc', '-std=c11', '-shared', '-fPIC', '-I', str(ROOT / 'platform'), str(generated), '-o', str(library)], check=True)
             lookup = ctypes.CDLL(str(library)).esp_vision_font_lookup
             lookup.argtypes = [ctypes.c_uint32, ctypes.POINTER(Glyph)]
@@ -44,6 +54,8 @@ class HeitiFontTests(unittest.TestCase):
                 self.assertEqual(address - base, index, hex(code))
                 self.assertEqual((glyph.width, glyph.height, glyph.x_offset, glyph.y_offset, glyph.advance),
                                  (width, height, x, y, (advance + 8) >> 4), hex(code))
+            self.assertEqual(lookup(ord('中'), ctypes.byref(glyph)), 1)
+            self.assertEqual(glyph.advance, size)
             self.assertEqual(lookup(0x10ffff, ctypes.byref(glyph)), 0)
 
 

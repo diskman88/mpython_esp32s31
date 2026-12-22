@@ -12,7 +12,7 @@ On Ledong Max, ``image.load("/flash/photo.jpg")`` or ``image.load(data, backgrou
 Drawing and Color-Blob Tracking
 -------------------------------
 
-On Ledong Max, ``draw_string_utf8()`` draws using the built-in 22-pixel font without starting LVGL. It supports binary, grayscale and RGB565 images. Missing glyphs use ``?``; other boards raise ``NotImplementedError``. The font data is shared with LVGL when that optional integration is enabled. See ``example/02-Image-Processing/00-Drawing/chinese_text.py``.
+``draw_string_utf8()`` uses the built-in font (20 px on Z20, 22 px on Ledong Max) without starting LVGL. It supports binary, grayscale and RGB565 images. Missing glyphs use ``?``. Builds without a font raise ``NotImplementedError``. The font data is shared with LVGL when that optional integration is enabled. See ``example/02-Image-Processing/00-Drawing/chinese_text.py``.
 
 ``draw_polygon()``, ``draw_triangle()``, ``draw_rounded_rectangle()``, ``draw_circle_quadrants()`` and ``scroll()`` provide additional in-place drawing operations. ``draw_image()`` provides image blitting. The new geometry and scroll operations support binary, grayscale and RGB565 images.
 

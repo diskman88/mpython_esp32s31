@@ -39,6 +39,10 @@ Labplus Z20
 
 使用 ``idf.py --board LABPLUS_Z20 build`` 构建。主控 ESP32-S3R8 内置 8 MiB 八线 PSRAM，外接 16 MiB 四线 SPI Flash。USB CDC 承载 EV-MUX，USB MSC 提供 Flash 文件访问。为避免占用 I²C 引脚，固件关闭了 UART0 控制台。固件支持 320 × 240 的 ST7789 屏幕、图像处理、屏幕抓取和 ES8311 音频，未启用 ``sensor``、``lcd_touch``、UVC 和 SD 卡。
 
+应用分区从 ``0x10000`` 开始，容量为 6,732 KiB。其余 9,588 KiB 为 FAT 文件系统，起点是 ``0x6A3000``。从旧布局（FAT 起点 ``0x810000``）迁移前，请先备份 ``/flash``。只烧录应用不会更新分区表，初始化新文件系统可能清除原有文件。
+
+Z20 支持离线中文命令词识别（``audio.sr``）和中文语音合成（``audio.tts``）。按下文 ESP-SR 2.6.0 的打包和复制步骤，将 ``srmodels.bin`` 和 ``esp_tts_voice_data_xiaole.dat`` 放到 ``/flash/models/``。普通应用烧录不包含模型。运行 ``example/labplus/audio/z20_voice_colors.py``，提示音结束、屏幕显示“请说颜色”后直接说“红色”“绿色”或“蓝色”。示例自动开启下一轮识别，按 B 键退出。合成和识别依次运行，切换时释放合成模型。
+
 每次开启录音时，固件将 ES8311 的 ADC 数字增益设为 +24 dB。播放音量独立调节。
 
 Board Manager 启动时以 100 kHz 初始化 I²C0，软复位时保留总线。SC7U22（``0x18``）、ES8311（``0x19``）、MMC5603（``0x30``）与金手指 P19（SCL，GPIO43）、P20（SDA，GPIO44）上的外接模块共享总线。使用 ``machine.I2C(0)`` 或 ``mpython.i2c()`` 访问。修改引脚或频率会触发 ``ValueError``。

@@ -245,6 +245,8 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
         if not required <= defs.keys() or not set(binding.get('libraries', [])) <= libraries:
             raise ValueError(f'{key}: unknown dependency')
         if interface == 'i2c':
+            if 'fixedBus' in binding:
+                candidates = [k for k in candidates if ports[k]['bus'] == binding['fixedBus']]
             if 'address' in m:
                 candidates = [k for k in candidates if (ports[k].get('softI2c') and not m.get('hardwareI2cOnly'))
                               or f"{ports[k]['bus']}:{m['address']}" not in board['occupiedAddresses']]

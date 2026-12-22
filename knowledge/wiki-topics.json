@@ -276,6 +276,9 @@
       "items": [
         "servo",
         "mddrv8837",
+        "labplus_R1",
+        "r1_remote",
+        "microbit_shield",
         "helloFly",
         "xgo"
       ],
@@ -379,7 +382,8 @@
         "light",
         "led",
         "gpio_map",
-        "python_basics"
+        "python_basics",
+        "z20_buttons"
       ],
       "guide": "practice-start",
       "links": {
@@ -400,7 +404,9 @@
         "pressure",
         "battery",
         "card",
-        "magnetic_heading"
+        "magnetic_heading",
+        "z20_motion",
+        "z20_buzzer"
       ]
     },
     {
@@ -475,7 +481,8 @@
         "io:led",
         "io:laser",
         "io:relay",
-        "servo_center"
+        "servo_center",
+        "z20_servo_center"
       ]
     },
     {
@@ -486,7 +493,11 @@
         "motor",
         "io:driver",
         "io:line_tracker",
-        "mddrv8837_demo"
+        "mddrv8837_demo",
+        "z20_r1_drive",
+        "z20_r1_dashboard",
+        "labplus_r1_sensors",
+        "microbit_shield_motors"
       ]
     },
     {
@@ -505,7 +516,9 @@
         "lcd_scroll",
         "lv_chinese",
         "usb_chart",
-        "lv_slider"
+        "lv_slider",
+        "z20_drawing",
+        "z20_lvgl_buttons"
       ],
       "apiTopic": "display"
     },
@@ -581,7 +594,9 @@
         "audio_stream",
         "tts",
         "sr",
-        "sr_simple"
+        "sr_simple",
+        "z20_voice_colors",
+        "mp3_music"
       ],
       "guide": "audio-practice",
       "apiTopic": "audio"

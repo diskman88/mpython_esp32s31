@@ -24,8 +24,12 @@
 #define ESP_VISION_JPEG_QUALITY_THRESHOLD           (320 * 240 * 2)
 
 #define ESP_VISION_BOARD_SOFT_RESET                 esp_vision_labplus_soft_reset
+#define ESP_VISION_ENABLE_R1_STOP                   (1)
+#define ESP_VISION_IR_RX_GPIO                      (47)
+#define ESP_VISION_ENABLE_MICROBIT_SHIELD_STOP      (1)
 
 /* ST7789 in landscape orientation. Wiring is in bmgr/. */
+#define ESP_VISION_LCD_LVGL_SPI                     (1)
 #define ESP_VISION_LCD_WIDTH                        (320)
 #define ESP_VISION_LCD_HEIGHT                       (240)
 

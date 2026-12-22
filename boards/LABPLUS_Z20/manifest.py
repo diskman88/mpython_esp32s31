@@ -12,7 +12,7 @@ freeze("$(ESP_VISION_ROOT)/modules/labplus", (
     "_lp_analog.py", "gas.py", "ir_obstacle.py", "soil_humidity.py", "water_level.py",
     "ambient_light.py", "apds9960.py", "delvebit.py", "forece.py", "max30102.py",
     "hrcalc.py", "paj7620.py", "sht20.py", "solar.py", "ultrasonic.py", "weather.py",
-    "mddrv8837.py", "ATGM336H_5N.py",
+    "microbit_shield.py", "labplus_R1.py", "r1_remote.py", "mddrv8837.py", "ATGM336H_5N.py",
 ))
 require("dht")
 require("ds18x20")

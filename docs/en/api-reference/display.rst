@@ -12,7 +12,7 @@ Reuse existing handles. Only the creator should release a resource. After constr
 LVGL UI debugging
 -----------------
 
-On Ledong Max builds with ``lvgl_port.flush()``, request ``capture screen`` from the host for a single UI inspection without editing the program. For repeated previews, call ``lvgl_port.flush()`` from the main loop after ``lvgl_port.init()``. Yield time for LVGL to refresh first. See ``example/06-Peripherals/05-LVGL/lvgl_preview.py``.
+On Ledong Max and Z20 builds with ``lvgl_port.flush()``, request ``capture screen`` from the host for a single UI inspection without editing the program. For repeated previews, call ``lvgl_port.flush()`` from the main loop after ``lvgl_port.init()``. Yield time for LVGL to refresh first. See ``example/06-Peripherals/05-LVGL/lvgl_preview.py``.
 
 The call offers the latest completed screen to the preview channel. It returns ``False`` before the first frame. A ``True`` result allows skipped delivery when no consumer is listening or the queue is busy. Calling before initialization, during an LVGL timer handler callback or encountering a preview error raises ``OSError``. Keep the existing LCD owner. ``img.flush()`` publishes only that image's pixels.
 

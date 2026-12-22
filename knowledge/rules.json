@@ -926,7 +926,8 @@
       "description": "无需摄像头。用 2488 字节的 sine.tflite 学习 INT8 量化、回归和释放。输入 1.57，结果约为 1。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "ai.tflite",
@@ -1239,7 +1240,8 @@
       "description": "将同一个正弦模型放在 SD 卡根目录，打开电脑预览。观察绿色预测曲线与灰色参考曲线的差异。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "ai.tflite",
@@ -1910,7 +1912,8 @@
       "change": "改变开发板位置再测一次。RSSI 越接近零，接收信号通常越强。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "network.wifi"
@@ -2085,7 +2088,8 @@
       "change": "将消息改成 JSON 编码的字节串，比较发送长度。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "network.socket"
@@ -2105,7 +2109,8 @@
       "change": "收集 20 次环境读数，再选一个高于背景的触发阈值。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.record"
@@ -2126,7 +2131,8 @@
       "change": "把 440 改成 880，保持音量不变，比较音高。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.playback",
@@ -2150,7 +2156,8 @@
       "change": "把块数从 50 减到 25，解释时长为何减半。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.record",
@@ -2174,7 +2181,8 @@
       "change": "换一个新文件名并改用 .opus 扩展名，比较相同时长的文件大小。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.record",
@@ -2199,7 +2207,8 @@
       "change": "改用同一段音频的不同格式，观察耗时。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.playback",
@@ -2261,7 +2270,8 @@
       "change": "比较相同文件在本地和局域网开始播放的时间。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.playback",
@@ -2293,7 +2303,8 @@
       "change": "改变 roi 的起点，检查预览中红块的位置。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "graphics.canvas"
@@ -2502,7 +2513,8 @@
       "change": "对比上传文件前后的剩余字节，不要自动格式化。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "storage.flash"
@@ -2548,7 +2560,8 @@
       "change": "改为负温度，检查有符号字段能否还原。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "data.binary",
@@ -2569,7 +2582,8 @@
       "change": "将测试字符串换成 UART.readline() 解码后的文本。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "python.regex"
@@ -2589,7 +2603,8 @@
       "change": "去掉异常高值再比较标准差。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "data.numpy"
@@ -2609,7 +2624,8 @@
       "change": "将步数改为 100，比较路径长度和直线距离。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "python.random",
@@ -2630,7 +2646,8 @@
       "change": "加入第三个任务，注意协程要主动让出执行时间。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "runtime.asyncio",
@@ -2651,7 +2668,8 @@
       "change": "把 8192 减半，比较 Python 堆变化。数据堆最大块不能直接代表内部 DMA 空间。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "runtime.gc"
@@ -2671,7 +2689,8 @@
       "change": "缩小计算范围，比较结果。不要让两个线程同时操作同一屏幕。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "runtime.thread",
@@ -3098,7 +3117,8 @@
       "change": "在发送端改一段消息，再启动接收端测试。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "network.espnow",
@@ -3236,7 +3256,8 @@
       "change": "将列表换成三次实际测量值，再输出最大和最小值。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "python.builtins"
@@ -3253,7 +3274,8 @@
       "change": "替换一条命令的拼音并修改打印内容，更新词表后再测试。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "audio.record",
@@ -3270,6 +3292,252 @@
         ],
         "files": [
           "/flash/models/srmodels.bin"
+        ]
+      }
+    },
+    {
+      "id": "z20_buttons",
+      "path": "example/labplus/z20/buttons.py",
+      "title": "双按键",
+      "description": "5 秒内按 A、B，观察按下时显示 1。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "symbols": [
+          "mpython.button_a.status",
+          "mpython.button_b.status"
+        ],
+        "capabilities": [
+          "button.a",
+          "button.b"
+        ]
+      }
+    },
+    {
+      "id": "z20_motion",
+      "path": "example/labplus/z20/motion.py",
+      "title": "运动与磁场",
+      "description": "转动主板，比较加速度、角速度和磁场。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "symbols": [
+          "mpython.imu.read",
+          "mpython.magnetometer.read"
+        ],
+        "capabilities": [
+          "sensor.accelerometer",
+          "sensor.gyroscope",
+          "sensor.magnetometer"
+        ]
+      }
+    },
+    {
+      "id": "z20_buzzer",
+      "path": "example/labplus/z20/buzzer.py",
+      "title": "短音提示",
+      "description": "用 GPIO21 输出 200 毫秒短音。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "symbols": [
+          "mpython.BUZZER_PIN"
+        ],
+        "capabilities": [
+          "audio.buzzer"
+        ]
+      }
+    },
+    {
+      "id": "z20_voice_colors",
+      "path": "example/labplus/audio/z20_voice_colors.py",
+      "title": "说颜色换屏幕",
+      "description": "听完提示说红色、绿色或蓝色，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "symbols": [
+          "audio.sr.init",
+          "audio.tts.generate",
+          "mpython.button_b.is_pressed"
+        ],
+        "capabilities": [
+          "audio.sr",
+          "audio.tts",
+          "display.lvgl",
+          "button.b"
+        ],
+        "files": [
+          "/flash/models/srmodels.bin",
+          "/flash/models/esp_tts_voice_data_xiaole.dat"
+        ]
+      }
+    },
+    {
+      "id": "z20_drawing",
+      "path": "example/labplus/z20/drawing.py",
+      "title": "中文绘图",
+      "description": "观察中文文字和几何图形。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "graphics.canvas"
+        ]
+      }
+    },
+    {
+      "id": "z20_lvgl_buttons",
+      "path": "example/labplus/z20/lvgl_buttons.py",
+      "title": "按键计数",
+      "description": "按 A 加一，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "button.a",
+          "button.b"
+        ]
+      }
+    },
+    {
+      "id": "mp3_music",
+      "path": "example/labplus/audio/mp3_music.py",
+      "title": "播放星球环游",
+      "description": "先从音乐目录下载 orbit.mp3，再播放本地音乐。",
+      "observe": "后台播放器播放文件，最长演示 30 秒。状态 4 表示自然结束。",
+      "change": "改用同一段音频的不同格式，观察耗时。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "audio.playback",
+          "storage.files",
+          "storage.flash"
+        ],
+        "symbols": [
+          "audio.player_init",
+          "audio.set_volume",
+          "audio.play",
+          "audio.player_status",
+          "audio.stop",
+          "audio.player_deinit"
+        ],
+        "files": [
+          "/flash/music/orbit.mp3"
+        ]
+      }
+    },
+    {
+      "id": "z20_r1_drive",
+      "path": "example/labplus/z20/r1_drive/main.py",
+      "title": "R1 红外遥控驾驶与板载 PID 循迹",
+      "description": "保存为 main.py 后开机显示传感器和驾驶状态，默认停车。首次测试架空车轮。实跑时放在黑线赛道上，确认循迹已校准并留出停车空间。1 启动板载 PID，2 或 OK 停车并返回手动。自动模式松键后仍会循迹。",
+      "observe": "手动模式按住方向键控制前后和原地左右转，超过 250 ms 未收到方向续帧就发停车指令。3～7 切换前灯，0 关灯。PID 期间忽略方向键。红外计数含长按续帧。",
+      "change": "调整 SPEED、TURN 和 PID_SPEED，先用低速测试。通信中断时遥控停车可能失效，必要时切断小车电源。",
+      "requires": {
+        "boards": ["LABPLUS_Z20"],
+        "capabilities": ["bus.i2c", "display.lcd", "graphics.canvas"],
+        "modules": ["hcsr04", "ir_remote"],
+        "symbols": ["mpython.button_b.is_pressed", "labplus_R1.Robot.line", "labplus_R1.Robot.line_dig", "labplus_R1.Robot.light", "labplus_R1.Robot.distance_cm", "r1_remote.key_code", "labplus_R1.Robot.drive", "labplus_R1.Robot.stop", "labplus_R1.Robot.pid_start", "labplus_R1.Robot.pid_stop", "labplus_R1.Robot.line_led", "labplus_R1.Robot.rgb", "labplus_R1.Robot.rgb_effect", "r1_remote.Remote.read", "r1_remote.Remote.deinit"],
+        "external": ["LabPlus R1 小车与 17 键红外遥控器"],
+        "accessories": ["labplus-r1"]
+      }
+    },
+    {
+      "id": "z20_r1_dashboard",
+      "path": "example/labplus/z20/r1_dashboard.py",
+      "title": "R1 小车实时传感器仪表盘",
+      "description": "断电插入 Z20，接通 R1 电源。可选超声波接 P14 触发、P13 回波，5 V 回波需转换至 3.3 V。示例开启循迹补光，不控制电机。",
+      "observe": "循迹柱高表示五路 ADC，绿色亮点表示压线。遮挡左右光敏，移动超声波前方物体，按 NEC 遥控键。无回波时显示 --，保留最近的键名和编码，计数只统计新的按键帧。按住 B 退出。",
+      "change": "把黑线从左移到右，比较五路 ADC 与压线亮点。连续短按同一键，对照红外计数，长按重复帧不累加。",
+      "requires": {
+        "boards": ["LABPLUS_Z20"],
+        "capabilities": ["bus.i2c", "display.lcd", "graphics.canvas"],
+        "modules": ["hcsr04", "ir_remote"],
+        "symbols": ["labplus_R1.Robot.line", "labplus_R1.Robot.line_dig", "labplus_R1.Robot.line_led", "labplus_R1.Robot.light", "labplus_R1.Robot.distance_cm", "r1_remote.Remote.read", "r1_remote.Remote.deinit", "r1_remote.key_code", "mpython.button_b.is_pressed"],
+        "external": ["LabPlus R1 小车"],
+        "accessories": ["labplus-r1"]
+      }
+    },
+    {
+      "id": "labplus_r1_sensors",
+      "path": "example/labplus/robot/labplus_r1_sensors.py",
+      "title": "R1 小车连接与传感器检查",
+      "description": "断电插入主控，接通小车电源。用白纸和黑线测试五路循迹，遮挡左右光敏探头。",
+      "observe": "设备标识为 0x5A，版本为 0x14。比较两路光敏值和五路循迹值。示例不发电机指令。",
+      "change": "需要循迹补光时先调用 car.line_led(True)，采样后用 car.line_led(False) 关闭。",
+      "requires": {
+        "boards": ["LABPLUS_Z20"],
+        "capabilities": ["bus.i2c"],
+        "symbols": ["labplus_R1.Robot.line", "labplus_R1.Robot.light", "labplus_R1.Robot.cal_status"],
+        "external": ["LabPlus R1 小车"],
+        "accessories": ["labplus-r1"]
+      }
+    },
+    {
+      "id": "microbit_shield_motors",
+      "path": "example/labplus/robot/microbit_shield_motors.py",
+      "title": "双电机拓展板正反转",
+      "description": "插入 micro:bit 兼容拓展板，核对 0x11 和电机供电。架空车轮再运行。",
+      "observe": "M1、M2 依次正转、停止、反转、停止。串口仅显示命令，实际方向由接线决定。",
+      "change": "每次只改一路速度。先停稳再反向，结束时停止两路。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "microbit_shield.M1",
+          "microbit_shield.M2",
+          "microbit_shield.motor.set_speed",
+          "microbit_shield.motor.stop"
+        ],
+        "external": [
+          "micro:bit 双电机拓展板和直流电机"
+        ],
+        "accessories": [
+          "microbit-shield"
+        ]
+      }
+    },
+    {
+      "id": "z20_servo_center",
+      "path": "example/labplus/z20/servo_center.py",
+      "title": "Z20 舵机回中与小角度摆动",
+      "description": "把舵机信号接金手指 P0（GPIO1），先核对电源和脉宽，独立供电时共地。卸下负载，先停止蜂鸣器 PWM。",
+      "observe": "舵机从中位向两侧小幅摆动并回中。GPIO21 保持低电平。",
+      "change": "根据舵机规格调整脉宽和角度范围。",
+      "requires": {
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "pin.pwm"
+        ],
+        "symbols": [
+          "mpython.PIN_MAP",
+          "mpython.BUZZER_PIN",
+          "servo.Servo.write_angle",
+          "servo.Servo.deinit"
+        ],
+        "accessories": [
+          "servo"
+        ],
+        "external": [
+          "PWM 舵机"
         ]
       }
     }

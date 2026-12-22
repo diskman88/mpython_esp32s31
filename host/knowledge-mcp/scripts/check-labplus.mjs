@@ -15,7 +15,7 @@ const path = process.argv[2]
 const pack = JSON.parse(readFileSync(path, 'utf8'))
 const firmwareVersion = pack.firmwareVersion
 const board = 'LABPLUS_LEDONG_MAX_S31'
-const select = { firmwareVersion, board }
+const select = { firmwareVersion, board: pack.boards[0].id }
 const client = () => new Client({ name: 'labplus-test', version: '1.0.0' })
 const c = client()
 function call(c, name, args, error = false) {
@@ -30,6 +30,62 @@ try {
   const versions = await call(c, 'list_firmware_versions', {})
   assert.deepEqual(versions.firmwareVersions, [firmwareVersion])
   const ask = async (name, args) => (await call(c, name, { ...select, ...args })).result
+  const z20 = pack.boards.find(b => b.id === 'LABPLUS_Z20')
+  if (z20) {
+    const z = { board: z20.id, firmwareVersion }
+    const get = async (name, args) => (await call(c, name, { ...z, ...args })).result
+    assert.equal((await get('resolve_pin', { pin:'P0' })).gpio, 1)
+    assert.equal((await get('resolve_pin', { pin:'P5' })).gpio, 0)
+    for (const lang of ['zh_CN', 'en']) {
+      const guide = await get('get_programming_guide', { lang })
+      assert.ok(guide.sections.some(s => s.text.includes('USB-OTG') && s.text.includes('DTR/RTS')))
+      const recovery = await get('get_programming_guide', { lang, topics:['troubleshooting'] })
+      assert.ok(recovery.sections.some(s => s.text.includes('GPIO0') && s.text.includes('RESET')))
+    }
+    for (const api of ['mpython.imu.read', 'mpython.button_b.is_pressed', 'mpython.magnetometer.read']) {
+      assert.equal((await get('get_api', { query:api })).id, api)
+    }
+    for (const api of ['mpython.motor.set_speed', 'mpython.light.read', 'lcd_touch.Touch.read']) {
+      assert.equal((await get('get_api', { query:api })).available, false)
+    }
+    for (const scene of ['camera', 'raw_touch']) assert.equal((await get('plan_display', { scene })).available, false)
+    assert.equal((await get('plan_display', { scene:'drawing' })).example, 'z20_drawing')
+    if (z20.modules.labplus_R1) {
+      const guide = await get('get_programming_guide', { lang:'zh_CN' })
+      assert.ok(guide.sections.some(s => s.example === 'labplus_r1_sensors' && s.text.includes('0x12')))
+      for (const fn of ['drive', 'servo', 'ir_button', 'distance_cm', 'bottom', 'beep', 'stop']) {
+        const query = 'labplus_R1.Robot.' + fn
+        assert.equal((await get('get_api', { query })).id, query)
+      }
+      const sample = await get('get_example', { query:'labplus_r1_sensors' })
+      assert.match(sample.code, /from labplus_R1 import Robot/)
+    }
+    if (z20.examples.some(e => e.id === 'z20_servo_center')) {
+      const guide = await get('get_programming_guide', { lang:'zh_CN' })
+      assert.ok(guide.sections.some(s => s.text.includes('from servo import Servo')))
+      assert.ok(guide.sections.some(s => s.example === 'z20_servo_center' && s.text.includes('GPIO21')))
+      const sample = await get('get_example', { query:'z20_servo_center' })
+      assert.match(sample.code, /from servo import Servo/)
+      assert.doesNotMatch(sample.code, /PWM\(/)
+    }
+    if (z20.modules.microbit_shield) {
+      const shield = await get('get_external_module', { id: 'microbit-shield' })
+      assert.equal(shield.address, 0x11)
+      for (const n of [1, 2]) assert.equal((await get('get_api', {query:'microbit_shield.M' + n})).value, n)
+      assert.deepEqual(shield.candidatePorts, ['I2C0'])
+      assert.equal(shield.api, 'microbit_shield.motor.set_speed')
+      assert.equal((await get('get_api', { query:shield.api })).parameters.speed.minimum, -100)
+      assert.equal((await get('get_example', { query:'microbit_shield_motors' })).id, 'microbit_shield_motors')
+      assert.ok(!z20.capabilities.includes('motor.dc'))
+    }
+    if (z20.inventory) {
+      assert.equal((await get('plan_display', { scene:'widgets' })).example, 'z20_lvgl_buttons')
+      assert.equal((await get('get_example', { query:'z20_voice_colors' })).requires.files.length, 2)
+      assert.ok(z20.capabilities.includes('network.mqtt.client'))
+    }
+    await call(c, 'get_board', { ...z, target:'esp32s31' }, true)
+  }
+  if (pack.boards.some(b => b.id === board)) {
   const listed = (await call(c, 'list_boards', {firmwareVersion})).find(row => row.board === board)
   const product = await ask('get_board', {})
   for (const item of [listed, product]) {
@@ -302,8 +358,10 @@ try {
     await call(c, 'get_api', { ...q, ...bad }, true)
     assert.equal((await call(c, 'get_programming_guide', { ...select, ...bad }, true)).code, 'BOARD_OR_VERSION_MISMATCH')
   }
+  }
 } finally { await c.close() }
 
+if (pack.boards.some(b => b.id === board)) {
 // Negative fixture: a second board on the very same MCU must not inherit any Ledong Max API.
 const other = { id: 'FIXTURE', target: 'esp32s31', profile: 'standard', modules: {}, examples: [] }
 const remapped = { ...other, id:'REMAPPED', pinMap:{P0:18,P1:0}, pins:[{gpio:18,port:'GPIO18'},{gpio:0,port:'GPIO0'}],
@@ -333,6 +391,7 @@ try {
 } finally { await local.close(); await server.close() }
 
 // The same tool and exact-version selection must work through a remote client.
+}
 const alternate = { ...pack, firmwareVersion: firmwareVersion + '-fixture', snapshotVersion: 'alternate',
   boards: [{ ...pack.boards[0], programmingGuide: [{topic:'general', en:'Alternate', zh_CN:'另一版本'}] }] }
 const http = labplusHttp([pack, alternate]).listen(0, '127.0.0.1')

@@ -285,3 +285,62 @@ Labplus Wiki 的“API 参考”按 MicroPython、ESP-VISION、Labplus、第三�
    while True:
        rules.tick()
        time.sleep_ms(10)
+
+micro:bit / Z20 双电机拓展板
+----------------------------
+
+Z20 固件的 ``microbit_shield`` 模块控制外接 STM8S003 的 M1、M2。使用金手指 P19（SCL，GPIO43）和 P20（SDA，GPIO44）对应的共享 I²C0，7 位地址为 ``0x11``。此地址不能与同一总线的其他设备冲突。拓展板没有电池检测、关机或测速接口。
+
+``from microbit_shield import M1, M2, motor`` 后，``motor.set_speed(M1, 40)`` 设置 M1。速度范围为整数 -100 至 100，负值反转，0 停止。换向前先用 ``motor.stop(M1)`` 停稳。在 ``finally`` 中使用 ``motor.stop()`` 停止两路。``microbit_shield.deinit()`` 只停止本模块启动的通道，保留总线。软复位会尝试停机，掉电或总线故障时不能保证送达。先架空车轮，再运行 ``example/labplus/robot/microbit_shield_motors.py``。
+
+HY2.0 四针母座和舵机三针排针仅转接金手指信号。Z20 按 ``mpython.PIN_MAP`` 将丝印转换一次，使用 ``machine.Pin``、``machine.ADC``、``machine.PWM`` 或现有舵机驱动。micro:bit 使用自身的引脚对象，电机驱动单文件可通过 ``microbit.i2c.write`` 发送相同命令。
+
+Z20 舵机与蜂鸣器
+----------------
+
+优先使用 ``servo.Servo`` 控制舵机。先停止已有的蜂鸣器 PWM。Z20 在创建舵机 PWM 前将 ``mpython.BUZZER_PIN``（GPIO21）设为低电平输出，减少喇叭噪声。舵机运行期间不要重新启用蜂鸣器。旧版固件可参考 ``example/labplus/z20/servo_center.py`` 显式拉低 GPIO21。示例使用 P0（GPIO1），请按舵机规格核对供电和脉宽。在 ``finally`` 中调用 ``deinit()`` 释放舵机 PWM。
+
+LabPlus R1 编程小车
+-------------------
+
+Z20 固件内置区分大小写的 ``labplus_R1``。micro:bit 使用 MicroPython 时将 ``modules/labplus/labplus_R1.py`` 放入设备文件系统，按需加入 ``hcsr04.py`` 和 ``ir_remote.py``。测距与红外需要固件支持 ``machine.time_pulse_us`` 和微秒计时。请根据实际固件检查可用内存和模块。断电插拔，按 `R1 产品资料 <https://wiki.labplus.cn/src/products/labplus-r1/resources.html>`_ 核对供电、开关和接线。
+
+``Robot()`` 在 P19/P20 的共享 I²C 上读取 CH582M（7 位地址 ``0x12``），要求 ID 为 ``0x5A``、协议为 ``0x14``。首次使用运行 ``example/labplus/robot/labplus_r1_sensors.py``，只读取传感器。五路循迹从左至右，数字位图最低位对应最左侧。需要补光时打开 ``line_led(True)``，等至少一个 10 ms 采样周期再读取。
+
+架空车轮后可试双轮。单独控制时 ``motor(0, speed)`` 为左轮，1 为右轮，速度范围为 −100 至 100。停车会退出 PID。Z20 软复位时会尝试停止本模块启动的电机。主控断电或总线故障时无法保证停车。
+
+.. code-block:: python
+
+    from labplus_R1 import Robot
+    from time import sleep
+
+    car = Robot()
+    try:
+        car.drive(25, 25)
+        sleep(1)
+    finally:
+        car.stop()
+
+* 从控接口包括 ``servo(0, 90)``（通道 0/1，传入 None 关闭输出）、``rgb(1, 4)``（前灯红、蓝）、``light()``、``line()``、``line_dig()`` 和 ``pid_start()``。开启 PID 会驱动车轮。按键自动校准会旋转车身，``factory_reset()`` 会清除循迹校准记录。
+* 主控直连的 ``bottom(None, 8, 0, 0)`` 将四颗 P15 底灯设为暗红色，单灯编号 0 至 3。``beep()`` 需要接通 P0 蜂鸣器开关。``ir_button()`` 轮询 P16 NEC 按键，无帧返回 None。外接超声波使用 ``distance_cm()``，P14 触发、P13 回波，超时抛出 OSError。5 V 回波需先转换为 3.3 V。
+
+R1 遥控器可使用 NEC 扩展地址。仪表盘在 P16 使用 ``IRReceiver(PIN_MAP["P16"], extended=True)``，先调用 ``start_capture()`` 缓冲下降沿，定期调用 ``scan()`` 并在退出时调用 ``deinit()``。命令反码仍需匹配。不要同时用另一个接收器读取 P16。
+
+17 键遥控器的地址是 ``0xBF00``。Z20 使用 ``r1_remote.Remote`` 获取键名。数字键返回字符串，星号和井号返回 ``"*"`` 和 ``"#"``，上、左、确认、右、下分别返回 ``UP``、``LEFT``、``OK``、``RIGHT``、``DOWN``。无按键时返回 None。默认忽略重复帧，``read(True)`` 接受长按重复帧。按键 1 的编码为 0。独立部署时需要同时提供新版 ``ir_remote.py`` 和 ``r1_remote.py``。
+
+.. code-block:: python
+
+    import time
+    from r1_remote import Remote, key_code
+
+    remote = Remote()
+    try:
+        while True:
+            key = remote.read()
+            if key is not None:
+                print(key, hex(key_code(key)))
+            time.sleep_ms(10)
+    finally:
+        remote.deinit()
+
+Z20 新版固件在 P16 的 GPIO 中断里记录下降沿时间，最多缓存 256 个边沿。启动接收后，主循环先读按键，再处理一次测距或刷屏，避免长时间休眠。缓存满后会丢弃最早的边沿并重新寻找引导码。显示最后一个键名和累计次数可以区分连续按下同一键。切换灯光等操作使用默认的单次按键，持续控制可用 ``read(True)``，并在超时未收到有效帧时停车。

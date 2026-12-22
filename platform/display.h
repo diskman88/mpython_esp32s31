@@ -58,6 +58,9 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
                                            esp_lcd_panel_io_handle_t *io_handle,
                                            esp_lcd_panel_handle_t *panel_handle);
 esp_err_t esp_vision_display_release_panel(void);
+// A leased SPI panel can borrow one canvas until release_panel().
+esp_err_t esp_vision_display_alloc_canvas(uint16_t **pixels);
+esp_err_t esp_vision_display_submit_canvas(void);
 // Report each partial RGB draw on the VM task. Publish only the final tile.
 void esp_vision_display_panel_drawn(esp_lcd_panel_handle_t panel, esp_err_t result, bool last);
 

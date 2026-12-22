@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 // SPDX-License-Identifier: Apache-2.0
 // Separate Labplus service shared by stdio and Streamable HTTP.
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -45,8 +45,9 @@ function planDisplay(board, { scene, active, uses }) {
 
   const owner = widgets || (active === 'lvgl' && scene !== 'raw_touch') ? 'lvgl' : 'display'
   const lv = owner === 'lvgl'
-  const example = lv ? (camera ? 'lvgl_camera' : widgets ? 'lvgl_controls' : null)
-    : ({ raw_touch: 'touch', photo: 'image_load' }[scene] || scene)
+  const lesson = id => examples.has(id) ? id : examples.has('z20_' + id) ? 'z20_' + id : id
+  const example = lv ? (camera ? 'lvgl_camera' : widgets ? (examples.has('z20_lvgl_buttons') ? 'z20_lvgl_buttons' : 'lvgl_controls') : null)
+    : ({ raw_touch: 'touch', photo: 'image_load' }[scene] || lesson(scene))
   if (lv && !has('display.lvgl')) return unavailable('display.lvgl')
   if (example && !examples.has(example)) return unavailable(example)
   if (lv && !widgets && !camera) {
@@ -148,8 +149,17 @@ function createServer(packs, records) {
       unavailableTopics: [...requested].filter(topic => !availableTopics.includes(topic)), sections,
     }
   })
+  tool('list_assets', 'Find MP3, speech and inference files for this exact board build. Check target, SHA-256 and free space before copying. API availability does not guarantee sufficient RAM.', {
+    category: z.string().optional(), id: z.string().optional(),
+  }, (b, args) => {
+    if (!b.assets) return null
+    return b.assets.filter(item => (!args.id || item.id === args.id) &&
+      (!args.category || item.category === args.category || item.category.startsWith(args.category + '/')))
+  })
   tool('get_board', 'Product, peripherals, storage and display selection. Check displayGuidance before generating LCD or LVGL code.', {}, b => ({
-    ...summary(b), ...displayGuidance(b), product: b.product, photos: b.photos || [], summary: b.summary, resources: b.resources, start: b.start, partitions: b.partitions,
+    ...summary(b), ...displayGuidance(b),
+    ...(b.assets ? { assetTool: 'list_assets', categories: [...new Set(b.assets.map(a => a.category))] } : {}),
+    product: b.product, photos: b.photos || [], summary: b.summary, resources: b.resources, start: b.start, partitions: b.partitions,
   }))
   tool('plan_display', 'Select one LCD owner before writing UI code. Infer the scene from the requested effect. Supply active from code or a verified observation, and uses for simultaneous resources in the proposed code. Static only.', {
     scene: z.enum(['offscreen', 'drawing', 'photo', 'qr', 'camera', 'raw_touch', 'widgets', 'camera_widgets']),
@@ -363,7 +373,26 @@ function createServer(packs, records) {
 }
 
 export function loadLabplus(paths) {
-  return paths.map(path => JSON.parse(readFileSync(path, 'utf8')))
+  return paths.map(path => {
+    const pack = JSON.parse(readFileSync(path, 'utf8'))
+    const catalog = resolve(dirname(path), '../../public/assets/catalog.json')
+    if (!existsSync(catalog)) return pack
+    const data = JSON.parse(readFileSync(catalog, 'utf8'))
+    if (data.schemaVersion !== 1 || !Array.isArray(data.assets)) throw Error('Invalid asset catalog')
+    for (const board of pack.boards) {
+      if (!board.inventory) continue
+      board.assets = data.assets.filter(item => {
+        if (!board.capabilities.includes(item.capability)) return false
+        const [module, ...member] = item.api.split('.')
+        const symbol = board.inventory.modules[module]?.symbols[member.join('.')]
+        return symbol && !['conditional', 'instance'].includes(symbol.evidence)
+      }).map(item => {
+        const examples = board.examples.filter(e => e.requires.files?.includes(item.target)).map(e => e.id)
+        return { ...item, examples }
+      })
+    }
+    return pack
+  })
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

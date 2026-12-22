@@ -1,0 +1,47 @@
+{
+  "button.a": {
+    "purpose": "低电平表示按下，复位时也用于选择下载模式。",
+    "experiment": "正常启动后按 A，观察第一列。",
+    "example": "z20_buttons"
+  },
+  "button.b": {
+    "purpose": "读取按钮状态，可作为程序退出键。",
+    "experiment": "按 B，比较 value() 和 status()。",
+    "example": "z20_buttons"
+  },
+  "sensor.accelerometer": {
+    "purpose": "前 3 项是三轴加速度，单位 m/s²。",
+    "experiment": "将板平放再竖起，观察重力方向。",
+    "example": "z20_motion"
+  },
+  "sensor.gyroscope": {
+    "purpose": "后 3 项是角速度，单位 °/s。",
+    "experiment": "绕一个轴旋转再停止，观察读数回落。",
+    "example": "z20_motion"
+  },
+  "sensor.magnetometer": {
+    "purpose": "测量三轴磁场，单位 µT。",
+    "experiment": "远离喇叭和铁件，水平旋转主板比较读数。",
+    "example": "z20_motion"
+  },
+  "audio.buzzer": {
+    "purpose": "用 PWM 产生短音。",
+    "experiment": "改变频率比较音高，结束时关闭输出。",
+    "example": "z20_buzzer"
+  },
+  "display.lcd": {
+    "purpose": "彩屏显示文字和图形，输入使用实体按键。",
+    "experiment": "运行语音示例，观察背景颜色。",
+    "example": "z20_voice_colors"
+  },
+  "audio.playback": {
+    "purpose": "将数字音频转为声音。",
+    "experiment": "运行语音示例听提示音。",
+    "example": "z20_voice_colors"
+  },
+  "audio.record": {
+    "purpose": "采集 PCM 供录音和语音识别使用。",
+    "experiment": "等提示结束再说“红色”。",
+    "example": "z20_voice_colors"
+  }
+}

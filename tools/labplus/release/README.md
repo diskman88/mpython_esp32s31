@@ -1,4 +1,4 @@
-# 乐动掌控Max / Ledong Max 自托管发布
+# Labplus 多主控自托管发布
 
 使用宝塔 Linux 面板时请按[宝塔部署指南](BAOTA.md)操作，专用入口为 `bash panel.sh`。以下普通安装模式用于独立管理 Nginx 的主机。
 
@@ -9,8 +9,8 @@
 只手动上传 `.tar.gz` 及其 `.sha256` 到非网站目录。先从本机独立核对 SHA-256，再解压可信归档。使用普通用户解压，确认目录仅管理员可写后再以管理员身份运行脚本。用真实主机名替换下面的示例。
 
 ```bash
-sha256sum -c ledong-max-*.tar.gz.sha256
-tar -xzf ledong-max-*.tar.gz
+sha256sum -c labplus_*-*.tar.gz.sha256
+tar -xzf labplus_*-*.tar.gz
 cd release
 bash deploy.sh verify
 sudo bash deploy.sh install board.example.org
@@ -81,7 +81,7 @@ python -B tools/labplus/release/build.py $Build $Runtime $Out
 python -B tools/labplus/release/models.py "$Out/release/public/wiki/labplus.json" $Review $EspDlModels $EspSr
 ```
 
-`$EspDlModels` 为 ESP-DL 提交 `6d3c4da1087d35916858dd0f9b3e9d6a85186e11` 的 models 目录，`$EspSr` 为 ESP-SR 2.6.0 组件目录。`$Review` 必须单独存放。核对包不附照片，按 catalog.json 选择文件，模型和数据集再分发条款由发布者逐项确认。每个服务包附一个固件版本及对应知识快照。服务器更新会保留已有的历史固件、插件下载和不同固件版本的 MCP 快照，当前 Wiki 与手册随新包切换。相同固件版本只允许替换知识快照，二进制变动需更换版本号。同一插件版本的包必须逐字节相同。
+`$EspDlModels` 为 ESP-DL 提交 `6d3c4da1087d35916858dd0f9b3e9d6a85186e11` 的 models 目录，`$EspSr` 为 ESP-SR 2.6.0 组件目录。`$Review` 必须单独存放。核对包不附照片，按 catalog.json 选择文件，模型和数据集再分发条款由发布者逐项确认。每个板型附对应固件版本及知识快照。服务器更新会保留已有的历史固件、插件下载和不同固件版本的 MCP 快照，当前 Wiki 与手册随新包切换。相同固件版本只允许替换知识快照，二进制变动需更换版本号。同一插件版本的包必须逐字节相同。
 
 ## English quick reference
 
@@ -92,3 +92,17 @@ Build from the repository root with the commands above. Use an empty external ou
 On Windows 10/11 x64 or ARM64, open `/install/` on your trusted HTTPS host. Select a client and an action, then run the displayed command in ordinary PowerShell. The script uses Windows curl and tar, checks the plugin digest and uses Node.js 24+ or downloads a SHA-256 pinned private runtime from nodejs.org. No system npm or PATH edits are required. Start WorkBuddy once and exit it before setup. Keep the backups in `~/.workbuddy/labplus-backups` private. The installer manages only its Skill and MCP entry, stops on conflicts and leaves trust approval to the user. Codex needs codex.exe on PATH. Restart and verify `list_boards` and CLI help. Uninstall keeps local files and runtime.
 
 Alternatively use npx with Node.js 24+ and npm. Pass `--configure-workbuddy` after the origin for managed WorkBuddy setup or import the exported files manually after each switch. Device commands check for plugin updates at most daily. Updates are explicit. The HTTPS server is trusted, with checksums for integrity. Reinstall the global launcher separately if needed. Check firmware compatibility and obtain permission to reboot before any application update. Never use the sample port without verifying the actual device.
+
+## 多板发布与资源
+
+应用文件名使用小写板型、固件版本、芯片、Flash 容量、app 和 SHA-256 前 12 位。发布目录使用完整板型和版本。清单保留完整哈希、芯片修订范围及分区表摘要。当前仅接受已核对的两种 16 MiB 布局。应用镜像不含引导程序、分区表和模型。
+
+在仓库根目录运行以下命令。构建目录、经审核的 CLI 目录、已发布的另一块板资料及新输出目录均由维护者指定。资源生成需要可编码 MP3 的 FFmpeg，ESP-SR 2.6.0 和前述 ESP-DL 模型目录。
+
+```bash
+python tools/labplus/release/build.py "$BUILD" "$RUNTIME" "$OUT" --companion "$PREVIOUS" --plugin-files "$PREVIOUS" --esp-sr "$ESP_SR" --esp-dl "$ESP_DL"
+```
+
+PREVIOUS 目录放入可信发布的单板固件 catalog.json、对应的应用 esp-vision.bin、知识快照 labplus.json、插件 latest.json 和该清单指定的原始 tgz。先向可信发布源核实摘要。插件原样复用，CLI 字节必须匹配。首次发布单板可省略 --companion。升级后验证两个板型的 list_boards、list_assets、固件检查及旧链接。部署时脚本用站点域名替换 labplus.invalid。宝塔站点需载入最新 panel-nginx.conf。
+
+/assets/catalog.json 提供资源路径与 SHA-256。服务器保存两首原创教学短曲、语音文件和有随附许可的推理权重。ESP-SR 仅供乐鑫产品使用。其他模型保留上游下载链接，按目录核对哈希。模型不随应用更新写入设备。资源库只涉及文件下载，设备写入需另行操作。开发版本包含 dirty 标记时应保留完整版本用于测试，正式发布时从确定的源码重新构建。

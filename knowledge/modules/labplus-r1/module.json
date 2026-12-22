@@ -1,0 +1,12 @@
+{
+  "id": "labplus-r1",
+  "name": "LabPlus R1 编程小车",
+  "provides": [
+    "actuator.motor"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 18,
+  "hardwareI2cOnly": true,
+  "note": "CH582M 通过 P19/P20 控制双轮、双舵机、前灯、循迹和光敏。主控直连蜂鸣器 P0（需打开开关）、超声波 Trig P14 / Echo P13（需 3.3 V 电平）、四颗 WS2812B 底灯 P15、NEC 接收器 P16。使用时预留对应引脚。"
+}

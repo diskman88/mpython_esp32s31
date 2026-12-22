@@ -488,6 +488,35 @@ esp_err_t esp_vision_display_acquire_panel(uint32_t backlight,
     return ESP_OK;
 }
 
+#if ESP_VISION_LCD_LVGL_SPI
+esp_err_t esp_vision_display_alloc_canvas(uint16_t **pixels)
+{
+    if (!s_display.panel_leased || s_display.framebuffer || !pixels) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    // Keep internal DMA memory available to I2S, Wi-Fi and SPI staging.
+    // A failed PSRAM allocation must not consume the internal heap.
+    size_t size = s_display.width * s_display.height * sizeof(uint16_t);
+    uint16_t *canvas = esp_vision_memory_aligned_alloc_caps(16, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (canvas == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    memset(canvas, 0, size);
+    s_display.framebuffer = canvas;
+    s_display.framebuffer_size = size;
+    *pixels = canvas;
+    return ESP_OK;
+}
+
+esp_err_t esp_vision_display_submit_canvas(void)
+{
+    if (!s_display.panel_leased || !s_display.framebuffer) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    return esp_vision_display_submit_frame();
+}
+#endif
+
 esp_err_t esp_vision_display_release_panel(void)
 {
     if (s_display.panel_leased) {
@@ -496,6 +525,9 @@ esp_err_t esp_vision_display_release_panel(void)
         if (ret != ESP_OK) {
             return ret;
         }
+#if ESP_VISION_LCD_LVGL_SPI
+        esp_vision_display_release_framebuffer();
+#endif
         s_display.panel_leased = false;
         s_display.io_handle = NULL;
         s_display.panel_handle = NULL;
@@ -552,7 +584,7 @@ esp_err_t esp_vision_display_get_frame(image_t *frame)
         size = s_display.width * s_display.height * sizeof(uint16_t);
     } else
 #endif
-        if (!s_display.ready || !s_display.frame_valid) {
+        if ((!s_display.ready && !s_display.panel_leased) || !s_display.frame_valid) {
             return ESP_ERR_INVALID_STATE;
         }
     if (pixels == NULL) {

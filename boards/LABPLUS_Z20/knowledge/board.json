@@ -1,0 +1,161 @@
+{
+  "id": "LABPLUS_Z20",
+  "target": "esp32s3",
+  "name": "掌控板 Z20",
+  "nameEn": "Labplus Z20",
+  "summary": "用按键控制彩屏，倾斜主板测量运动，或说出颜色让屏幕变色。Z20 支持 MicroPython、离线语音与无线通信。",
+  "profiles": {
+    "standard": {
+      "exclude": []
+    }
+  },
+  "modules": [
+    "mpython"
+  ],
+  "resources": [
+    {
+      "name": "ESP32-S3",
+      "source": "Espressif",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"
+    }
+  ],
+  "guides": [],
+  "overrides": {
+    "lvgl_port.flush": {
+      "doc": "从主循环提交最近完成刷新的 LVGL 界面到上位机预览。首帧未就绪返回 False，True 不保证送达。未初始化、在 LVGL 定时处理回调内调用或预览失败时抛出 OSError。单次抓屏可直接用 Device Core 的 capture screen。"
+    },
+    "display.Display.write": {
+      "doc": "普通显示用 lcd.write(img)，x、y 指定左上角像素坐标，x_scale、y_scale 指定缩放比例，fit=False 保持原尺寸。LVGL 活动时使用 lv.canvas 和 invalidate()，不要调用 lcd.write()。"
+    },
+    "mpython.PIN_MAP": {
+      "doc": "本板丝印到原生 GPIO 的字典。按 P 标签查一次，数字和 IO/GPIO 编号直接使用。请检查引脚占用。"
+    },
+    "display.Display": {
+      "doc": "ST7789 320×240，无触摸。使用 lcd.write(img)，用完 lcd.deinit() 后才能启用 LVGL。"
+    },
+    "mpython.imu.read": {
+      "doc": "首次读取自动初始化。依次返回 ax、ay、az（m/s²）和 gx、gy、gz（°/s）。"
+    },
+    "mpython.magnetometer.read": {
+      "doc": "返回三轴磁场 (x, y, z)，单位 µT，不是航向角。"
+    },
+    "mpython.deinit": {
+      "doc": "停止两颗运动和磁场传感器，保留共享 I²C0。"
+    },
+    "mpython.uuid": {
+      "doc": "返回设备唯一 ID 的大写十六进制字符串。"
+    },
+    "mpython.i2c": {
+      "doc": "调用 mpython.i2c() 取得共享 machine.I2C(0)，不要释放或重配。"
+    },
+    "mpython.button_a.value": {
+      "doc": "按下返回 0，松开返回 1。"
+    },
+    "mpython.button_a.status": {
+      "doc": "按下返回 1，松开返回 0。"
+    },
+    "mpython.button_a.is_pressed": {
+      "doc": "按下返回 True。"
+    },
+    "mpython.button_b.value": {
+      "doc": "按下返回 0，松开返回 1。"
+    },
+    "mpython.button_b.status": {
+      "doc": "按下返回 1，松开返回 0。"
+    },
+    "mpython.button_b.is_pressed": {
+      "doc": "按下返回 True。"
+    },
+    "image.load": {
+      "doc": "从 /flash 读取基线 JPEG 或支持的 PNG，处理前检查可用内存。"
+    },
+    "image.Image.draw_string_utf8": {
+      "doc": "在图像上绘制 UTF-8 中文，默认使用内置黑体 20。"
+    },
+    "image.Image.draw_qrcode": {
+      "doc": "在画布内绘制二维码，预留边距并检查尺寸。"
+    },
+    "microbit_shield.M1": {
+      "doc": "拓展板丝印 M1，对应电机通道 1。"
+    },
+    "microbit_shield.M2": {
+      "doc": "拓展板丝印 M2，对应电机通道 2。"
+    },
+    "microbit_shield.motor.set_speed": {
+      "parameters": {
+        "number": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "speed": {
+          "minimum": -100,
+          "maximum": 100
+        }
+      },
+      "doc": "外接拓展板 M1、M2。速度为 -100 到 100 的整数，0 停止，无转速反馈。换向前先停稳。"
+    },
+    "microbit_shield.motor.stop": {
+      "doc": "传 M1 或 M2 停止对应电机，不传参数则向两路都发送停止命令。"
+    },
+    "microbit_shield.deinit": {
+      "doc": "停止本模块已启动的通道，保留共享 I²C0。"
+    },
+    "servo.Servo": {
+      "doc": "优先使用本驱动控制舵机。初始化前停止蜂鸣器 PWM，舵机工作时应保持 GPIO21 低电平，避免喇叭噪声。"
+    }
+  },
+  "wiring": [
+    "P0 对应 GPIO1。丝印通过 mpython.PIN_MAP 转换一次，传给 machine 和驱动的数字都是原生 GPIO。",
+    "P5、P11 连接按键，P19、P20 连接共享 I²C0。GPIO19、20 是 USB 数据线。不要重配这六个 GPIO。",
+    "扩展组合为逻辑配对，不代表插座线序。断电接线，共地，先核实模块电平、供电及上拉。GPIO3 是启动配置脚，复位时注意外部电平。"
+  ],
+  "start": [
+    "直接用数据线接入 USB，不按 A。选择运行设备 LABPLUS_Z20。",
+    "运行下方代码，在 5 秒内分别按 A、B。",
+    "对应列从 0 变成 1，松手后回到 0。",
+    "Z20 使用同一个 USB 口运行和烧录。运行时是 USB-OTG CDC，即使系统显示 USB Serial/JTAG，也不提供 JTAG 调试。正常烧录先通过运行串口的 DTR/RTS 请求进入下载模式，无需按键。进入下载模式和恢复运行时，串口号都可能变化，请重新扫描并核对设备。",
+    "若固件异常、无法自动进入下载模式，断电后按住 Z20 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。"
+  ],
+  "first": "z20_buttons",
+  "native": {},
+  "partition": "partitions-16MiB-esp-vision.csv",
+  "photos": [],
+  "product": {
+    "levels": {
+      "小学": "按键与声音反馈",
+      "初中": "采样与条件判断",
+      "高中": "三轴数据与无线通信",
+      "大学创客": "离线语音、LVGL 和资源管理"
+    },
+    "features": {
+      "交互": "双按键、蜂鸣器与中文彩屏",
+      "感知": "六轴惯性传感器与三轴磁力计",
+      "离线语音": "将模型放入 /flash/models 后使用中文命令词和语音合成。"
+    },
+    "lessons": {
+      "信息科技课": "比较按键电平与按下状态。",
+      "AI": "用中文命令切换屏幕颜色。",
+      "物联网": "将加速度发布到 MQTT 服务器。",
+      "机器人与竞赛": "用倾角控制外接驱动器，先核实电源和接口。"
+    },
+    "specs": {
+      "主控": "ESP32-S3R8",
+      "存储": "16 MiB Flash，8 MiB 八线 PSRAM",
+      "分区": "应用 6732 KiB @ 0x10000，FAT 9588 KiB @ 0x6A3000",
+      "显示": "ST7789，320 × 240，LVGL 9.5，黑体 20，无触摸",
+      "音频": "ES8311，I²S0，16 kHz，16 位",
+      "通信": "Wi-Fi、BLE、USB CDC 与 MSC",
+      "硬件限制": "无板载摄像头、UVC、SD 卡槽或电机驱动。"
+    },
+    "interfaces": {
+      "USB": "GPIO19/20，运行与下载串口可能不同。",
+      "SPI": "屏幕占用 SPI(1)，外接使用 SPI(2) 并指定空闲 GPIO。",
+      "UART": "UART0 的默认引脚与 I²C0 共用，控制台使用 USB。"
+    },
+    "mechanical": {
+      "扩展": "金手指接口。板框尺寸、孔位、外壳和三维模型尚无公开资料。"
+    }
+  }
+}

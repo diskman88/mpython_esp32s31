@@ -6,7 +6,7 @@
 from typing import Any
 
 #: 读取力传感器的校验帧。
-#: i2c: 必填的 I²C 总线实例。乐动掌控Max 可用 mpython.i2c() 获取共享总线。
+#: i2c: 必填的 I²C 总线实例。提供 mpython.i2c() 的主控可用它获取共享总线。
 class Forece:
     def __init__(self, i2c: Any) -> None: ...
     def read_firmware_version(self) -> str: ...

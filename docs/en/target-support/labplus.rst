@@ -285,3 +285,62 @@ Rules work offline. Call ``tick()`` in the main loop. A condition must stay true
    while True:
        rules.tick()
        time.sleep_ms(10)
+
+micro:bit / Z20 dual motor shield
+---------------------------------
+
+The Z20 firmware includes ``microbit_shield`` for the optional STM8S003 controller on shared I²C0. Edge contacts P19 (SCL, GPIO43) and P20 (SDA, GPIO44) carry the bus. Reserve 7-bit address ``0x11`` for the shield. It provides M1 and M2 only, with no battery, power-off or speed feedback commands.
+
+After ``from microbit_shield import M1, M2, motor``, use ``motor.set_speed(M1, 40)`` for M1. Integer speeds range from -100 to 100. Negative values reverse direction and zero stops the motor. Call ``motor.stop(M1)`` and wait for the shaft to stop before reversing. Use ``motor.stop()`` in ``finally`` for both channels. ``microbit_shield.deinit()`` stops active channels and leaves the bus available. Z20 soft reset attempts to stop active motors. Power loss and bus faults can prevent delivery. Raise the wheels before running ``example/labplus/robot/microbit_shield_motors.py``.
+
+The HY2.0 four-pin sockets and three-pin servo headers pass through edge signals. On Z20 translate labels once with ``mpython.PIN_MAP`` and use ``machine.Pin``, ``machine.ADC``, ``machine.PWM`` or the servo driver. On micro:bit use native pin objects and the standalone driver with ``microbit.i2c.write``.
+
+Z20 servo and buzzer
+--------------------
+
+Prefer ``servo.Servo`` for servo control. Stop any active buzzer PWM first. Before creating servo PWM, Z20 drives ``mpython.BUZZER_PIN`` (GPIO21) low to reduce speaker noise. Keep the buzzer off while servos are active. For earlier firmware, ``example/labplus/z20/servo_center.py`` explicitly drives GPIO21 low. The example uses P0 (GPIO1). Check the servo supply and pulse range, then release PWM with ``deinit()`` in ``finally``.
+
+LabPlus R1 robot car
+--------------------
+
+Z20 freezes the case-sensitive ``labplus_R1`` module. For micro:bit MicroPython, copy ``modules/labplus/labplus_R1.py`` and, as needed, ``hcsr04.py`` and ``ir_remote.py``. Check available memory, microsecond timing and ``machine.time_pulse_us`` support for sonar and infrared. Disconnect power before inserting the controller. Check the `R1 wiring guide <https://wiki.labplus.cn/src/products/labplus-r1/resources.html>`_ for power and switches.
+
+``Robot()`` checks the CH582M on shared P19/P20 I²C at 7-bit address ``0x12`` for ID ``0x5A`` and protocol ``0x14``. Start with the read-only ``example/labplus/robot/labplus_r1_sensors.py``. The five line readings run left to right with the leftmost sensor in bit 0. If illumination is needed, allow at least one 10 ms sample after ``line_led(True)``.
+
+Raise both wheels before testing. For single-wheel control, ``motor(0, speed)`` selects the left wheel and 1 selects the right. Speed ranges from −100 to 100. Stopping exits PID. Z20 attempts to stop motion initiated by this driver at soft reset. Loss of host power or bus communication can prevent stopping.
+
+.. code-block:: python
+
+    from labplus_R1 import Robot
+    from time import sleep
+
+    car = Robot()
+    try:
+        car.drive(25, 25)
+        sleep(1)
+    finally:
+        car.stop()
+
+* CH582M controls ``servo(0, 90)`` (channels 0/1, None disables output), ``rgb(1, 4)`` (red and blue headlights), ``light()``, ``line()``, ``line_dig()`` and ``pid_start()``. PID drives the wheels. Button calibration spins the chassis and ``factory_reset()`` erases line calibration.
+* On the host, ``bottom(None, 8, 0, 0)`` sets all four P15 LEDs to dim red, with individual indices 0 through 3. Enable the P0 buzzer switch for ``beep()``. Poll P16 with ``ir_button()`` for a NEC command or None. Optional sonar uses ``distance_cm()`` with P14 trigger and P13 echo, raising OSError on timeout. Level shift 5 V echo signals to 3.3 V.
+
+R1 supports extended NEC addresses. The dashboard uses ``IRReceiver(PIN_MAP["P16"], extended=True)`` with ``start_capture()`` to buffer falling edges, polls ``scan()`` and calls ``deinit()`` on exit. Command complements are still validated. Use one receiver at a time on P16.
+
+For the 17-key R1 remote at ``0xBF00``, use ``r1_remote.Remote`` on Z20. Digits, star and hash are strings. The direction pad returns ``UP``, ``LEFT``, ``OK``, ``RIGHT`` or ``DOWN``. No key returns None. Use ``read(True)`` for held-key repeats. Key 1 has code zero. Standalone installations need updated ``ir_remote.py`` and ``r1_remote.py``.
+
+.. code-block:: python
+
+    import time
+    from r1_remote import Remote, key_code
+
+    remote = Remote()
+    try:
+        while True:
+            key = remote.read()
+            if key is not None:
+                print(key, hex(key_code(key)))
+            time.sleep_ms(10)
+    finally:
+        remote.deinit()
+
+Updated Z20 firmware timestamps up to 256 falling edges in the P16 GPIO interrupt. Poll before each display or sensor task and avoid long sleeps. Overflow discards the oldest edges and the decoder waits for the next leader. Show the last key and a press counter for consecutive identical commands. Ignore repeats for toggles. For sustained motion, use ``read(True)`` and stop when valid frames time out.

@@ -323,5 +323,22 @@
     {
       "example": "thread_result"
     }
+  ],
+  "servo": [
+    {
+      "text": "舵机信号线接主控的 PWM 引脚。优先使用 servo.Servo，传入原生 GPIO 编号，按舵机规格设置脉宽上下限。用 write_angle() 设置角度，在 finally 中调用 deinit() 释放 PWM。"
+    },
+    {
+      "text": "Z20 要先停止蜂鸣器 PWM，舵机运行期间保持 GPIO21 低电平以减小喇叭噪声。兼容旧固件的示例显式拉低蜂鸣器引脚。",
+      "requiresExamples": [
+        "z20_servo_center"
+      ]
+    },
+    {
+      "example": "z20_servo_center"
+    },
+    {
+      "example": "servo_center"
+    }
   ]
 }

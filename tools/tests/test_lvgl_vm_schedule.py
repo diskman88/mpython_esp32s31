@@ -18,7 +18,7 @@ class LvglVmScheduleTests(unittest.TestCase):
             self.skipTest('native C compiler unavailable')
         source = (ROOT / 'modules/py_lvgl_port.c').read_text()
         dispatch = source[source.index('static mp_obj_t py_lvgl_tick('):
-                          source.index('\nstatic void py_lvgl_touch_read(')]
+                          source.index('\n#if ESP_VISION_ENABLE_LCD_TOUCH\nstatic void py_lvgl_touch_read(')]
         prelude = r'''
 #include <assert.h>
 #include <stdbool.h>

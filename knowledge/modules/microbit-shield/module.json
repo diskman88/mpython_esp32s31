@@ -1,0 +1,12 @@
+{
+  "id": "microbit-shield",
+  "name": "micro:bit / Z20 双电机拓展板",
+  "provides": [
+    "actuator.motor"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "address": 17,
+  "hardwareI2cOnly": true,
+  "note": "STM8S003 仅控制 M1、M2，7 位地址 0x11。金手指 P19 为 SCL，P20 为 SDA。HY2.0 四针母座和舵机三针排针直通主控引脚，不增加 GPIO。接线前核对电源、电平和线序。"
+}

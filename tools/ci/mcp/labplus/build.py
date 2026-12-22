@@ -271,7 +271,7 @@ def pinout(base, board):
     return [dict(entry, port='GPIO%d' % entry['gpio'],
                  digital=' / '.join(t for mode, t in [('digital_in', '输入'), ('digital_out', '输出')]
                                     if mode in entry['capabilities']) or '—',
-                 analog='ADC1_CH%d' % entry['adcChannel'] if 'adc' in entry['capabilities'] else '—',
+                 analog='ADC%d_CH%d' % (entry.get('adcUnit', 1), entry['adcChannel']) if 'adc' in entry['capabilities'] else '—',
                  pwm='输出' if 'pwm' in entry['capabilities'] else '—')
             for entry in pins]
 
@@ -461,6 +461,15 @@ def build_board(path, profile, rules, output, common, inv=None):
     if board.get('pinMap') and 'mpython' in extra:
         extra['mpython']['PIN_MAP'] = dict(name='PIN_MAP', kind='attribute', signatures=['PIN_MAP: dict[str, int]'],
                                            doc='', params={}, value=board['pinMap'])
+    for module, source in [('mpython', base / 'mpython.py'), ('microbit_shield', shared.get('microbit_shield'))]:
+        if module not in extra or not source:
+            continue
+        for node in ast.parse(read(source)).body:
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and type(node.value.value) is int:
+                for dst in node.targets:
+                    if isinstance(dst, ast.Name) and dst.id.isupper() and not dst.id.startswith('_'):
+                        extra[module][dst.id] = dict(name=dst.id, kind='attribute', signatures=[dst.id + ': int'],
+                                                        doc='', params={}, value=node.value.value)
     # The shared port has a public stub. The display.lvgl rule and compiled
     # exports below gate it independently of the generated LVGL bindings.
     extra['lvgl_port'] = api_symbols('lvgl_port', module_stub(base, 'lvgl_port'), shared)
@@ -517,6 +526,9 @@ def build_board(path, profile, rules, output, common, inv=None):
     board['modules'] = modules
     if inv:
         compiled_modules(board, inv, settings['compiled'][0])
+    board['pinSemantics'] = {k: v for k, v in board['pinSemantics'].items()
+                             if k.startswith('machine.') or any(sym['id'].startswith(k + '.') or sym['id'] == k
+                                                               for sym in modules.get(k.split('.')[0], []))}
     hidden = set(extra) - set(modules)
     if inv:
         hidden.update(set(inv['modules']) - settings['compiled'][0])
@@ -770,6 +782,9 @@ def api_chapters(boards):
                 blocks.append(dict(text=item['text']))
             else:
                 raise ValueError(f'Unrecognized {name} guide entry: {item}')
+        # Shared upstream prose can include instructions scoped to a single product.
+        if any(b.get('id') != 'LABPLUS_LEDONG_MAX_S31' for b in boards):
+            blocks = [item for item in blocks if '乐动掌控Max' not in item.get('text', '')]
         chapters[name] = blocks
     return chapters
 

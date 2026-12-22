@@ -382,3 +382,9 @@ python -X utf8 -B tools/ci/mcp/labplus/manual.py --folder $folder --out (Join-Pa
 ```powershell
 node host/knowledge-mcp/dist/cli.js --pack (Join-Path $folder 'mcp-pack.json')
 ```
+
+### 多板查询与资源
+
+用 list_boards 选择板型和固件版本。设备接入时同时核对 target、appSha256，切换串口后再次核对身份。LABPLUS_Z20 的产品、引脚、硬件、外设、API 声明及中英文教学指南位于 [Z20 知识目录](../boards/LABPLUS_Z20/knowledge/)。实际能力和完整成员以对应构建的 python-api.json 为准。预览包不证明已编入 LVGL 或语音功能。
+
+部署资源目录后，get_board 提供 assetTool 和 categories。调用 list_assets 时传入 board、firmwareVersion 与可选的 category 或 id。music 返回 MP3，speech/recognition 和 speech/synthesis 对应识别和合成，ai 按推理任务细分。按需下载 url，核对 bytes、sha256 及设备剩余空间，再用设备工具写入 target。上游链接校验失败时停止，避免写入不匹配的文件。OCR、NanoTrack 和人脸识别要同时准备同一组文件。API 匹配不能证明内存足够或存在摄像头。Z20 视觉推理应使用本地图片或数据。

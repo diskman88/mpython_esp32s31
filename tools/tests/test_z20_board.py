@@ -28,7 +28,8 @@ class Z20BoardTests(unittest.TestCase):
             parts = {r[0]: (int(r[3], 0), int(r[4], 0)) for r in rows if r and not r[0].startswith("#")}
         app, capacity = parts["factory"]
         fat, size = parts["ffat"]
-        self.assertEqual(app, 0x10000)
+        self.assertEqual((app, capacity), (0x10000, 0x693000))
+        self.assertEqual((fat, size), (0x6A3000, 0x95D000))
         self.assertEqual(app + capacity, fat)
         self.assertEqual(fat + size, 16 * 1024 * 1024)
         memory = (PORT / "sdkconfig.s3_z20").read_text()

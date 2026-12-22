@@ -1,4 +1,4 @@
-# 乐动掌控Max · 阿里云宝塔 Linux 部署
+# Labplus · 阿里云宝塔 Linux 部署
 
 适用于有 systemd 的 Linux 主机、宝塔 Nginx 和一个专用的 HTTPS 站点。本页以 `board.example.org` 举例。不要直接照用示例域名。使用公网 IPv4 时，把示例域名替换为该 IP，确认默认 HTTPS 站点提供覆盖该 IP 的有效证书并可自动续签。后台只在本机 8787 提供 MCP，不需要开放这个端口。服务器不会读取用户的 USB 串口。固件下载后由用户电脑上的设备工具执行更新。
 
@@ -18,8 +18,8 @@
 
 ```bash
 cd /www/labplus-upload/rc1
-sha256sum -c ledong-max-*.tar.gz.sha256 &&
-  tar -xzf ledong-max-*.tar.gz &&
+sha256sum -c labplus_*-*.tar.gz.sha256 &&
+  tar -xzf labplus_*-*.tar.gz &&
   cd release &&
   bash panel.sh verify
 ```

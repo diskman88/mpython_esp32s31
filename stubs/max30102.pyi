@@ -6,7 +6,7 @@
 from typing import Any
 
 #: 采集 MAX30102 的红光与红外通道数据。
-#: i2c: 必填的 I²C 总线实例。乐动掌控Max 可用 mpython.i2c() 获取共享总线。
+#: i2c: 必填的 I²C 总线实例。提供 mpython.i2c() 的主控可用它获取共享总线。
 class MAX30102:
     def __init__(self, i2c: Any) -> None: ...
     def shutdown(self) -> None: ...

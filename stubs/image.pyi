@@ -642,7 +642,7 @@ class Image:
         string_hmirror: bool = False,
         string_vflip: bool = False,
     ) -> Image: ...
-    #: Draw UTF-8 text using the built-in 22-pixel Chinese font on Ledong Max.
+    #: Draw UTF-8 text using the built-in Chinese font (20 px on Z20, 22 px on Ledong Max).
     #: The font works without initializing or enabling LVGL. Unsupported boards raise NotImplementedError.
     #: x, y: top-left of the text line; missing glyphs are rendered as '?'.
     #: auto_wrap: wrap at the image's right edge, returning to the original x coordinate.

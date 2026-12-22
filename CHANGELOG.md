@@ -6,6 +6,21 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add an R1 infrared driving example with onboard PID line following and five headlight effects.
+- Timestamp P16 edges in the Z20 GPIO ISR and prioritize R1 remote events in the dashboard.
+
+- Map the R1 17-key remote to key names and display names alongside NEC codes.
+- Support extended NEC addresses on R1 and buffered ESP32 IR reception during screen updates.
+- Add a Z20 display example for R1 line, ambient light, sonar and NEC readings.
+- Add the LabPlus R1 CH582M car driver, Z20 soft-reset stop, edge peripherals and a sensor example.
+- Document Z20 USB-OTG flashing, port rediscovery and boot button recovery in the programming guide and Wiki.
+- Add the optional microbit_shield dual motor module for the Z20 edge connector, with soft-reset stop handling and a direction test.
+
+- Publish board-scoped Z20 programming references, examples and a capability-filtered MCP music and model catalog.
+- Package Labplus application images by board, version, chip, flash capacity and digest while retaining published S31 downloads.
+
+- Enable filesystem-backed Mandarin recognition and speech synthesis on Labplus Z20 and add a voice-controlled color example.
+- Enable LVGL and the default Heiti 20 font on the Labplus Z20 SPI display without requiring a touch controller.
 - Add the Labplus Z20 ESP32-S3R8 board with 8 MiB octal PSRAM, 16 MiB flash, a 320 × 240 ST7789 display, ES8311 audio, SC7U22 and MMC5603 sensors, and shared I²C0 on the edge connector. Digital recording gain defaults to +24 dB. Camera capture, UVC, touch and SD are disabled.
 
 - Support a 32 MiB Flash option for Ledong Max S31 with the extra 16 MiB assigned to FAT. The default layout remains 16 MiB.
@@ -88,6 +103,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Expand the Labplus Z20 FAT partition to 9,588 KiB and resize the application partition to 6,732 KiB. Back up `/flash` before migrating from FAT offset `0x810000` to `0x6A3000`.
 - Use 100 kHz for Ledong Max S31 audio and shared I2C0 transfers, including the first `machine.I2C(0)` call. Other frequencies on this bus raise `ValueError`.
 
 - Keep the Ledong Max S31 shared I2C0 bus initialized across peripheral shutdown and MicroPython soft resets with one board-owned reference.
@@ -125,6 +141,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
+
+- Drive the Z20 buzzer input low before starting servo PWM to reduce speaker noise.
 
 - Split Z20 LCD transfers into DMA-sized chunks so the display can start while Wi-Fi is online.
 

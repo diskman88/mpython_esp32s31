@@ -113,24 +113,28 @@ if(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
     list(REMOVE_AT esp_vision_lvgl_port_sources ${esp_vision_lvgl_port_index})
     list(APPEND esp_vision_lvgl_port_sources "${esp_vision_lvgl_port_copy}")
     set_property(TARGET lvgl_port_lib PROPERTY SOURCES "${esp_vision_lvgl_port_sources}")
-    set(esp_vision_lvgl_display_original "${esp_vision_lvgl_port_dir}/src/lvgl9/esp_lvgl_port_disp.c")
-    set(esp_vision_lvgl_display_copy "${CMAKE_BINARY_DIR}/esp_vision_lvgl_port_disp.c")
-    set(esp_vision_lvgl_display_prepare "${esp_vision_lvgl_root}/tools/prepare_lvgl_display.py")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_prepare}")
-    execute_process(COMMAND "${Python3_EXECUTABLE}" "${esp_vision_lvgl_display_prepare}"
-        "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_copy}"
-        RESULT_VARIABLE esp_vision_lvgl_display_result ERROR_VARIABLE esp_vision_lvgl_display_error)
-    if(NOT esp_vision_lvgl_display_result EQUAL 0)
-        message(FATAL_ERROR "LVGL display preparation failed: ${esp_vision_lvgl_display_error}")
+    # Only the RGB panel uses the patched esp_lvgl_port display adapter.
+    # Z20 registers its own SPI flush callback with LVGL.
+    if(MICROPY_BOARD STREQUAL "LABPLUS_LEDONG_MAX_S31")
+        set(esp_vision_lvgl_display_original "${esp_vision_lvgl_port_dir}/src/lvgl9/esp_lvgl_port_disp.c")
+        set(esp_vision_lvgl_display_copy "${CMAKE_BINARY_DIR}/esp_vision_lvgl_port_disp.c")
+        set(esp_vision_lvgl_display_prepare "${esp_vision_lvgl_root}/tools/prepare_lvgl_display.py")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_prepare}")
+        execute_process(COMMAND "${Python3_EXECUTABLE}" "${esp_vision_lvgl_display_prepare}"
+            "${esp_vision_lvgl_display_original}" "${esp_vision_lvgl_display_copy}"
+            RESULT_VARIABLE esp_vision_lvgl_display_result ERROR_VARIABLE esp_vision_lvgl_display_error)
+        if(NOT esp_vision_lvgl_display_result EQUAL 0)
+            message(FATAL_ERROR "LVGL display preparation failed: ${esp_vision_lvgl_display_error}")
+        endif()
+        list(FIND esp_vision_lvgl_port_sources "src/lvgl9/esp_lvgl_port_disp.c" esp_vision_lvgl_display_index)
+        if(esp_vision_lvgl_display_index EQUAL -1)
+            message(FATAL_ERROR "LVGL display source was not found in lvgl_port_lib")
+        endif()
+        list(REMOVE_AT esp_vision_lvgl_port_sources ${esp_vision_lvgl_display_index})
+        list(APPEND esp_vision_lvgl_port_sources "${esp_vision_lvgl_display_copy}")
+        set_property(TARGET lvgl_port_lib PROPERTY SOURCES "${esp_vision_lvgl_port_sources}")
     endif()
-    list(FIND esp_vision_lvgl_port_sources "src/lvgl9/esp_lvgl_port_disp.c" esp_vision_lvgl_display_index)
-    if(esp_vision_lvgl_display_index EQUAL -1)
-        message(FATAL_ERROR "LVGL display source was not found in lvgl_port_lib")
-    endif()
-    list(REMOVE_AT esp_vision_lvgl_port_sources ${esp_vision_lvgl_display_index})
-    list(APPEND esp_vision_lvgl_port_sources "${esp_vision_lvgl_display_copy}")
-    set_property(TARGET lvgl_port_lib PROPERTY SOURCES "${esp_vision_lvgl_port_sources}")
     get_filename_component(esp_vision_micropython_dir "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
     target_include_directories(lvgl_port_lib PRIVATE
         "${esp_vision_lvgl_port_dir}/src/lvgl9" "${esp_vision_micropython_dir}" "${CMAKE_CURRENT_LIST_DIR}"

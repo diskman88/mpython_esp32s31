@@ -6,5 +6,5 @@
   ],
   "interface": "pwm",
   "signals": 1,
-  "note": "核对供电、脉宽和活动范围。"
+  "note": "优先使用 servo.Servo 和 write_angle()，结束时 deinit()。核对供电、脉宽和活动范围。"
 }

@@ -120,6 +120,9 @@ ESP-VISION 自有代码（``platform/``、大部分 ``modules/``、``boards/`` �
      - Component Registry
      - 模型推理运行时
      - MIT
+   * - `ESP-SR 2.6.0 <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0>`__
+     - 可选下载的中文语音识别和合成模型
+     - ESPRESSIF MIT，限乐鑫产品使用。发布包在每个语音目录附有组件许可。
    * - `ESP-DL human_face_detect / human_face_recognition <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/>`__
      - 单独下载的模型文件
      - 人脸检测、关键点与特征提取

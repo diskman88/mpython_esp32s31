@@ -120,6 +120,9 @@ The following table lists the direct dependencies most relevant to redistributio
      - Component Registry
      - Model inference runtime
      - MIT
+   * - `ESP-SR 2.6.0 <https://components.espressif.com/components/espressif/esp-sr/versions/2.6.0>`__
+     - Optional server downloads for Chinese speech recognition and synthesis
+     - ESPRESSIF MIT for Espressif products. The release includes the component license with each speech file.
    * - `ESP-DL human_face_detect / human_face_recognition <https://github.com/espressif/esp-dl/blob/6d3c4da1087d35916858dd0f9b3e9d6a85186e11/models/>`__
      - Separately downloaded weights
      - Face detection, landmarks and feature extraction

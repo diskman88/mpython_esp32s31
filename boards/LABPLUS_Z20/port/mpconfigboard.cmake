@@ -1,5 +1,9 @@
 set(IDF_TARGET esp32s3)
 
+if(NOT DEFINED ESP_VISION_ENABLE_LVGL_EXPERIMENTAL)
+    set(ESP_VISION_ENABLE_LVGL_EXPERIMENTAL ON)
+endif()
+
 set(SDKCONFIG_DEFAULTS
     boards/sdkconfig.base
     boards/sdkconfig.ble
