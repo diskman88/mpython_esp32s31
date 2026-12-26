@@ -103,6 +103,7 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Set the Z20 R1 driving example to 80% for forward, reverse and PID base speed, and 45% for turns.
 - Expand the Labplus Z20 FAT partition to 9,588 KiB and resize the application partition to 6,732 KiB. Back up `/flash` before migrating from FAT offset `0x810000` to `0x6A3000`.
 - Use 100 kHz for Ledong Max S31 audio and shared I2C0 transfers, including the first `machine.I2C(0)` call. Other frequencies on this bus raise `ValueError`.
 

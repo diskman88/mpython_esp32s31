@@ -15,9 +15,9 @@ BG, PANEL, TRACK = 0x0843, 0x10C6, 0x21EB
 WHITE, MUTED, CYAN, GREEN, GOLD = 0xFFFF, 0x9D56, 0x26DF, 0x3F70, 0xFDC6
 
 
-SPEED = 35        # 手动前进、后退速度（%）
-TURN = 30         # 原地转向速度（%）
-PID_SPEED = 30    # 从控 PID 基础速度（%）
+SPEED = 80        # 手动前进、后退速度（%）
+TURN = 45         # 原地转向速度（%）
+PID_SPEED = 80    # 从控 PID 基础速度（%）
 TIMEOUT_MS = 250  # 手动控制未收到续帧时停车
 
 # 左轮、右轮。正数前进，负数后退。
