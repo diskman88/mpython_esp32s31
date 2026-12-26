@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max: replace these placeholders before running the example.
+# Labplus: replace these placeholders before running the example.
 import network
 import time
 

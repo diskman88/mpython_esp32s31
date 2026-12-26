@@ -11,6 +11,12 @@
   "signals": [
     "SIG"
   ],
-  "note": "比较磁铁靠近和远离时的电平。",
-  "activeLevel": null
+  "note": "乐动款高电平有效。比较磁铁靠近和远离时的电平。",
+  "activeLevel": 1,
+  "products": [
+    {
+      "name": "门磁开关",
+      "path": "传感器类/门磁开关.html"
+    }
+  ]
 }

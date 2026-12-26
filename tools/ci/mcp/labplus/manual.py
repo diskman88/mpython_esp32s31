@@ -239,7 +239,7 @@ def render(src, folder):
         external += table(['接口', 'I²C 总线与接线'], routes)
         external += '同一控制器同时只能使用一组引脚。插座线序请查阅引脚与接口页。\n\n'
     external += table(['模块', '候选接口', '调用方式', '使用条件'],
-                      ([m['name'], '、'.join(m['candidatePorts']), m['api'], m.get('note')]
+                      ([m['name'] + ' ' + '、'.join(x['name'] for x in m.get('products', [])), '、'.join(m['candidatePorts']), m['api'], m.get('note')]
                        for m in board['externalModules']))
     intro = [page('start', '第一个实验', start), page('hardware', '板载外设', hardware),
              page('external', '扩展模块', external)]

@@ -1,14 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max: QMI8658 angular velocity in degrees per second.
+# Ledong Max: SC7U22 angular velocity in degrees per second.
 from mpython import MOTION, gyroscope, imu
 import time
 
 try:
-    gyroscope.set_range(MOTION.Gyroscope.RANGE_256_DPS)
-    # Optional: set_ODR() selects the QMI8658 output-data-rate register value.
-    # gyroscope.set_ODR(6)
+    gyroscope.set_range(MOTION.Gyroscope.RANGE_250_DPS)
     # set_offset() saves degree/s offsets to NVS. Uncomment after calibration:
     # gyroscope.set_offset(x=0.0, y=0.0, z=0.0)
     # gyroscope.get_nvs_offset() reloads saved values from NVS.

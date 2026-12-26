@@ -30,6 +30,105 @@ try {
   const versions = await call(c, 'list_firmware_versions', {})
   assert.deepEqual(versions.firmwareVersions, [firmwareVersion])
   const ask = async (name, args) => (await call(c, name, { ...select, ...args })).result
+  for (const b of pack.boards) {
+    if (b.examples.some(e => e.id === 'mpython_iot_check')) {
+      const target = { board:b.id, profile:b.profile, firmwareVersion }
+      for (const lang of ['zh_CN', 'en']) {
+        const guide = (await call(c, 'get_concept', {...target, lang, topic:'mpython-iot'})).result
+        assert.match(guide.body, /iot\.mpython\.cn/)
+        const advice = (await call(c, 'get_programming_guide', {...target, lang, topics:['network']})).result
+        assert.ok(advice.sections.some(s => s.concept === 'mpython-iot' && s.example === 'mpython_iot_check'))
+      }
+    }
+    const accessory = b.externalModules.find(m => m.id === 'k230')
+    if (b.inventory && !b.inventory.modules.k230) {
+      assert.ok(!accessory && !b.guides.some(g => g.id === 'k230'))
+      assert.ok(!b.examples.some(e => e.id.startsWith('k230_')))
+      continue
+    }
+    if (!['LABPLUS_LEDONG_MAX_S31','LABPLUS_Z20','LABPLUS_MPYTHON_V3_S3','LABPLUS_LEDONG_V2_S3'].includes(b.id)) continue
+    const get = async (name, args) => (await call(c, name, { board:b.id, profile:b.profile, firmwareVersion, ...args })).result
+    assert.equal(accessory.driverScope, 'shared')
+    const routes = async args => (await get('find_available_ports', { id:'k230', ...args })).uartRoutes
+    const ledongV2 = b.id === 'LABPLUS_LEDONG_V2_S3'
+    const socket = ledongV2 || b.id === 'LABPLUS_LEDONG_MAX_S31'
+    assert.equal(accessory.uartRouting, socket ? 'connector' : 'gpio')
+    assert.equal((await routes({tx:'P0',rx:'P3'})).length, socket ? 0 : 1)
+    assert.equal((await routes({tx:'P0',rx:b.pinMap.P0})).length, 0)
+    assert.equal((await routes({tx:'P5',rx:'P1'})).length, 0)
+    assert.equal((await routes({tx:'P0',rx:'P1',occupiedPins:['P1']})).length, 0)
+    if (socket) assert.equal((await routes({})).length, ledongV2 ? 4 : 3)
+    if (ledongV2) {
+      assert.equal((await routes({tx:'P8',rx:'P9'})).length, 1)
+      for (const query of ['乐动掌控V2','乐动掌控2.0','乐动掌控二代']) {
+        const rows = await call(c, 'list_boards', {firmwareVersion, query})
+        assert.deepEqual(rows.map(r=>r.board), [b.id])
+        assert.equal((await get('search_docs', {query}))[0].id, b.id)
+      }
+      for (const [pin,gpio] of [['P7',16],['P8',8],['P9',9],['P16',47]]) {
+        assert.equal((await get('resolve_pin',{pin})).gpio,gpio)
+      }
+      for (const query of ['mpython.touch_keys','mpython.motor.set_speed','mpython.battery.voltage']) {
+        assert.equal((await get('get_api',{query})).id,query)
+      }
+      assert.equal((await get('get_api',{query:'lcd_touch.Touch.read'})).available,false)
+      if (b.inventory) {
+        assert.equal((await get('plan_display',{scene:'widgets'})).example,'v2_lvgl_buttons')
+        assert.equal((await get('plan_display',{scene:'camera'})).example,'v2_camera')
+      }
+    }
+    const find = args => get('find_available_ports', {id:'k230', ...args})
+    assert.deepEqual((await find({})).askUserFor, socket ? undefined : ['tx','rx'])
+    assert.deepEqual((await find({tx:'P0'})).askUserFor, socket ? undefined : ['rx'])
+    assert.deepEqual((await find({rx:'P1'})).askUserFor, socket ? undefined : ['tx'])
+    assert.equal((await find({tx:'P0',rx:'P1'})).askUserFor, undefined)
+    for (const lang of ['zh_CN','en']) {
+      const guide = await get('get_programming_guide', {lang})
+      const prompt = lang === 'zh_CN' ? '摄像头 RX 接主控哪个引脚' : 'ask which host TX pin'
+      assert.equal(guide.sections.some(s=>s.text.includes(prompt)), !socket)
+    }
+    for (const [tx,rx] of socket ? [['P0','P1'],['P2','P3'],['P6','P4']] : [['P4','P9'],['P1','P0']]) {
+      const [route] = await routes({tx,rx})
+      assert.deepEqual([route.tx,route.rx],[b.pinMap[tx],b.pinMap[rx]])
+      const placement = { id:'k230', port:route.port }
+      assert.equal((await get('check_module_compatibility',placement)).status,'conditional')
+      assert.equal((await get('check_module_compatibility',{...placement,occupiedPins:[tx]})).status,'conflict')
+    }
+    assert.deepEqual(b.guides.filter(g => g.id === 'k230').map(g => g.lang).sort(), ['en','zh_CN'])
+    for (const id of ['AI摄像头4.0','K230版AI摄像头','K230D AI摄像头','AI摄像头','4.0','K230','K230D']) {
+      assert.equal((await get('get_external_module',{id})).driver,'k230')
+      assert.ok((await get('search_docs',{query:id})).some(item => item.id === 'k230'))
+    }
+    assert.equal((await get('get_external_module',{id:'labplus-ai/k230d/4.0'})).camera.processor,'K230D')
+    assert.equal((await get('get_api',{query:'k230.K230.read'})).id,'k230.K230.read')
+    assert.match((await get('get_example',{query:'k230_qrcode'})).code,/from k230 import K230/)
+    for (const query of ['k230_qrcode','k230_face','k230_people','k230_gesture','k230_objects','k230_face_modes','k230_lab','k230_model']) {
+      const sample = await get('get_example', { query })
+      assert.ok(sample.code.includes('PIN_MAP["P0"]') && sample.code.includes('PIN_MAP["P1"]'))
+    }
+  }
+  const v3 = pack.boards.find(b => b.id === 'LABPLUS_MPYTHON_V3_S3')
+  if (v3) {
+    const get = async (name, args) => (await call(c, name, { board:v3.id, firmwareVersion, ...args })).result
+    for (const query of ['掌控板3.0', '掌控板V3', 'mpython_v3', 'mpython v3']) {
+      const rows = await call(c, 'list_boards', { firmwareVersion, query })
+      assert.deepEqual(rows.map(r => r.board), [v3.id])
+      assert.equal((await get('search_docs', { query }))[0].id, v3.id)
+    }
+    for (const [pin, gpio] of [['P7', 8], ['P10', 6], ['P12', 21]]) {
+      const contact = await get('resolve_pin', { pin })
+      assert.equal(contact.gpio, gpio)
+      assert.ok(contact.reserved)
+    }
+    for (const query of ['mpython.rgb.write', 'mpython.sound.read', 'mpython.light.read', 'mpython.touchpad_p.read']) {
+      assert.equal((await get('get_api', { query })).id, query)
+    }
+    assert.equal((await get('get_api', { query:'lcd_touch.Touch.read' })).available, false)
+    if (v3.inventory) {
+      assert.equal((await get('plan_display', { scene:'widgets' })).example, 'v3_lvgl_buttons')
+      assert.equal((await get('get_example', { query:'v3_voice_colors' })).requires.files.length, 2)
+    }
+  }
   const z20 = pack.boards.find(b => b.id === 'LABPLUS_Z20')
   if (z20) {
     const z = { board: z20.id, firmwareVersion }
@@ -203,7 +302,7 @@ try {
   assert.equal((await ask('check_pin_capability',{pin:42,mode:'adc'})).supported,true)
   assert.deepEqual((await ask('check_pin_conflicts',{pins:[42,42,61,99]})).conflicts.map(c=>c.reason),
     ['DUPLICATE','RESERVED','UNKNOWN_PIN'])
-  assert.equal((await ask('list_external_modules',{})).filter(m=>m.driverScope==='generic').length,19)
+  assert.equal((await ask('list_external_modules',{})).filter(m=>m.driverScope==='generic').length,27)
   assert.equal((await ask('check_module_compatibility',{id:'relay',port:'GPIO42/43',mode:'pwm'})).status,'conflict')
   assert.deepEqual((await ask('find_available_ports',{id:'led',mode:'pwm'})).candidatePorts,['GPIO42/43','GPIO44/45','GPIO46/47'])
   assert.equal((await ask('get_api',{query:'mpython.PIN_MAP'})).value.P0,42)
@@ -216,7 +315,14 @@ try {
   assert.equal((await ask('check_pin_capability',{pin:'P6',mode:'adc'})).supported,true)
   assert.equal((await ask('find_available_ports',{id:'led',occupiedPins:['P1']})).candidatePorts.includes('GPIO42/43'),false)
   assert.equal((await ask('get_external_module',{id:'led'})).driver,'machine')
-  assert.equal((await ask('get_external_module',{id:'water_level'})).source,'modules/labplus/water_level.py')
+  assert.equal((await ask('get_external_module',{id:'water_level'})).source,'machine')
+  if (pack.boards.find(b=>b.id===board).externalModules.some(m=>m.id==='digital_tracker')) {
+    assert.equal((await ask('get_external_module',{id:'循迹传感器(数字)'})).options[0].modes.length,2)
+    assert.equal((await ask('get_external_module',{id:'RGB灯带成品(7灯)'})).product.pixels,7)
+    assert.equal((await ask("get_external_module",{id:"RGB LED(4灯)"})).product.pixels,4)
+    assert.deepEqual((await ask('find_available_ports',{id:'电流传感器'})).askUserFor,['address'])
+    assert.ok((await ask('find_available_ports',{id:'电流传感器',address:109})).candidatePorts.length)
+  }
   assert.equal((await ask('get_api',{query:'mpython.MPythonPin'})).available,false)
   assert.equal((await ask('get_api',{query:'hcsr04.HCSR04'})).integerPin,'gpio')
   const inventory=await ask('list_firmware_modules',{})

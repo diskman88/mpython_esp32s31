@@ -1,0 +1,17 @@
+{
+  "id": "ledong_color",
+  "name": "乐动颜色传感器",
+  "provides": [
+    "sensing.rgb"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "靠近物体并遮挡环境光。未就绪返回 None，成功返回 R、G、B 三个分量。",
+  "address": 10,
+  "products": [
+    {
+      "name": "颜色传感器",
+      "path": "传感器类/颜色传感器.html"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "ledong_mp3",
+  "name": "WT2003H4-16S 音乐播放模块",
+  "provides": [
+    "audio.serial_mp3"
+  ],
+  "interface": "uart",
+  "signals": 2,
+  "note": "外接播放器自带存储。串口 9600，8N2，按曲目编号播放。",
+  "baudrate": 9600,
+  "stopBits": 2,
+  "products": [
+    {
+      "name": "音乐播放MP3",
+      "path": "执行器类/MP3音乐播放.html"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "asrpro",
+  "name": "ASRPRO 离线语音识别",
+  "provides": [
+    "audio.asr_external"
+  ],
+  "interface": "uart",
+  "signals": 2,
+  "note": "外接串口识别模块返回十进制指令编号，需配合词条表。默认 115200，实物配置为 9600 时同步修改。",
+  "baudrate": 115200,
+  "products": [
+    {
+      "name": "语音识别模块",
+      "path": "传感器类/语音识别模块.html"
+    }
+  ]
+}

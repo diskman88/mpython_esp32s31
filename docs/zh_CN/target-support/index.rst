@@ -34,6 +34,22 @@ API 导航和芯片相关的符号条件会根据这些构建文件生成。因�
 
 芯片文档描述当前开发板配置共同采用的默认能力。自定义开发板或修改编译选项后的固件可能与已发布芯片页面不同；发生差异时应以固件配置为准。
 
+Labplus Ledong V2
+-----------------
+
+乐动掌控V2 使用 ``idf.py --board LABPLUS_LEDONG_V2_S3 build`` 构建，固件前缀为 ``labplus_ledong_v2``。主控为 ESP32-S3，配备 16 MiB Flash 和 8 MiB 四线 PSRAM。320 × 172 的 JD9853 使用 SPI，片选固定为低电平。屏幕复位回调通过共享 I²C0 向扩展板 STM8（``0x11``）发送 ``0x04``。使用屏幕时请保持扩展板连接。用 ``mpython.touch_keys()`` 读取 FT6146 的六个独立触摸键。
+
+上电或硬件复位时显示原版“乐动掌控 2.0”开机图。应用从 ``0x10000`` 开始，占 6,828 KiB。其余 9,492 KiB 分给 FAT 文件系统，起点为 ``0x6BB000``。语音识别与合成模型从 ``/flash/models/`` 加载。迁移旧分区前请备份文件。
+
+用 ``sensor`` 采集 GC0328 的 QVGA 或 QQVGA 图像，可选 RGB565 或灰度。四个通用接口分别为 P0/P1、P2/P3、P4/P6、P8/P9。两个 I²C 插座共享 GPIO43/44。用 ``mpython.motor.set_speed(1, 0)`` 停止 M1，用 ``mpython.battery.voltage()`` 读取毫伏值。
+
+Labplus mPython V3
+------------------
+
+使用 ``idf.py --board LABPLUS_MPYTHON_V3_S3 build`` 构建。掌控板3.0（掌控板V3）采用 ESP32-S3、16 MiB Flash 和 8 MiB 四线 PSRAM。320 × 172 的 JD9853 彩屏支持 display 和 LVGL。六个电容键与屏幕独立。使用 ``mpython`` 读取按键、光线、声音、运动和磁场数据，控制三颗 RGB 灯。I²C0 使用 GPIO43（SCL）和 GPIO44（SDA）。USB-OTG 提供 CDC 与 MSC。
+
+选择与设备和版本匹配的 ``labplus_mpython_v3`` 镜像。仅更新应用前先核对分区表。从旧固件迁移前请备份文件。
+
 Labplus Z20
 ------------
 
@@ -158,7 +174,7 @@ MFRC522 读卡器
 乐动掌控Max 六轴和气压计
 ---------------------------
 
-``mpython.imu.read()`` 按传感器原始轴方向返回 ``(ax, ay, az, gx, gy, gz, temperature)``，单位分别为 m/s²、度/秒和 °C。首次读取会等待加速度与角速度数据就绪。``mpython.barometer.read()`` 返回 ``(temperature, pressure)``，单位为 °C 和 Pa。外接同款器件可用 ``qmi8658.QMI8658(bus, address=0x6b)`` 和 ``spl06.SPL06(bus, address=0x76)``，备选地址分别为 ``0x6a`` 和 ``0x77``。
+乐动 MAX 的 SC7U22 使用 I²C0 地址 0x18。``mpython.imu.read()`` 返回 ``ax, ay, az, gx, gy, gz``，前三项单位为 m/s²，后三项为 °/s。旧程序需移除第七项芯片温度。默认量程为 ±4 g 和 ±250 °/s。``mpython.barometer.read()`` 返回温度（°C）和气压（Pa）。独立的 SPL06 可使用 0x76 或 0x77。
 
 乐动掌控Max mpython 外设入口
 --------------------------------
@@ -167,7 +183,7 @@ MFRC522 读卡器
 
 固件内置的 ``mpython`` 在首次使用时将 ``mpython.i2c()`` 传给传感器和控制器驱动。旧的独立模块 ``imu``、``barometer``、``magnetometer``、``light``、``shield`` 已移除。板载器件直接使用下方的板载对象，无需重复实例化。RFID 读卡器按需初始化。初始化和读写错误会向调用者报告。
 
-参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程或 ODR 时会同步公共驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。本板 QMI8658 未连接中断，``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 默认使用板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
+参考项目风格的 ``motion``、``accelerometer``、``gyroscope``、``magnetic`` 和 ``light`` 对象在首次使用时初始化，共用现有板级驱动和 Board Manager 的 I²C0；也可使用 ``MOTION``、``Magnetic`` 和 ``LTR_308ALS`` 类。加速度单位为 g，角速度为度/秒，磁场轴和磁场强度单位为 mG，轴方向与参考项目一致。修改加速度计和陀螺仪量程 时会同步公共驱动的换算状态。两者的 ``set_offset()`` 将指定偏移写入 NVS；``magnetic.calibrate()`` 会显示两步操作提示、每步采样 15 秒，并将结果保存在内存中。旧接口 ``get_fw_version()``、``set_resolution()``、``set_ODR()``、``wom_config()`` 和 ``irq()`` 会抛出 ``NotImplementedError``。``LTR_308ALS(i2c_bus=None, gain=1)`` 默认使用板载 I²C0，增益索引 0–4 对应 1×、3×、6×、9×、18×；更换增益前需释放已有光照实例。单个传感器、RFID 和按键示例位于 ``example/06-Peripherals/Sensors/``。
 
 ``mpython.i2c()`` 返回共享板载 I²C0。``mpython.deinit()`` 释放板载控制器、传感器和 RFID 资源。显示、Wi-Fi 和外接 GPIO 由创建它们的程序管理。
 

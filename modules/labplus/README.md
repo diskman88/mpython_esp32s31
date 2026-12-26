@@ -14,8 +14,12 @@
 | 上游库 | 主控 `manifest.py` 的 `require()` | DHT11、DS18B20、WS2812 分别使用 dht、ds18x20、neopixel。常规示例直接调用这些库。仅在指定教学环境中使用 educore 适配器。 |
 | 板级适配 | [乐动掌控Max 板级模块](../../boards/LABPLUS_LEDONG_MAX_S31/mpython.py) | 在 `PIN_MAP` 登记本板 P 标签。公共 GPIO 驱动调用板级 `_gpio` 校验原生编号和保留用途，不重复转换。 |
 | 公共 RFID | [原生绑定](../py_rfid.c)、[MFRC522 驱动](../../platform/rfid.c)、本目录的 `mfrc.py` | 板载和外接共用 `rfid.Reader`。可选的 `mfrc` 兼容层提供十进制卡号。 |
-| 传感器和控制器 | `qmi8658.QMI8658`、`ltr308.LTR308`、`mmc5603.MMC5603`、`spl06.SPL06`、`stm8.STM8` | 首个参数传入 I²C 实例。板载设备直接用 `mpython` 的实例，避免重复配置。 |
+| 传感器和控制器 | `sc7u22.SC7U22`、`qmi8658.QMI8658`、`ltr308.LTR308`、`mmc5603.MMC5603`、`spl06.SPL06`、`stm8.STM8` | 首个参数传入 I²C 实例。板载设备直接用 `mpython` 的实例，避免重复配置。 |
 | 板载实例 | 板级 `mpython` | 管理默认总线选择、单位换算、校准和板载实例。使用 STM8 时在 `finally` 中调用 `deinit()` 停机。乐动掌控Max 还通过 `ESP_VISION_ENABLE_STM8_STOP` 启用软复位停机。 |
+
+## AI摄像头4.0
+
+公共驱动 [k230.py](k230.py) 只接收调用者配置的 UART。乐动 MAX、乐动掌控V2、Z20 和掌控板 V3 均冻结该驱动。[二维码示例](../../example/labplus/serial/k230_qrcode.py) 允许自选 TX/RX，P0/P1 为示例。板级 uartRouting 为 connector 时按物理插座限制接线，为 gpio 时按独立可用引脚选择。增加主控时核对 UART 能力并在板级 manifest.py 和 knowledge/modules.json 中启用，保留统一的 [模块定义](../../knowledge/modules/k230/module.json)。
 
 ## 为每块板选择模块
 

@@ -1,0 +1,40 @@
+{
+  "id": "k230",
+  "name": "AI摄像头4.0",
+  "aliases": [
+    "K230版AI摄像头",
+    "K230D AI摄像头",
+    "AI摄像头 4.0",
+    "AI摄像头",
+    "4.0",
+    "K230",
+    "K230D",
+    "外接 AI 摄像头 4.0（K230D）",
+    "K230D 4.0",
+    "K230 4.0",
+    "AI 摄像头 4.0",
+    "AI摄像4.0"
+  ],
+  "keywords": [
+    "AI摄像头",
+    "4.0",
+    "K230",
+    "K230D",
+    "外接摄像头",
+    "K230D 4.0",
+    "AI Camera 4.0"
+  ],
+  "provides": [
+    "sensing.vision"
+  ],
+  "interface": "uart",
+  "signals": 2,
+  "note": "Labplus 自研 K230/K230D AI摄像头4.0。摄像头端推理，主控读取结果。默认 1152000 波特、8N1，建议 rxbuf=4096。TX 和 RX 交叉连接并共地，接线前核对电平与供电。仅适用于配套通信固件。",
+  "camera": {
+    "family": "labplus-ai",
+    "processor": "K230D",
+    "version": "4.0",
+    "protocol": "labplus-k230-uart",
+    "wiki": "https://wiki.labplus.cn/src/products/aicamera-k230d/index.html"
+  }
+}

@@ -37,6 +37,7 @@
 extern "C" {
 #include "extmod/vfs.h"
 #include "py/mperrno.h"
+#include "py/mpthread.h"
 #include "py/obj.h"
 #include "py/runtime.h"
 #include "py/stream.h"
@@ -70,6 +71,7 @@ typedef struct {
     dl::detect::ESPDetPostProcessor *postprocessor;
     float score_thr;
     float nms_thr;
+    bool running;
 } espdl_espdet_obj_t;
 
 typedef struct {
@@ -158,8 +160,16 @@ static void espdl_espdet_destroy(espdl_espdet_obj_t *self)
     espdl_free_model_data(&self->model_data);
 }
 
+static void espdl_espdet_check_idle(espdl_espdet_obj_t *self)
+{
+    if (self->running) {
+        mp_raise_OSError(MP_EBUSY);
+    }
+}
+
 static void espdl_espdet_ensure_active(espdl_espdet_obj_t *self)
 {
+    espdl_espdet_check_idle(self);
     if ((self->model == nullptr) || (self->image_preprocessor == nullptr) || (self->postprocessor == nullptr)) {
         mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("ESPDet object is deinitialized"));
     }
@@ -843,6 +853,7 @@ static mp_obj_t espdl_espdet_make_new(const mp_obj_type_t *type, size_t n_args, 
     self->model = nullptr;
     self->image_preprocessor = nullptr;
     self->postprocessor = nullptr;
+    self->running = false;
     self->score_thr = score_thr;
     self->nms_thr = nms_thr;
 
@@ -884,11 +895,19 @@ static mp_obj_t espdl_espdet_detect(mp_obj_t self_in, mp_obj_t img_in)
     dl::image::img_t dl_img = espdl_make_dl_image(img);
 
     self->image_preprocessor->preprocess(dl_img);
+    // Preprocessing has copied the input into the model. Keep Python objects
+    // and result conversion under the GIL, but let preview run during inference.
+    const int width = img->w;
+    const int height = img->h;
+    self->running = true;
+    MP_THREAD_GIL_EXIT();
     self->model->run();
+    MP_THREAD_GIL_ENTER();
+    self->running = false;
     self->postprocessor->clear_result();
     self->postprocessor->postprocess();
 
-    std::list<dl::detect::result_t> &results = self->postprocessor->get_result(img->w, img->h);
+    std::list<dl::detect::result_t> &results = self->postprocessor->get_result(width, height);
     return espdl_detect_results_to_list(results);
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(espdl_espdet_detect_obj, espdl_espdet_detect);
@@ -928,6 +947,7 @@ static MP_DEFINE_CONST_FUN_OBJ_KW(espdl_espdet_set_thresholds_obj, 1, espdl_espd
 static mp_obj_t espdl_espdet_deinit(mp_obj_t self_in)
 {
     espdl_espdet_obj_t *self = (espdl_espdet_obj_t *)MP_OBJ_TO_PTR(self_in);
+    espdl_espdet_check_idle(self);
     espdl_espdet_destroy(self);
     return mp_const_none;
 }

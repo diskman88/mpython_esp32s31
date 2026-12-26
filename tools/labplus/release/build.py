@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
-"""Create an offline deployment archive for one validated Labplus application."""
+"""Create an offline deployment archive for validated Labplus applications."""
 import argparse
 import hashlib
+from html import escape
 import json
 import re
 import shutil
@@ -16,12 +17,23 @@ from plugin import ROOT, pack
 
 # chip name, IDF image ID, Device Core family, application capacity, partition digest
 LAYOUTS = {
+    'LABPLUS_LEDONG_V2_S3': ('esp32s3', 9, 0x3253, 0x6ab000,
+                               '598363561990006f45673c813db02fc505d3eeeccb1dc6ca561632076fa6c079'),
+    'LABPLUS_MPYTHON_V3_S3': ('esp32s3', 9, 0x3253, 0x693000,
+                               'f409a58d987248a949e2d7761e74ff2a4c4fa4f955cc9f820677c59c4d9da88d'),
     'LABPLUS_Z20': ('esp32s3', 9, 0x3253, 0x693000,
                     'f409a58d987248a949e2d7761e74ff2a4c4fa4f955cc9f820677c59c4d9da88d'),
     'LABPLUS_LEDONG_MAX_S31': ('esp32s31', 0x20, 0x3231, 0x87d000,
                                '1c831e4f9c532e65734ef82da1e2f52004b7dde0b2de34c9c3000240a40dacb7'),
 }
 HERE = Path(__file__).resolve().parent
+
+
+def firmware_prefix(board):
+    return {
+        'LABPLUS_MPYTHON_V3_S3': 'labplus_mpython_v3',
+        'LABPLUS_LEDONG_V2_S3': 'labplus_ledong_v2',
+    }.get(board, board.lower())
 
 
 def run(*cmd):
@@ -62,7 +74,7 @@ def firmware(build, public):
             or board.encode() + b'\0' not in payload or version.encode() + b'\0' not in payload):
         raise ValueError('Board, version, application or partition layout mismatch')
     sha = hashlib.sha256(payload).hexdigest()
-    filename = f'{board.lower()}-{version}-{chip}-16MB-app-{sha[:12]}.bin'
+    filename = f'{firmware_prefix(board)}-{version}-{chip}-16MB-app-{sha[:12]}.bin'
     target = public / 'firmware' / board / version / filename
     for path in (ROOT, Path.home(), build):
         if any(name.encode() in payload for name in (str(path), path.as_posix())):
@@ -86,7 +98,9 @@ def firmware(build, public):
 
 def reuse_plugin(source, runtime, dest):
     meta = json.loads((source / 'latest.json').read_bytes())
-    if meta['name'] != '@labplus/plugin' or not re.fullmatch(r'labplus-plugin-\d+\.\d+\.\d+\.tgz', meta['file']):
+    expected = json.loads((ROOT / 'host/labplus-plugin/package.json').read_bytes())
+    if (meta['name'] != expected['name'] or meta['version'] != expected['version']
+            or meta['file'] != f"labplus-plugin-{expected['version']}.tgz"):
         raise ValueError('Unexpected plugin')
     archive = source / meta['file']
     if digest(archive) != meta['sha256'] or archive.stat().st_size != meta['bytes']:
@@ -99,13 +113,13 @@ def reuse_plugin(source, runtime, dest):
     shutil.copyfile(source / 'latest.json', dest / 'latest.json')
 
 
-def companion(source, public, backend, primary):
+def companion(source, public, backend, boards):
     """Re-index a previously published application without changing its bytes or API inventory."""
     catalog = public / 'firmware/catalog.json'
     releases = json.loads(catalog.read_bytes())
     entry, = json.loads((source / 'catalog.json').read_bytes())['releases']
     board, version, image = entry['board'], entry['version'], entry['image']
-    if board == primary or board not in LAYOUTS or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,30}', version):
+    if board in boards or board not in LAYOUTS or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,30}', version):
         raise ValueError('Expected another qualified board')
     chip, image_id, family, size, table_sha = LAYOUTS[board]
     app = source / 'esp-vision.bin'
@@ -122,7 +136,7 @@ def companion(source, public, backend, primary):
             or image['partitionSize'] != size or image['chipFamily'] != family or image['offset'] != 0x10000
             or int.from_bytes(app.read_bytes()[12:14], 'little') != image_id):
         raise ValueError('Companion board, firmware or knowledge mismatch')
-    name = f'{board.lower()}-{version}-{chip}-16MB-app-{sha[:12]}.bin'
+    name = f'{firmware_prefix(board)}-{version}-{chip}-16MB-app-{sha[:12]}.bin'
     target = public / 'firmware' / board / version / name
     target.parent.mkdir(parents=True)
     shutil.copyfile(app, target)
@@ -142,7 +156,7 @@ def main():
     parser.add_argument('runtime', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--plugin-files', type=Path)
-    parser.add_argument('--companion', type=Path)
+    parser.add_argument('--companion', type=Path, action='append', default=[])
     parser.add_argument('--esp-sr', type=Path)
     parser.add_argument('--esp-dl', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
@@ -168,14 +182,19 @@ def main():
     run('node', 'host/knowledge-mcp/scripts/bundle-labplus.mjs', backend)
     shutil.copyfile(snapshot, backend / 'labplus.json')
     boards = [board_id]
-    if args.companion:
-        boards.append(companion(args.companion.resolve(), public, backend, board_id))
+    for source in args.companion:
+        boards.append(companion(source.resolve(), public, backend, boards))
     for current in boards:
         run(sys.executable, '-B', 'tools/ci/mcp/labplus/manual.py', '--folder', wiki / current / 'standard',
             '--out', public / 'docs' / current)
     if args.esp_sr:
         stage(public / 'assets', args.esp_sr, args.esp_dl, args.ffmpeg)
-    links = ''.join(f'<section><h2>{key}</h2><a href="../wiki/{key}/standard/index.html">产品与示例</a>'
+    def label(key):
+        record, = json.loads((wiki / key / 'standard/labplus.json').read_bytes())['boards']
+        names = dict.fromkeys([record['name'], record.get('nameEn'), *record.get('aliases', []), key])
+        return escape(' · '.join(filter(None, names)))
+
+    links = ''.join(f'<section><h2>{label(key)}</h2><a href="../wiki/{key}/standard/index.html">产品与示例</a>'
                     f'<a href="../docs/{key}/index.html">编程手册</a></section>' for key in boards)
     if args.esp_sr:
         links += '<a href="../assets/catalog.json">音乐与模型目录</a>'
@@ -200,8 +219,10 @@ def main():
         digest(p) + '  ' + p.relative_to(tree).as_posix() + '\n'
         for p in sorted(tree.rglob('*')) if p.is_file()).encode())
     plugin_version = json.loads((public / 'plugin/latest.json').read_bytes())['version']
-    prefix = 'labplus_multi' if args.companion else board_id.lower()
-    archive = out / f'{prefix}-{version}-{data["snapshotVersion"][:8]}-plugin-{plugin_version}.tar.gz'
+    prefix = 'labplus_multi' if args.companion else firmware_prefix(board_id)
+    # Include every board and the service files in the multi-board release identifier.
+    identifier = digest(tree / 'SHA256SUMS') if args.companion else data['snapshotVersion']
+    archive = out / f'{prefix}-{version}-{identifier[:8]}-plugin-{plugin_version}.tar.gz'
     with tarfile.open(archive, 'w:gz') as tar:
         tar.add(tree, arcname='release')
     archive.with_suffix('.gz.sha256').write_bytes((digest(archive) + '  ' + archive.name + '\n').encode())

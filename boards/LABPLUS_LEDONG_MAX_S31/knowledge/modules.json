@@ -64,26 +64,6 @@
       "driver": "servo",
       "electricalVerified": false
     },
-    "water_level": {
-      "api": "water_level.WaterLevelSensor.detect",
-      "driver": "water_level",
-      "electricalVerified": false
-    },
-    "gas": {
-      "api": "gas.GasSensor.detect",
-      "driver": "gas",
-      "electricalVerified": false
-    },
-    "soil_humidity": {
-      "api": "soil_humidity.SoilHumiditySensor.detect",
-      "driver": "soil_humidity",
-      "electricalVerified": false
-    },
-    "ir_obstacle": {
-      "api": "ir_obstacle.IRObstacle.detect",
-      "driver": "ir_obstacle",
-      "electricalVerified": false
-    },
     "ambient_light": {
       "api": "ambient_light.AmbientLight.getLight",
       "driver": "ambient_light",
@@ -148,6 +128,12 @@
       "driver": "xgo",
       "electricalVerified": false
     },
+    "k230": {
+      "api": "k230.K230.read",
+      "driver": "k230",
+      "uartRouting": "connector",
+      "electricalVerified": false
+    },
     "camera-uart": {
       "api": "camera_uart.CameraUART.receive",
       "driver": "camera_uart",
@@ -162,5 +148,6 @@
   "genericIO": {
     "enabled": true,
     "exclude": []
-  }
+  },
+  "ledongModules": true
 }

@@ -14,8 +14,8 @@ def _write(data):
         from microbit import i2c
     except ImportError:
         import os
-        if os.uname().machine.split()[0] != "LABPLUS_Z20":
-            raise RuntimeError("expected a Z20 or micro:bit")
+        if os.uname().machine.split()[0] not in ("LABPLUS_Z20", "LABPLUS_MPYTHON_V3_S3"):
+            raise RuntimeError("expected Z20, mPython V3 or micro:bit")
         from mpython import i2c
         if i2c().writeto(_ADDRESS, data) != len(data):
             raise OSError("incomplete motor command")

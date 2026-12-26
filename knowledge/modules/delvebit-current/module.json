@@ -1,0 +1,17 @@
+{
+  "id": "delvebit-current",
+  "name": "DelveBit 电流",
+  "provides": [
+    "sensing.current"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "地址按实物拨码核实。有符号大端两字节除以 100，单位 A。",
+  "selectableAddress": true,
+  "products": [
+    {
+      "name": "电流传感器",
+      "path": "探究类/电流传感器.html"
+    }
+  ]
+}

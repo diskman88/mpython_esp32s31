@@ -5,5 +5,11 @@
     "sensing.ir_remote"
   ],
   "interface": "digital",
-  "signals": 1
+  "signals": 1,
+  "products": [
+    {
+      "name": "红外接收",
+      "path": "传感器类/红外接收模块.html"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "camera": {
-    "name": "摄像头",
+    "name": "内置摄像头",
     "category": "板载硬件"
   },
   "display.lcd": {
@@ -386,5 +386,65 @@
   "ai.face_recognition": {
     "name": "人脸身份识别",
     "category": "AI 与数值计算"
+  },
+  "sensing.thermistor": {
+    "name": "热敏电阻",
+    "category": "外接功能"
+  },
+  "actuator.buzzer": {
+    "name": "有源蜂鸣器",
+    "category": "外接功能"
+  },
+  "audio.play_trigger": {
+    "name": "语音录放",
+    "category": "外接功能"
+  },
+  "sensing.rgb": {
+    "name": "乐动颜色传感器",
+    "category": "外接功能"
+  },
+  "display.digits": {
+    "name": "四位数码管 TM1650",
+    "category": "外接功能"
+  },
+  "motor.encoder": {
+    "name": "编码电机驱动",
+    "category": "外接功能"
+  },
+  "audio.asr_external": {
+    "name": "ASRPRO 离线语音识别",
+    "category": "外接功能"
+  },
+  "audio.tts_external": {
+    "name": "CSK6011A 离线语音合成",
+    "category": "外接功能"
+  },
+  "audio.serial_mp3": {
+    "name": "WT2003H4-16S 音乐播放模块",
+    "category": "外接功能"
+  },
+  "sensing.ph": {
+    "name": "DelveBit pH",
+    "category": "外接功能"
+  },
+  "sensing.voltage": {
+    "name": "DelveBit 电压",
+    "category": "外接功能"
+  },
+  "sensing.conductivity": {
+    "name": "DelveBit 电导率",
+    "category": "外接功能"
+  },
+  "sensing.current": {
+    "name": "DelveBit 电流",
+    "category": "外接功能"
+  },
+  "sensing.field": {
+    "name": "DelveBit 磁感应强度",
+    "category": "外接功能"
+  },
+  "sensing.external_pressure": {
+    "name": "外接 SPL06 气压",
+    "category": "外接功能"
   }
 }

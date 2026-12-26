@@ -4,7 +4,7 @@
 
 # Board Manager dependencies must be known before the generator runs.
 set(LABPLUS_MODULE_SOURCES "${ESP_VISION_ROOT}/platform/labplus_reset.c")
-if(MICROPY_BOARD STREQUAL "LABPLUS_Z20")
+if(MICROPY_BOARD MATCHES "^(LABPLUS_Z20|LABPLUS_MPYTHON_V3_S3)$")
     list(APPEND LABPLUS_MODULE_SOURCES "${ESP_VISION_ROOT}/modules/py_ir_edges.c")
 endif()
 
@@ -88,7 +88,7 @@ macro(esp_vision_configure_board_modules)
 
     if(ESP_VISION_LEDONG_BOOT_PATH)
         set(ESP_VISION_LEDONG_BOOT_ASM "${CMAKE_BINARY_DIR}/ledong_boot.S")
-        configure_file("${ESP_VISION_BOARD_DIR}/ledong_boot.S.in" "${ESP_VISION_LEDONG_BOOT_ASM}" @ONLY)
+        configure_file("${ESP_VISION_ROOT}/cmake/ledong_boot.S.in" "${ESP_VISION_LEDONG_BOOT_ASM}" @ONLY)
         set_source_files_properties("${ESP_VISION_LEDONG_BOOT_ASM}" PROPERTIES OBJECT_DEPENDS "${ESP_VISION_LEDONG_BOOT_PATH}")
         target_sources(usermod_esp_vision_platform INTERFACE "${ESP_VISION_LEDONG_BOOT_ASM}")
     endif()

@@ -1,0 +1,17 @@
+{
+  "id": "dc01",
+  "name": "DC01 新版 PM2.5",
+  "provides": [
+    "sensing.dust"
+  ],
+  "interface": "uart",
+  "signals": 2,
+  "note": "带模块的探头用 UART 9600，等待上电稳定。无新有效帧时返回 None。",
+  "baudrate": 9600,
+  "products": [
+    {
+      "name": "细微颗粒物PM2.5(新版，模块+探头)",
+      "path": "传感器类/PM2.5（含模块）.html"
+    }
+  ]
+}

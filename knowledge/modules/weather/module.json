@@ -5,5 +5,13 @@
     "sensing.weather"
   ],
   "interface": "uart",
-  "signals": 2
+  "signals": 2,
+  "products": [
+    {
+      "name": "485通信",
+      "path": "通讯类/485.html"
+    }
+  ],
+  "baudrate": 4800,
+  "note": "485 转串口模块接主控 UART，风速风向探头接转换模块的 485 侧，采用 4800。禁止把 A/B 直接连到 GPIO。"
 }

@@ -12,7 +12,17 @@
   "signals": [
     "SIG"
   ],
-  "note": "数字输出控制亮灭，支持 PWM 的型号可调光。",
-  "activeLevel": null,
-  "automaticActivation": false
+  "note": "乐动款高电平有效。数字输出控制亮灭，支持 PWM 的型号可调光。",
+  "activeLevel": 1,
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "LED（红）",
+      "path": "执行器类/LED灯.html"
+    },
+    {
+      "name": "LED（绿）",
+      "path": "执行器类/LED灯-绿.html"
+    }
+  ]
 }

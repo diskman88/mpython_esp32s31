@@ -24,7 +24,7 @@ sha256sum -c labplus_*-*.tar.gz.sha256 &&
   bash panel.sh verify
 ```
 
-出现 `OK` 且没有错误说明文件校验通过。域名未定时先停在这里。当前下载清单含占位域名，安装时会替换。后台脚本不替你购买域名、开公网端口或申请证书。
+外层校验会显示 `OK`。内部 verify 成功时默认静默，可使用 `bash panel.sh verify && echo PACKAGE_OK` 确认。域名未定时先停在这里。当前下载清单含占位域名，安装时会替换。后台脚本不替你购买域名、开公网端口或申请证书。
 
 ## 2. 准备专用域名和 HTTPS
 
@@ -60,7 +60,7 @@ bash panel.sh check board.example.org && echo HTTPS_OK
 Windows 10/11 用户从 `/install/` 选择 WorkBuddy 或 Codex，按页面操作即可，无需预装 Node.js 或 npm。首次使用先启动一次 WorkBuddy，再从托盘退出。安装器自动配置 Skill 和 MCP，重启后由用户确认信任。Codex 需能在终端运行 codex.exe。详细维护步骤见 README.md。已有 Node.js 24+ 和 npm 的用户也可使用下面的命令。
 
 ```bash
-npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.2.0.tgz install workbuddy --base-url https://board.example.org --configure-workbuddy
+npx -y --ignore-scripts https://board.example.org/plugin/labplus-plugin-0.2.2.tgz install workbuddy --base-url https://board.example.org --configure-workbuddy
 ```
 
 ## 4. 更新与定位问题

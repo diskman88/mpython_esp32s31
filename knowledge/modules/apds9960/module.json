@@ -7,5 +7,12 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 57
+  "address": 57,
+  "products": [
+    {
+      "name": "手势传感器",
+      "path": "传感器类/手势传感器.html"
+    }
+  ],
+  "note": "乐动手势模块使用 APDS9960。不同于 PAJ7620 或摄像头识别。"
 }

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 
-# Ledong Max: read battery voltage from the onboard STM8 controller.
+# Ledong Max and Ledong V2: read battery voltage from the onboard STM8 controller.
 from mpython import battery, deinit
 import time
 

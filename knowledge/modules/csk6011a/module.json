@@ -1,0 +1,17 @@
+{
+  "id": "csk6011a",
+  "name": "CSK6011A 离线语音合成",
+  "provides": [
+    "audio.tts_external"
+  ],
+  "interface": "uart",
+  "signals": 2,
+  "note": "串口默认 115200，实物配置为 9600 时同步修改。中文先在电脑上转 GB2312 字节，等播完再发下一条。",
+  "baudrate": 115200,
+  "products": [
+    {
+      "name": "语音合成模块",
+      "path": "执行器类/语音合成模块.html"
+    }
+  ]
+}

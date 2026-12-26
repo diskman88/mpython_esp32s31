@@ -1,0 +1,14 @@
+{
+  "id": "dual_digital_input",
+  "options": [
+    {
+      "modes": [
+        "digital_in",
+        "digital_in"
+      ],
+      "interface": "digital",
+      "api": "machine.Pin.value",
+      "template": "DualDigitalInput"
+    }
+  ]
+}

@@ -83,10 +83,10 @@ Backends depend on ``boards/<BOARD>/boardconfig.h``, ``boards/<BOARD>/port/mpcon
      - P4 boards and ``ESP32_S31_CHATBOT``; some raw IDF system-console output remains independently configured.
    * - ``usb``
      - SoC/port provides USB device support and ``MICROPY_HW_USB_CDC`` is effective.
-     - ``ESP32_S3_EYE``, ``ESP32_S31_KORVO``, ``ESP32_S31_MOSAICO``, ``AtomS3R-M12``, ``LABPLUS_LEDONG_MAX_S31`` and ``LABPLUS_Z20``. P4 boards may expose both CDC and USJ according to SoC support.
+     - ``ESP32_S3_EYE``, ``ESP32_S31_KORVO``, ``ESP32_S31_MOSAICO``, ``AtomS3R-M12``, ``LABPLUS_MPYTHON_V3_S3``, ``LABPLUS_LEDONG_V2_S3``, ``LABPLUS_LEDONG_MAX_S31`` and ``LABPLUS_Z20``. P4 boards may expose both CDC and USJ according to SoC support.
    * - ``uart``
      - ``MICROPY_HW_ENABLE_UART_REPL`` enabled, using board pins/baud rate.
-     - Enabled on P4, ``ESP32_S3_EYE``, ``AtomS3R-M12``, ``ESP32_S31_KORVO``. Disabled on ``ESP32_S31_MOSAICO``, ``ESP32_S31_CHATBOT``, ``LABPLUS_LEDONG_MAX_S31`` and ``LABPLUS_Z20``.
+     - Enabled on P4, ``ESP32_S3_EYE``, ``AtomS3R-M12``, ``ESP32_S31_KORVO``. Disabled on ``ESP32_S31_MOSAICO``, ``ESP32_S31_CHATBOT``, ``LABPLUS_MPYTHON_V3_S3``, ``LABPLUS_LEDONG_V2_S3``, ``LABPLUS_LEDONG_MAX_S31`` and ``LABPLUS_Z20``.
    * - ``tcp``
      - ``ESP_VISION_ENABLE_TCP_TRANSPORT=1`` with an available WLAN driver.
      - Listener requires STA IPv4. Current ``ESP32_P4X_VISION`` port configuration disables WLAN; compiling TCP does not prove runtime network availability.
@@ -99,6 +99,8 @@ Distinguishing USB-Serial/JTAG from USB-OTG
 P4-EYE can expose USJ and OTG CDC simultaneously. Both may appear as ``ttyACM``, whose OS numbering is unstable. Identify interfaces through USB descriptors, VID/PID, serial number and board topology, then confirm device identity through ``hello``/``capabilities``.
 
 USJ and TinyUSB CDC use different peripherals/drivers. A hello response returns only to its actual ingress link, without duplication to the default interface. If one interface owns the session, the other can discover the device but acquisition returns busy.
+
+Z20, mPython V3 and Ledong V2 use USB-OTG CDC (programming, debugging and download requests) and MSC (Flash drive) at 303A:4003. ROM download uses USB Serial/JTAG at 303A:1001 without MSC. Older runtimes also used 303A:1001, which could bind the storage interface to a Windows JTAG driver. Use the updated Labplus plugin for automatic handoff and recheck board identity after enumeration. Avoid hard-coded COM numbers and driver replacement.
 
 The current P4-EYE runtime CDC PID is ``0x4003``. Some S3 builds use ``0x1001`` to select the esptool USB reset sequence; that Serial/JTAG-like PID does not give TinyUSB OTG CDC JTAG hardware capabilities. ROM mode may enumerate a different node, invalidating the original handle.
 

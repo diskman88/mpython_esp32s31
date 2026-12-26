@@ -9,5 +9,9 @@ class DelveBit:
         self.address = address
         self.i2c = i2c
 
+    def read_raw(self):
+        """Return the two original bytes without assuming scaling or signedness."""
+        return self.i2c.readfrom(self.address, 2)
+
     def common_measure(self):
-        return struct.unpack(">h", self.i2c.readfrom(self.address, 2))[0] / 100
+        return struct.unpack(">h", self.read_raw())[0] / 100

@@ -249,7 +249,8 @@ class CatalogTest(unittest.TestCase):
         group = next(g for g in build.wiki_topics()['examples'] if g['id'] == 'inference')
         root = build.ROOT / 'boards/LABPLUS_LEDONG_MAX_S31/knowledge/guides'
         examples = [dict(id=e['id'], code=build.read(build.ROOT / e['path']))
-                    for e in build.load(build.KNOWLEDGE / 'rules.json')['examples'] if e['id'] in group['items']]
+                    for e in build.load(build.KNOWLEDGE / 'rules.json')['examples'] if e['id'] in group['items']
+                    and 'LABPLUS_LEDONG_MAX_S31' in e['requires'].get('boards', ['LABPLUS_LEDONG_MAX_S31'])]
         for lang in ('zh_CN', 'en'):
             text = build.read(root / lang / (group['guide'] + '.md'))
             body, ids = build.guide_examples(text, examples, lang)
@@ -308,7 +309,12 @@ class CatalogTest(unittest.TestCase):
             return {e['id'] for e in build.examples_for(board, 'standard', {'examples': examples},
                                                         modules, symbols, compiled)}
 
-        self.assertEqual(available(modules), set(group['items']))
+        v2_only = {'v2_face_detect', 'v2_face_smooth'}
+        self.assertEqual(available(modules), set(group['items']) - v2_only)
+        with patch.dict(board, id='LABPLUS_LEDONG_V2_S3', capabilities=board['capabilities'] | {'runtime.thread'}):
+            modules.update({'_thread', 'mpython'})
+            self.assertEqual(available(modules) & v2_only, v2_only)
+            self.assertNotIn('v2_face_smooth', available(modules - {'_thread'}))
         self.assertEqual(available(modules - {'espdl'}), {'tf_sine', 'tf_person', 'tf_curve'})
         self.assertTrue(all(e['requires']['files'] for e in examples))
         board['capabilities'].remove('camera')
@@ -548,12 +554,14 @@ class CatalogTest(unittest.TestCase):
             self.assertFalse({'pins', 'ports', 'ledong_sensors', 'imu', 'magnetometer', 'light', 'shield', 'barometer'}
                              & b['modules'].keys())
             self.assertTrue({'motor.dc', 'power.battery_voltage'} <= set(b['capabilities']))
-            self.assertTrue({'qmi8658', 'mmc5603', 'ltr308', 'spl06', 'stm8'} <= b['modules'].keys())
+            self.assertTrue({'sc7u22', 'mmc5603', 'ltr308', 'spl06', 'stm8'} <= b['modules'].keys())
             self.assertNotIn('pins_remap_esp32', json.dumps(b))
             names = {s['id'] for group in b['modules'].values() for s in group}
             external = {m['id']: m for m in b['externalModules']}
-            self.assertTrue({'qmi8658.QMI8658.read', 'mmc5603.MMC5603.read', 'ltr308.LTR308.read',
+            self.assertTrue({'sc7u22.SC7U22.read', 'mmc5603.MMC5603.read', 'ltr308.LTR308.read',
                              'spl06.SPL06.read', 'stm8.STM8.set_motor', 'stm8.STM8.battery_mv'} <= names)
+            for key in ('gas', 'water_level', 'ir_obstacle', 'soil_humidity', 'thermistor'):
+                self.assertEqual(external[key]['api'], 'machine.ADC.read_u16')
             reader = external['mfrc522']
             self.assertEqual(reader['source'], 'modules/py_rfid.c')
             self.assertEqual(reader['driverScope'], 'shared')
@@ -564,8 +572,8 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(external['servo']['source'], 'modules/labplus/servo.py')
             self.assertEqual(external['ws2812']['driverScope'], 'library')
             for key in ('sht20', 'bluebit-ultrasonic', 'ambient_light', 'forece', 'delvebit-force',
-                        'solar', 'max30102', 'paj7620', 'apds9960', 'gas', 'water_level', 'ir_obstacle',
-                        'soil_humidity', 'hcsr04', 'ir-remote', 'pm25'):
+                        'solar', 'max30102', 'paj7620', 'apds9960', 'ledong_color', 'dc01',
+                        'asrpro', 'hcsr04', 'ir-remote', 'pm25'):
                 module = external[key]
                 self.assertEqual(module['driverScope'], 'shared')
                 self.assertEqual(module['source'], 'modules/labplus/' + module['api'].split('.')[0] + '.py')

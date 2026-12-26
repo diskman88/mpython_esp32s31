@@ -6,5 +6,11 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 11
+  "address": 11,
+  "products": [
+    {
+      "name": "超声波传感器",
+      "path": "传感器类/超声波.html"
+    }
+  ]
 }

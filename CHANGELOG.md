@@ -6,6 +6,18 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Package multiple distinct Labplus boards in one deployment using repeated `--companion` options and an archive identifier covering all release files.
+
+- Document the mPython IoT MQTT service and add portable echo, ADC publishing and reconnecting subscription lessons for Labplus boards.
+
+- Cover 58 programmable Ledong product entries with shared IO templates, protocol drivers, per-board accessory routing and MicroPython examples.
+
+- Match Labplus S3 runtime and ROM ports by USB location and MAC, verify runtime firmware after flashing, and share recovery guidance across the three S3 boards.
+- Document built-in and external cameras separately and extend the K230D AI Camera 4.0 adapter with LAB counting, custom models and shared examples.
+
+- Add LABPLUS_LEDONG_V2_S3 firmware and board knowledge, including the original 320×172 startup logo, STM8 panel reset, motors, FT6146 keys and GC0328 driver. Speech models share the 9,492 KiB FAT volume.
+- Add a Labplus K230/K230D AI Camera 4.0 UART driver, searchable accessory names and shared streaming examples for Ledong Max S31, Ledong V2, Z20 and mPython V3.
+- Add LABPLUS_MPYTHON_V3_S3 firmware, JD9853 display, onboard inputs and sensors, versioned labplus_mpython_v3 images, examples and searchable board knowledge.
 - Add an R1 infrared driving example with onboard PID line following and five headlight effects.
 - Timestamp P16 edges in the Z20 GPIO ISR and prioritize R1 remote events in the dashboard.
 
@@ -103,6 +115,11 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Use the SC7U22 at 0x18 on Ledong MAX S31. Its IMU now returns six motion values. Keep calibration separate from older sensor offsets.
+
+- Release the MicroPython interpreter lock during ESPDet model execution and reject concurrent changes to an active detector.
+- Standardize the mPython V3 board ID as LABPLUS_MPYTHON_V3_S3 and share the JD9853 panel implementation with Ledong V2.
+
 - Set the Z20 R1 driving example to 80% for forward, reverse and PID base speed, and 45% for turns.
 - Expand the Labplus Z20 FAT partition to 9,588 KiB and resize the application partition to 6,732 KiB. Back up `/flash` before migrating from FAT offset `0x810000` to `0x6A3000`.
 - Use 100 kHz for Ledong Max S31 audio and shared I2C0 transfers, including the first `machine.I2C(0)` call. Other frequencies on this bus raise `ValueError`.
@@ -142,6 +159,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
+
+- Restore the MicroPython CDC + MSC product ID on Z20, mPython V3 and Ledong V2 to avoid Windows JTAG driver conflicts with the Flash drive.
 
 - Drive the Z20 buzzer input low before starting servo PWM to reduce speaker noise.
 

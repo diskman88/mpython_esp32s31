@@ -5,11 +5,10 @@ from typing import Any
 
 class _IMU:
     initialized: bool
-    def get_fw_version(self) -> bytes: ...
     def init(self, *args: int) -> None: ...
-    #: 依次返回三轴加速度（m/s²）、三轴角速度（度/秒）和芯片温度（°C）。
-    def read(self) -> tuple[float, float, float, float, float, float, float]: ...
-    def configure(self, gyro: bool, is_range: bool, value: int) -> None: ...
+    #: 依次返回三轴加速度（m/s²）和三轴角速度（度/秒）。
+    def read(self) -> tuple[float, float, float, float, float, float]: ...
+    def set_range(self, gyro: bool, full_scale: int) -> None: ...
     def deinit(self) -> None: ...
 
 class _Magnetometer:
@@ -88,9 +87,11 @@ class MOTION:
         def wom_config(self) -> None: ...
         def irq(self, arg: Any) -> None: ...
     class Gyroscope:
-        RANGE_16_DPS: int
-        RANGE_32_DPS: int
-        RANGE_64_DPS: int
+        RANGE_125_DPS: int
+        RANGE_250_DPS: int
+        RANGE_500_DPS: int
+        RANGE_1000_DPS: int
+        RANGE_2000_DPS: int
         RANGE_128_DPS: int
         RANGE_256_DPS: int
         RANGE_512_DPS: int

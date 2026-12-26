@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 dependencies:
+  abobija/rc522:
+    version: "4.0.1"
+    require: public
   # Generate the MicroPython bindings against this same LVGL release.
   lvgl/lvgl:
     version: "9.5.0"

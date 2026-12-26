@@ -1,0 +1,72 @@
+{
+  "ledong_color": {
+    "api": "ledong_color.Color.read",
+    "driver": "ledong_color",
+    "electricalVerified": false
+  },
+  "digits_tm1650": {
+    "api": "ledong_digits.Digits.show",
+    "driver": "ledong_digits",
+    "electricalVerified": false
+  },
+  "digits_ht16k33": {
+    "api": "ledong_digits.Digits.show",
+    "driver": "ledong_digits",
+    "electricalVerified": false
+  },
+  "encoder_motor": {
+    "api": "encoder_motor.EncoderMotor.stop",
+    "driver": "encoder_motor",
+    "electricalVerified": false
+  },
+  "asrpro": {
+    "api": "asrpro.ASRPRO.read",
+    "driver": "asrpro",
+    "electricalVerified": false
+  },
+  "csk6011a": {
+    "api": "csk6011a.SpeechSynthesis.play",
+    "driver": "csk6011a",
+    "electricalVerified": false
+  },
+  "ledong_mp3": {
+    "api": "ledong_mp3.MP3.play",
+    "driver": "ledong_mp3",
+    "electricalVerified": false
+  },
+  "dc01": {
+    "api": "dc01.DC01.read",
+    "driver": "dc01",
+    "electricalVerified": false
+  },
+  "delvebit-ph": {
+    "api": "delvebit.DelveBit.common_measure",
+    "driver": "delvebit",
+    "electricalVerified": false
+  },
+  "delvebit-voltage": {
+    "api": "delvebit.DelveBit.common_measure",
+    "driver": "delvebit",
+    "electricalVerified": false
+  },
+  "delvebit-conductivity": {
+    "api": "delvebit.DelveBit.read_raw",
+    "driver": "delvebit",
+    "electricalVerified": false
+  },
+  "delvebit-current": {
+    "api": "delvebit.DelveBit.common_measure",
+    "driver": "delvebit",
+    "electricalVerified": false
+  },
+  "delvebit-field": {
+    "api": "delvebit.DelveBit.common_measure",
+    "driver": "delvebit",
+    "electricalVerified": false
+  },
+  "ledong_pressure": {
+    "api": "spl06.SPL06.read",
+    "driver": "spl06",
+    "electricalVerified": false
+  }
+}

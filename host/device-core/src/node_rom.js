@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ESP-VISION-IDE
 // SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 // SPDX-License-Identifier: Apache-2.0
+import { bindS3, bindS3Rom, s3Ports, selectS3, verifyS3 } from './node_s3_usb.js'
 import { prepareNodeRomPort, recoverNodeRomPort } from './node_rom_port.js'
 import { listSerial } from './node_inventory.js'
 import { NodeSerialPort, boundedSerial } from './node_serial.js'
@@ -8,8 +9,10 @@ import { NodeSerialPort, boundedSerial } from './node_serial.js'
 const fail = (code, message = code) => Object.assign(new Error(message), { code })
 
 /** Passive Node adapter. All ROM commands use the browser's esptool-js engine. */
-export function openNodeRom({ port, signal, logger, baudRate = 'auto', onStatus } = {}, dependencies = {}) {
+export function openNodeRom({ port, signal, runtimeIdentity, s3RomBoard, logger, baudRate = 'auto', onStatus } = {}, dependencies = {}) {
   if (typeof port !== 'string' || !port) throw new TypeError('Firmware update requires a local --port')
+  let binding
+  const enumerate = options => s3Ports(options, dependencies)
   let raw, serial, initialized = false, initializing = false, closed = false, busy = false, stub
   const lifecycle = new AbortController()
   const activeSignal = signal ? AbortSignal.any([signal, lifecycle.signal]) : lifecycle.signal
@@ -26,16 +29,17 @@ export function openNodeRom({ port, signal, logger, baudRate = 'auto', onStatus 
   }
   async function start(selected) {
     activeSignal.throwIfAborted()
-    const ports = await (dependencies.listSerial ?? listSerial)({ signal: activeSignal })
+    const ports = await (binding ? enumerate : dependencies.listSerial ?? listSerial)({ signal: activeSignal })
+    if (binding && selectS3(ports, binding, false)?.path !== selected.port) throw fail('ROM_PORT_LOST', 'Selected ROM changed before opening')
     const descriptor = ports.find(item => item.path === selected.port) ?? { path: selected.port }
     const { createSerialLoader, serialRomInterface } = await import('./rom_loader.js')
-    serial = (dependencies.createPort ?? (info => new NodeSerialPort(info)))(descriptor)
+    serial = (dependencies.createPort ?? (info => new NodeSerialPort(info, binding ? { signals: { dtr: true, rts: true } } : undefined)))(descriptor)
     const kind = serialRomInterface(serial)
     // Preserve an existing stub. Only proven UART/USJ descriptors permit reset.
     const modes = ['no_reset', ...(['uart', 'usb-jtag'].includes(kind) ? ['default_reset'] : [])]
     for (const [index, mode] of modes.entries()) {
       raw = await (dependencies.createLoader ?? createSerialLoader)(serial, logger, {
-        signal: activeSignal, expectedMac: selected.expectedMac ?? undefined, baudRate, onStatus, connectMode: mode,
+        signal: activeSignal, expectedMac: selected.expectedMac ?? undefined, baudRate, onStatus, connectMode: mode, boundS3: Boolean(binding),
       })
       try {
         await boundedSerial(() => raw.initialize(), { signal: activeSignal, timeout: 30000 })
@@ -70,6 +74,10 @@ export function openNodeRom({ port, signal, logger, baudRate = 'auto', onStatus 
     get IS_STUB() { return initialized && !!stub?.IS_STUB },
     get interface() { return raw?.interface ?? null },
     get baudRate() { return raw?.baudRate ?? null },
+    async verifyRuntime(version, options) {
+      if (!binding || !closed || !adapter.port) throw fail('ROM_TRANSITION_REQUIRED')
+      return verifyS3(binding, version, options, dependencies)
+    },
     async initialize() {
       if (closed) throw fail('ROM_CLOSED')
       if (initializing || initialized) throw fail('ROM_ALREADY_INITIALIZED')
@@ -77,14 +85,22 @@ export function openNodeRom({ port, signal, logger, baudRate = 'auto', onStatus 
       initializing = true
       let selected
       try {
-        selected = await (dependencies.preparePort ?? prepareNodeRomPort)({ port, signal: activeSignal })
+        if (s3RomBoard && !runtimeIdentity) {
+          binding = bindS3Rom(await enumerate({ signal: activeSignal }), port, s3RomBoard)
+          selected = { port: binding.port, expectedMac: binding.mac, transition: { requested: false, observed: 'rom', port: binding.port } }
+        } else if (runtimeIdentity) {
+          binding = await bindS3(port, runtimeIdentity, activeSignal, dependencies)
+          selected = await prepareNodeRomPort({ port, signal: activeSignal, s3: binding }, { ...dependencies, listSerial: enumerate })
+        } else {
+          selected = await (dependencies.preparePort ?? prepareNodeRomPort)({ port, signal: activeSignal })
+        }
         try { await start(selected) }
         catch (error) {
           await closeRaw()
           activeSignal.throwIfAborted()
           // Recovery observes a known ROM returning to the same runtime.
           // Never retry a write or repeat an earlier boot request.
-          if (['ROM_IDENTITY_CHANGED', 'ROM_IDENTITY_INVALID', 'SERIAL_BACKEND_UNAVAILABLE'].includes(error.code)
+          if (s3RomBoard || ['ROM_IDENTITY_CHANGED', 'ROM_IDENTITY_INVALID', 'SERIAL_BACKEND_UNAVAILABLE'].includes(error.code)
               || !selected.expectedMac || selected.transition?.observed !== 'rom' || selected.transition.requested !== false) throw error
           const recovered = await (dependencies.recoverPort ?? recoverNodeRomPort)(selected, { signal: activeSignal })
           if (!recovered) throw error

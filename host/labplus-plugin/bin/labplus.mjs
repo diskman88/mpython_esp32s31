@@ -60,10 +60,14 @@ function prepare (home, base) {
   const mcp = type => ({ mcpServers: { 'labplus-knowledge': { type, url: base + '/mcp' } } })
   mkdirSync(join(dir, '.agents/plugins'), { recursive: true })
   mkdirSync(join(dir, '.claude-plugin'))
+  // Codex requires a child directory as the marketplace plugin source.
+  const codex = join(dir, 'plugins/labplus')
+  mkdirSync(join(codex, '.codex-plugin'), { recursive: true })
+  save(join(codex, '.codex-plugin/plugin.json'), { ...meta, skills: './skills/', mcpServers: './.mcp.json' })
   save(join(dir, 'plugin.json'), { ...meta, extensions: { 'com.openai': { requires_local_executor: true } } })
   save(join(dir, '.agents/plugins/marketplace.json'), {
     name: 'labplus', interface: { displayName: 'Labplus' },
-    plugins: [{ name: 'labplus', source: { source: 'local', path: './' }, category: 'Productivity', policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' } }]
+    plugins: [{ name: 'labplus', source: { source: 'local', path: './plugins/labplus' }, category: 'Productivity', policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' } }]
   })
   save(join(dir, '.claude-plugin/plugin.json'), meta)
   save(join(dir, '.claude-plugin/marketplace.json'), { name: 'labplus', owner: meta.author, plugins: [{ name: 'labplus', source: './', description: meta.description }] })
@@ -74,6 +78,8 @@ function prepare (home, base) {
   const quote = path => process.platform === 'win32' ? "'" + path.replaceAll("'", "''") + "'" : "'" + path.replaceAll("'", "'\\''") + "'"
   const launch = (process.platform === 'win32' ? '& ' : '') + quote(process.execPath) + ' ' + quote(join(dir, 'device.mjs'))
   writeFileSync(skill, '\n## Installed device tools\n\nFor authorized operations run \u0060' + launch + ' --help\u0060 first (PowerShell on Windows). The launcher selects the matching Labplus catalog. Use \u0060firmware check\u0060 before proposing an application update. Never switch to install mode.\n', { flag: 'a' })
+  cpSync(join(dir, 'skills'), join(codex, 'skills'), { recursive: true })
+  cpSync(join(dir, '.mcp.json'), join(codex, '.mcp.json'))
   writeFileSync(join(dir, 'device.mjs'), 'import { execFileSync } from "node:child_process"\n' +
     'execFileSync(process.execPath, [' + JSON.stringify(join(dir, 'bin/labplus.mjs')) +
     ', "device", "' + client + '", ...process.argv.slice(2)], {stdio:"inherit"})\n')

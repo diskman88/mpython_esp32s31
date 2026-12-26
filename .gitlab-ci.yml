@@ -239,6 +239,8 @@ firmware:
           - ESP32_S3_EYE
           - AtomS3R-M12
           - LABPLUS_Z20
+          - LABPLUS_MPYTHON_V3_S3
+          - LABPLUS_LEDONG_V2_S3
           - TEMPLATE
       - IDF_IMAGE: ["release-v6.1"]
         BOARD:

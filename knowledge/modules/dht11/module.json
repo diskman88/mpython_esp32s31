@@ -6,5 +6,11 @@
     "sensing.humidity"
   ],
   "interface": "digital",
-  "signals": 1
+  "signals": 1,
+  "products": [
+    {
+      "name": "温湿度传感器(DHT11)",
+      "path": "传感器类/DHT温湿度传感器.html"
+    }
+  ]
 }

@@ -123,10 +123,10 @@ test('native USB MEM_END timeout exception never bypasses validated stub greetin
   const lost = browserRomCompatibility({ memFinish: async () => { throw new Error('Port disconnected') } }, { nativeUsb: true })
   await assert.rejects(lost.memFinish(), /disconnected/)
 })
-function officialFixture({ chipName = 'ESP32-S31', failRates = [], usb = false, security = { flags: 0, flashCryptCnt: 0 }, failWrite = false, recoverSecurity, recoverFamily, detach = false, reopenResets = false, flashId = 0x1840ef, stubStarts = true, signal, expectedMac, mac = '30:ed:a0:ed:a1:b0', recoverMac } = {}) {
+function officialFixture({ boundS3 = false, chipName = 'ESP32-S31', failRates = [], usb = false, security = { flags: 0, flashCryptCnt: 0 }, failWrite = false, recoverSecurity, recoverFamily, detach = false, reopenResets = false, flashId = 0x1840ef, stubStarts = true, signal, expectedMac, mac = '30:ed:a0:ed:a1:b0', recoverMac } = {}) {
   const events = [], calls = [], loaders = [], opens = [], reads = []
   const port = { readable: null, writable: null,
-    getInfo: () => ({ usbVendorId: usb ? 0x303a : 0x10c4, usbProductId: usb ? 32 : 0xea60 }),
+    getInfo: () => ({ usbVendorId: usb ? 0x303a : 0x10c4, usbProductId: boundS3 ? 0x1001 : usb ? 32 : 0xea60 }),
     async open({ baudRate }) { opens.push(baudRate); this.readable = {}; this.writable = {} },
     async close() { this.readable = null; this.writable = null },
   }
@@ -165,7 +165,7 @@ function officialFixture({ chipName = 'ESP32-S31', failRates = [], usb = false, 
     }
     async writeFlash(options) { calls.push(['write', options.compress, options.eraseAll, options.fileArray[0].address]); if (failWrite) throw new Error('write interrupted'); options.calculateMD5Hash(options.fileArray[0].data); options.reportProgress(0, 10, 10) }
   }
-  const adapter = createOfficialBrowserLoader({ ESPLoader: FakeLoader, Transport: FakeTransport }, port, {}, { onStatus: event => events.push(event), signal, expectedMac })
+  const adapter = createOfficialBrowserLoader({ ESPLoader: FakeLoader, Transport: FakeTransport }, port, {}, { onStatus: event => events.push(event), signal, expectedMac, boundS3 })
   return { adapter, events, calls, port, loaders, opens, reads }
 }
 test('the official P4/S3/S31 factory MAC readers supply the normalized public chipMac', async () => {
@@ -406,8 +406,8 @@ test('a detached port cannot report region erase success even after a stale succ
   assert.equal(commands, 1)
 })
 
-test('S3 USB-OTG reset verifies the download latch before arming its RTC watchdog', async () => {
-  const f = officialFixture({ usb: true, chipName: 'ESP32-S3' })
+for (const boundS3 of [false, true]) test(`S3 ${boundS3 ? 'bound Serial/JTAG' : 'USB-OTG'} reset verifies the download latch before arming its RTC watchdog`, async () => {
+  const f = officialFixture({ usb: true, chipName: 'ESP32-S3', boundS3 })
   await f.adapter.initialize()
   let latch = 5
   f.loaders[0].readReg = async address => { assert.equal(address, 0x6000812c); return latch }
@@ -417,7 +417,7 @@ test('S3 USB-OTG reset verifies the download latch before arming its RTC watchdo
   assert.equal(latch, 4)
   assert.deepEqual(f.calls.filter(call => Array.isArray(call) && call[0] === 'register-write'), [
     ['register-write', 0x6000812c, 0, 1], ['register-write', 0x600080b0, 0x50d83aa1],
-    ['register-write', 0x6000809c, 2000], ['register-write', 0x60008098, 0xc0012000], ['register-write', 0x600080b0, 0],
+    ['register-write', 0x6000809c, 2000], ['register-write', 0x60008098, boundS3 ? 0xd0000102 : 0xc0012000], ['register-write', 0x600080b0, 0],
   ])
   await f.adapter.disconnect()
 })

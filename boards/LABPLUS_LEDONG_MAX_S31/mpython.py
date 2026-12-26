@@ -89,7 +89,7 @@ class _RFID:
         return self._driver.wallet_debit(uid, block, key, amount, key_b)
 
 
-imu = _BoardDevice("qmi8658", "QMI8658")
+imu = _BoardDevice("sc7u22", "SC7U22")
 magnetometer = _BoardDevice("mmc5603", "MMC5603")
 barometer = _BoardDevice("spl06", "SPL06")
 rfid = _RFID()
@@ -190,14 +190,14 @@ class _Offsets:
 
 
 class MOTION:
-    IIC_ADDR = 0x6b
+    IIC_ADDR = 0x18
 
     def __init__(self):
         self.i2c = i2c()
         imu.init()
 
     def get_fw_version(self):
-        return imu.get_fw_version()
+        raise NotImplementedError('SC7U22 does not expose the legacy firmware version')
 
     class Accelerometer(_Offsets):
         RANGE_2G, RANGE_4G, RANGE_8G, RANGE_16G = 0, 1, 2, 3
@@ -205,29 +205,26 @@ class MOTION:
 
         def __init__(self):
             imu.init()
-            self._init_offsets('offset_a', 16)
+            self._init_offsets('sc7_accel', 16)
             self.wom = None
-            self.set_range(self.RANGE_2G)
+            self.set_range(self.RANGE_4G)
 
         def set_range(self, value):
             if value not in (0, 1, 2, 3):
                 raise ValueError("invalid accelerometer range")
-            self._driver().configure(False, True, value)
+            self._driver().set_range(False, 2 << value)
             self._range = value
             self.FS = 2 << value
 
         def set_resolution(self, resolution):
-            self._driver().configure(False, False, resolution)
-            self.odr = resolution
+            raise NotImplementedError("SC7U22 uses a fixed resolution")
 
         def _driver(self):
             sensor = imu
             if not sensor.initialized:
                 sensor.init()
                 if hasattr(self, '_range'):
-                    sensor.configure(False, True, self._range)
-                if hasattr(self, 'odr'):
-                    sensor.configure(False, False, self.odr)
+                    sensor.set_range(False, 2 << self._range)
             return sensor
 
         def _read(self, axis):
@@ -248,39 +245,38 @@ class MOTION:
             return math.degrees(-math.asin(y / magnitude)), math.degrees(math.atan2(x, z))
 
         def wom_config(self):
-            raise NotImplementedError("QMI8658 interrupt is not connected on this board")
+            raise NotImplementedError("SC7U22 interrupt support is unavailable")
 
         def irq(self, arg):
-            raise NotImplementedError("QMI8658 interrupt is not connected on this board")
+            raise NotImplementedError("SC7U22 interrupt support is unavailable")
 
     class Gyroscope(_Offsets):
-        RANGE_16_DPS, RANGE_32_DPS, RANGE_64_DPS, RANGE_128_DPS = 0x00, 0x10, 0x20, 0x30
-        RANGE_256_DPS, RANGE_512_DPS, RANGE_1024_DPS, RANGE_2048_DPS = 0x40, 0x50, 0x60, 0x70
+        RANGE_125_DPS, RANGE_250_DPS, RANGE_500_DPS = 125, 250, 500
+        RANGE_1000_DPS, RANGE_2000_DPS = 1000, 2000
+        # Former constants select the closest supported SC7U22 range.
+        RANGE_128_DPS, RANGE_256_DPS, RANGE_512_DPS = 125, 250, 500
+        RANGE_1024_DPS, RANGE_2048_DPS = 1000, 2000
 
         def __init__(self):
             imu.init()
-            self._init_offsets('offset_g', 4096)
-            self.set_range(self.RANGE_256_DPS)
+            self._init_offsets('sc7_gyro', 2000)
+            self.set_range(self.RANGE_250_DPS)
 
         def set_range(self, value):
-            if value not in (0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70):
+            if value not in (125, 250, 500, 1000, 2000):
                 raise ValueError("invalid gyroscope range")
-            self._driver().configure(True, True, value >> 4)
-            self._range = value
-            self.FS = 16 << (value >> 4)
+            self._driver().set_range(True, value)
+            self._range = self.FS = value
 
         def set_ODR(self, odr):
-            self._driver().configure(True, False, odr)
-            self.odr = odr
+            raise NotImplementedError("SC7U22 uses a fixed output rate")
 
         def _driver(self):
             sensor = imu
             if not sensor.initialized:
                 sensor.init()
                 if hasattr(self, '_range'):
-                    sensor.configure(True, True, self._range >> 4)
-                if hasattr(self, 'odr'):
-                    sensor.configure(True, False, self.odr)
+                    sensor.set_range(True, self._range)
             return sensor
 
         def _read(self, axis):

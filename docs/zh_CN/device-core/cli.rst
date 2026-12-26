@@ -114,3 +114,10 @@ Python 输入必须且只能选择一种：内联 ``--source CODE``、本地 ``-
 ----------------------------------------
 
 ``--json`` 会在 stdout 输出一个 ``schemaVersion: 1`` JSON 信封。状态、Python 输出、日志、固件阶段、取消、错误和耗时以 NDJSON 事件写入 stderr。二进制内容始终写入本地文件。``--timeout`` 接受 1..600000 毫秒，适用于 inspect/configure/control 和设备发现收集；``--probe-timeout`` 设置每个已发现候选设备的探测超时。显式指定 ``--timeout`` 时，也适用于前台 Python 执行、文件读取、图像采集及批处理中的这些操作。它不是连接超时：设备连接固定使用 30000 毫秒。Python ``--completion start`` 不接受 ``--timeout``；watch 使用 ``--duration``；固件操作不使用此选项，但支持信号取消。固件更新开始写入后，Core 会完成回读验证和复位处理。files list/write/remove/mkdir 支持信号取消，但没有单操作超时。SIGINT 返回码为 130，SIGTERM 为 143，参数/计划错误为 2，其它失败为 1，成功为 0。占用或结果不确定的操作不会自动重试。运行 ``esp-vision-device --help --json`` 可查看机器可读的命令和能力参考。
+
+Labplus S3 串口切换
+------------------------------------
+
+在 Labplus Z20、掌控板 V3 与乐动掌控 V2 上，从运行口执行应用更新。切换至 ROM 与复位后分别通过 USB 物理位置、设备 MAC 重新查找端口。即使 VID/PID 一样，COM 号仍可改变。Windows 组合串口使用父设备信息。只有验证运行设备的 MAC、板型和固件版本后，才会返回 ``reconnected=true`` 和 ``runtimePort``。这表示验证成功，CLI 随后关闭连接。若 ``verified=true`` 但 ``reconnected=false``，检查 ``runtimeError``，松开 BOOT 复位并重新检查设备，不要重复写入。
+
+手动按 A（BOOT）进入 ROM 后松开按键。用 ``--board`` 指定实际板型，``--port`` 指定当前 USB Serial/JTAG 下载口。插件会在写入校验后尝试看门狗复位，并重新查找运行口。仅在不能自动恢复时松开 A 再按 RESET。

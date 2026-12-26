@@ -687,14 +687,14 @@ export async function runCli(options, dependencies = {}) {
   const offline = options.command === 'firmware' && options.board
   const makeDevice = dependencies.createDevice ?? createDevice
   const device = makeDevice(endpoint && !offline ? { transport: (dependencies.transportFor ?? transportFor)(endpoint, options) } : {})
-  let watchObserver
+  let watchObserver, connected
   let primary
   let result
   try {
     if (options.command === 'watch') watchObserver = createWatchObserver(device, options, dependencies)
     if (endpoint && !offline) {
       emit(dependencies, { event: 'state', state: 'connecting' })
-      await device.connect({
+      connected = await device.connect({
         role: endpoint.interface === 'serial' ? 'unknown' : endpoint.interface,
         timeout: options.connectTimeout,
         signal: dependencies.signal,
@@ -719,7 +719,33 @@ export async function runCli(options, dependencies = {}) {
       if (catalog !== undefined && !/^https:\/\//.test(catalog)) catalog = JSON.parse(await (dependencies.readFile ?? readFile)(catalog, 'utf8'))
       const checked = await device.firmware.check({ catalog, mode, ...(endpoint && !offline ? {} : { identity: { board: options.board, firmwareVersion: options['current-version'] ?? 'unknown' } }), ...(options.version ? { version: options.version } : {}), signal: dependencies.signal })
       if (options.subcommand === 'check') result = checked
-      else result = await device.firmware.update({ mode, release: checked.release, board: options.board, ...(options.image ? { data: new Uint8Array(await (dependencies.readFile ?? readFile)(options.image)) } : {}), openLoader: ({ signal }) => (dependencies.openLoader ?? openNodeRom)({ port: options.port, signal }), onPhase: message => emit(dependencies, { event: 'firmware.phase', message }), signal: dependencies.signal })
+      else {
+        const identity = connected?.identity
+        const bound = ['LABPLUS_Z20', 'LABPLUS_LEDONG_V2_S3', 'LABPLUS_MPYTHON_V3_S3'].includes(identity?.board ?? options.board)
+        let loader
+        result = await device.firmware.update({
+          mode, release: checked.release, board: options.board,
+          ...(options.image ? { data: new Uint8Array(await (dependencies.readFile ?? readFile)(options.image)) } : {}),
+          openLoader: async ({ signal }) => {
+            loader = await (dependencies.openLoader ?? openNodeRom)({ port: options.port, signal, ...(bound ? (identity ? { runtimeIdentity: identity } : { s3RomBoard: options.board }) : {}) })
+            if (bound && !loader.verifyRuntime) throw error('ROM_HANDOFF_UNAVAILABLE', 'Use a Device Core build with S3 runtime verification')
+            return loader
+          },
+          onPhase: message => emit(dependencies, { event: 'firmware.phase', message }), signal: dependencies.signal,
+        })
+        if (bound && result.verified) {
+          result.downloadPort = loader.port
+          try {
+            result.runtimePort = await loader.verifyRuntime(checked.release.version, { signal: dependencies.signal })
+            result.reconnected = true
+            result.needsReset = false
+          } catch (failure) {
+            result.reconnected = false
+            result.runtimeError = { code: failure.code ?? 'RUNTIME_CHECK_FAILED', message: failure.message }
+            emit(dependencies, { event: 'firmware.phase', message: 'Flash verified, runtime unconfirmed. Inspect before any further write.' })
+          }
+        }
+      }
     } else if (options.command === 'python') {
       const request = {
         ...(options.source !== undefined ? { source: options.source } : {}),

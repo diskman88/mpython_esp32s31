@@ -1,0 +1,10 @@
+{
+    "deploy": ["../deploy.md"],
+    "docs": "",
+    "features": ["WiFi", "BLE", "ESP-NOW", "JD9853", "ES8388", "USB CDC", "USB MSC"],
+    "mcu": "esp32s3",
+    "product": "Labplus mPython V3",
+    "thumbnail": "",
+    "url": "",
+    "vendor": "Labplus"
+}

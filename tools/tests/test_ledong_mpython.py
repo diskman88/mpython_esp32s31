@@ -178,13 +178,13 @@ class BoardFacadeTests(unittest.TestCase):
         def fake_driver(name, result):
             return types.SimpleNamespace(init=lambda *a: calls.append((name, 'init', a)),
                                          read=lambda: result,
-                                         configure=lambda *a: calls.append((name, 'configure', a)),
+                                         set_range=lambda *a: calls.append((name, 'configure', a)),
                                          deinit=lambda: calls.append((name, 'deinit')))
-        imu = fake_driver('imu', (9.807, 0.0, -9.807, 10.0, 20.0, 30.0, 24.0))
+        imu = fake_driver('imu', (9.807, 0.0, -9.807, 10.0, 20.0, 30.0))
         magnetic = fake_driver('magnetometer', (1.0, -2.0, 3.0))
         light = fake_driver('light', (42.56, 212))
         machine = types.SimpleNamespace(Pin=FakePin, I2C=lambda *a: calls.append(('i2c', a)) or bus)
-        modules = driver_modules(bus, qmi8658=imu, mmc5603=magnetic, ltr308=light)
+        modules = driver_modules(bus, sc7u22=imu, mmc5603=magnetic, ltr308=light)
         modules.update(machine=machine, esp32=types.SimpleNamespace(NVS=NVS))
         with patch.dict(sys.modules, modules):
             board = load_facade()
@@ -193,21 +193,22 @@ class BoardFacadeTests(unittest.TestCase):
                 self.assertAlmostEqual(board.accelerometer.get_x(), 1.0)
                 self.assertEqual(board.gyroscope.get_z(), 30.0)
                 board.accelerometer.set_range(board.MOTION.Accelerometer.RANGE_16G)
-                self.assertIn(('imu', 'configure', (False, True, 3)), calls)
+                self.assertIn(('imu', 'configure', (False, 16)), calls)
                 direct_accel = board.MOTION.Accelerometer()
                 direct_accel.set_range(board.MOTION.Accelerometer.RANGE_4G)
-                direct_accel.set_resolution(6)
+                with self.assertRaises(NotImplementedError):
+                    direct_accel.set_resolution(6)
                 board.imu.deinit()
                 calls.clear()
                 self.assertAlmostEqual(direct_accel.get_x(), 1.0)
-                self.assertEqual([c for c in calls if c[0] == 'imu'][:3], [('imu', 'init', ()),
-                                             ('imu', 'configure', (False, True, 1)),
-                                             ('imu', 'configure', (False, False, 6))])
-                board.gyroscope.set_ODR(4)
-                self.assertIn(('imu', 'configure', (True, False, 4)), calls)
+                self.assertIn(('imu', 'configure', (False, 4)), calls)
+                with self.assertRaises(NotImplementedError):
+                    board.gyroscope.set_ODR(4)
+                board.gyroscope.set_range(board.MOTION.Gyroscope.RANGE_500_DPS)
+                self.assertIn(('imu', 'configure', (True, 500)), calls)
                 board.accelerometer.set_offset(x=0.25)
                 self.assertAlmostEqual(board.accelerometer.get_x(), 1.25)
-                self.assertEqual(offsets[('offset_a', 'x')], 25000)
+                self.assertEqual(offsets[('sc7_accel', 'x')], 25000)
                 with self.assertRaises(NotImplementedError):
                     board.accelerometer.wom_config()
                 sensor = board.Magnetic()
@@ -249,7 +250,7 @@ class BoardFacadeTests(unittest.TestCase):
         calls = []
         fake = types.SimpleNamespace(init=lambda *args: calls.append(('init', args)),
                                      read=lambda: (1, 2, 3), deinit=lambda: calls.append(('deinit',)))
-        with patch.dict(sys.modules, driver_modules(qmi8658=fake)):
+        with patch.dict(sys.modules, driver_modules(sc7u22=fake)):
             board = load_facade()
             self.assertEqual(calls, [])
             self.assertEqual(board.imu.read(), (1, 2, 3))
@@ -278,7 +279,7 @@ class BoardFacadeTests(unittest.TestCase):
             raise OSError('failed')
         imu = types.SimpleNamespace(init=lambda: None, deinit=fail)
         baro = types.SimpleNamespace(init=lambda: None, deinit=lambda: calls.append('barometer'))
-        with patch.dict(sys.modules, driver_modules(qmi8658=imu, spl06=baro)):
+        with patch.dict(sys.modules, driver_modules(sc7u22=imu, spl06=baro)):
             board = load_facade()
             board.imu.init()
             board.barometer.init()

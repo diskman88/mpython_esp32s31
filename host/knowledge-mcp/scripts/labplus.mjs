@@ -45,8 +45,8 @@ function planDisplay(board, { scene, active, uses }) {
 
   const owner = widgets || (active === 'lvgl' && scene !== 'raw_touch') ? 'lvgl' : 'display'
   const lv = owner === 'lvgl'
-  const lesson = id => examples.has(id) ? id : examples.has('z20_' + id) ? 'z20_' + id : id
-  const example = lv ? (camera ? 'lvgl_camera' : widgets ? (examples.has('z20_lvgl_buttons') ? 'z20_lvgl_buttons' : 'lvgl_controls') : null)
+  const lesson = id => [id, 'z20_' + id, 'v3_' + id, 'v2_' + id].find(key => examples.has(key)) || id
+  const example = lv ? (camera ? 'lvgl_camera' : widgets ? (examples.has('lvgl_controls') ? 'lvgl_controls' : lesson('lvgl_buttons')) : null)
     : ({ raw_touch: 'touch', photo: 'image_load' }[scene] || lesson(scene))
   if (lv && !has('display.lvgl')) return unavailable('display.lvgl')
   if (example && !examples.has(example)) return unavailable(example)
@@ -108,13 +108,17 @@ function createServer(packs, records) {
   const json = (value, isError = false) => ({ isError, content: [{ type: 'text', text: JSON.stringify(value) }] })
   const inventory = () => Array.from(records.values(), ({ b, pack }) => ({
     firmwareVersion: pack.firmwareVersion, snapshotVersion: pack.snapshotVersion,
-    board: b.id, target: b.target, profile: b.profile, name: b.name, nameEn: b.nameEn, basis:b.capabilityBasis, appSha256:b.inventory?.appSha256,
+    board: b.id, target: b.target, profile: b.profile, name: b.name, nameEn: b.nameEn, aliases:b.aliases, basis:b.capabilityBasis, appSha256:b.inventory?.appSha256,
   }))
   server.tool('list_firmware_versions', 'Exact catalog versions and board profiles.', {}, async () =>
     json({ firmwareVersions: [...new Set(packs.map(p => p.firmwareVersion))], snapshots: inventory() }))
   server.tool('list_boards', 'List Labplus boards. Use these exact IDs and firmware versions.', {
     firmwareVersion: z.string().optional(),
-  }, async ({ firmwareVersion }) => json(inventory().filter(row => !firmwareVersion || row.firmwareVersion === firmwareVersion)))
+    query: z.string().trim().min(1).optional().describe('Board ID, product name or alias'),
+  }, async ({ firmwareVersion, query }) => json(inventory().filter(row =>
+    (!firmwareVersion || row.firmwareVersion === firmwareVersion) &&
+    (!query || [row.board, row.name, row.nameEn, ...(row.aliases || [])]
+      .some(label => label?.toLowerCase().includes(query.toLowerCase()))))))
   const selection = {
     board: z.string(), firmwareVersion: z.string(), profile: z.string().default('standard'),
     snapshotVersion: z.string().optional(), target: z.string().optional(),
@@ -171,7 +175,24 @@ function createServer(packs, records) {
   const features = b => b.features || []
   const accessories = b => b.externalModules || []
   const moduleId = { id: z.string().min(1) }
-  const byId = (b, a) => accessories(b).find(m => m.id === a.id)
+  const byId = (b, a) => {
+    const cameras = accessories(b).filter(m => m.camera)
+    const term = a.id.trim().toLowerCase()
+    const byChip = cameras.filter(m => m.id.toLowerCase() === term ||
+      m.camera.processor.toLowerCase() === term || m.aliases?.some(label => label.toLowerCase() === term))
+    if (byChip.length > 1) throw new Error('Ambiguous camera. Specify the camera processor and product version.')
+    const exact = accessories(b).find(m => m.id === a.id || (m.camera &&
+      [m.camera.family, m.camera.processor, m.camera.version].join('/').toLowerCase() === term))
+    if (exact) return exact
+    const normalize = value => value.normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+    const products = accessories(b).flatMap(m => (m.products || [])
+      .filter(p => normalize(p.name) === normalize(term))
+      .map(product => ({ ...m, product })))
+    if (products.length === 1) return products[0]
+    const names = accessories(b).filter(m => [m.name, ...(m.aliases || [])]
+      .some(label => label.toLowerCase() === a.id.trim().toLowerCase()))
+    return names.length === 1 ? names[0] : undefined
+  }
   const feature = (b, a) => features(b).find(f => f.id === a.id)
   tool('list_capabilities', 'Capabilities in this profile including external and unknown states.', {}, features)
   tool('get_capability', 'Look up a capability with its providers.', moduleId, feature)
@@ -182,11 +203,12 @@ function createServer(packs, records) {
       row.firmwareVersion === a.firmwareVersion && a.requires.every(key =>
         records.get(JSON.stringify([row.firmwareVersion,row.board,row.profile])).b.capabilities?.includes(key))))
   tool('list_external_modules', 'Accessories with a driver binding, not detected hardware.', {}, accessories)
-  tool('get_external_module', 'External driver, API and candidate connectors.', moduleId, byId)
+  tool('get_external_module', 'External driver, API and candidate connectors by module ID, name or exact alias.', moduleId, byId)
   tool('find_modules_by_capability', 'Accessories providing a capability ID.', moduleId,
     (b,a) => accessories(b).filter(m => m.provides.includes(a.id)))
   const mode = z.enum(['digital_in','digital_out','adc','pwm']).optional()
   const softI2c = z.boolean().optional().describe('Use a declared machine.SoftI2C pair instead of a hardware controller.')
+  const address = z.number().int().min(8).max(119).optional()
   const placement = z.object({ id:z.string(), port:z.string(), mode, softI2c, address:z.number().int().min(0).max(127).optional() })
   const occupied = z.array(placement).default([])
   const pin = z.union([z.number().int().nonnegative(), z.string().trim().regex(/^(?:P|GPIO|IO)?(?:0|[1-9][0-9]*)$/i)])
@@ -197,6 +219,16 @@ function createServer(packs, records) {
   }
   const occupiedPins = z.array(pin).default([])
   const busName = (port, software) => software ? `SoftI2C(${port.i2c.scl},${port.i2c.sda})` : port.bus
+  // Encoded UART routes carry host direction and may span logical pairs on edge connectors.
+  function uartRoute(b,m,tx,rx) {
+    const out=lookup(b,tx), input=lookup(b,rx)
+    const usable=(p,role)=>p && !p.reserved && p.capabilities.includes('uart') && p.capabilities.includes(role)
+    if (!m?.uartRouting || !usable(out,'digital_out') || !usable(input,'digital_in') || out.gpio===input.gpio) return null
+    const pins=[out.port,input.port]
+    const connector=m.candidatePorts.find(k=>pins.every(p=>b.ports[k].pins.includes(p)))
+    if (m.uartRouting==='connector' && !connector) return null
+    return {port:'UART:'+out.gpio+'/'+input.gpio,tx:out.gpio,rx:input.gpio,pins,connector:connector ?? null}
+  }
   function conflicts(b, placements, reserved) {
     const issues = [], used = new Set(), addresses = new Set(b.occupiedAddresses || [])
     const pins = new Map(), routes = new Map()
@@ -207,12 +239,14 @@ function createServer(packs, records) {
     }
     for (const entry of placements) {
       const m = byId(b,entry)
-      if (!m?.candidatePorts.includes(entry.port) || (entry.mode &&
+      const pair=/^UART:([0-9]+)\/([0-9]+)$/.exec(entry.port)
+      const route=pair && uartRoute(b,m,pair[1],pair[2])
+      if ((!route && !m?.candidatePorts.includes(entry.port)) || (entry.mode &&
           !m.options?.some(o => o.modes.includes(entry.mode) && o.candidatePorts.includes(entry.port)))) {
         issues.push({ ...entry, reason:'UNKNOWN_MODULE_OR_PORT' })
         continue
       }
-      const port = b.ports[entry.port]
+      const port = route || b.ports[entry.port]
       if (entry.softI2c && (m.hardwareI2cOnly || m.interface !== 'i2c' || !port.softI2c || !b.capabilities?.includes('bus.soft_i2c'))) {
         issues.push({ ...entry, reason:'SOFT_I2C_UNAVAILABLE' })
         continue
@@ -225,13 +259,15 @@ function createServer(packs, records) {
           issues.push({ ...entry, bus, reason:'I2C_BUS_PIN_CONFLICT' })
         }
         routes.set(bus, pair)
-        const address = entry.address ?? m.address
-        const key = bus + ':' + address
-        if (address == null || (entry.address != null && entry.address !== m.address)) {
+        const addr = entry.address ?? m.address
+        if (addr == null || (m.selectableAddress ? addr < 8 || addr > 119 : addr !== m.address)) {
           issues.push({ ...entry, reason:'UNVERIFIED_ADDRESS' })
         }
-        if (addresses.has(key)) issues.push({ ...entry, reason:'I2C_ADDRESS_IN_USE' })
-        addresses.add(key)
+        for (const value of [addr, ...(m.extraAddresses || [])]) {
+          const key = bus + ':' + value
+          if (addresses.has(key)) issues.push({ ...entry, reason:'I2C_ADDRESS_IN_USE' })
+          addresses.add(key)
+        }
       }
       // A plug consumes a connector. Separate I2C connectors can share the same bus.
       if (used.has(entry.port) || port.pins.some(p => pins.has(p) && (!bus || pins.get(p) !== bus))) {
@@ -244,14 +280,46 @@ function createServer(packs, records) {
   }
   tool('check_resource_conflicts', 'Static port, pin and bus conflicts only. No live detection or electrical approval.',
     { placements:z.array(placement).min(1), occupiedPins }, (b,a) => ({ conflicts:conflicts(b,a.placements,a.occupiedPins), live:false }))
-  tool('find_available_ports', 'Pass occupied modules and other busy GPIOs in occupiedPins. Prefer fixed I2C, then alternate hardware, then SoftI2C. Copy the chosen route’s port and softI2c into placements. Verify wiring separately.',
-    { ...moduleId, mode, occupied, occupiedPins, softI2c }, (b,a) => {
+  tool('find_available_ports', 'Pass occupied modules and other busy GPIOs in occupiedPins. For configurable UART use optional host tx/rx labels or GPIOs and copy uartRoutes[].port into placements. For I2C prefer fixed, then alternate hardware, then SoftI2C. Verify wiring separately.',
+    { ...moduleId, mode, address, occupied, occupiedPins, softI2c, tx:pin.optional(), rx:pin.optional() }, (b,a) => {
       const m=byId(b,a)
       if (!m) return null
+      if (m.selectableAddress && a.address == null) {
+        return {status:'conditional',live:false,candidatePorts:[],askUserFor:['address'],
+          instruction:'Confirm the 7-bit switch address and retry with address.'}
+      }
       const available=(port,software) =>
-        !conflicts(b,[...a.occupied,{id:m.id,port,mode:a.mode,softI2c:software}],a.occupiedPins).length
+        !conflicts(b,[...a.occupied,{id:m.id,port,mode:a.mode,address:a.address,softI2c:software}],a.occupiedPins).length
       const candidatePorts=a.softI2c ? [] : m.candidatePorts.filter(port => available(port,false))
       const result={ status:m.status, live:false, candidatePorts }
+      if (m.uartRouting) {
+        const uartRoutes=[]
+        const requested=a.tx!=null || a.rx!=null
+        const add=(tx,rx)=>{
+          const route=uartRoute(b,m,tx,rx)
+          if (route && !a.softI2c && available(route.port,false)) uartRoutes.push(route)
+        }
+        if (!requested) {
+          for (const key of candidatePorts) add(...b.ports[key].pins)
+        }
+        if (requested || !uartRoutes.length) {
+          const refs=b.pins.map(p=>p.gpio)
+          for (const tx of a.tx==null?refs:[a.tx]) {
+            for (const rx of a.rx==null?refs:[a.rx]) {
+              add(tx,rx)
+              if (!requested && uartRoutes.length) break
+            }
+            if (!requested && uartRoutes.length) break
+          }
+        }
+        const missing=m.uartRouting==='gpio' ? ['tx','rx'].filter(key=>a[key]==null) : []
+        const prompt=missing.length ? {
+          askUserFor:missing,
+          instruction:'Ask for missing host pins before coding. Host TX connects to camera RX and host RX to camera TX. Candidate routes are not confirmed wiring.',
+        } : {}
+        return {...result,...prompt,candidatePorts:uartRoutes.map(r=>r.connector ?? r.port),uartRoutes,
+          uartRouting:m.uartRouting,electricalVerified:m.electricalVerified}
+      }
       if (m.interface !== 'i2c') return result
       const hardware=new Set(candidatePorts)
       if (a.softI2c !== false) {
@@ -277,16 +345,16 @@ function createServer(packs, records) {
       return {...result, recommendedPort:candidatePorts[0] ?? null, i2cRoutes, electricalVerified:m.electricalVerified}
     })
   tool('check_module_compatibility', 'Check a proposed plug and declared resource use. Never assumes connection.',
-    { ...moduleId, port:z.string(), mode, occupied, occupiedPins, softI2c }, (b,a) => {
+    { ...moduleId, port:z.string(), mode, address, occupied, occupiedPins, softI2c }, (b,a) => {
       const m=byId(b,a)
-      const issues=conflicts(b,[...a.occupied,{id:a.id,port:a.port,mode:a.mode,softI2c:a.softI2c}],a.occupiedPins)
+      const issues=conflicts(b,[...a.occupied,{id:a.id,port:a.port,mode:a.mode,address:a.address,softI2c:a.softI2c}],a.occupiedPins)
       return { status:!m?'unknown':issues.length?'conflict':m.status, conflicts:issues,
         electricalVerified:m?.electricalVerified ?? false, live:false }
     })
   tool('resolve_pin', 'Resolve P labels through this board only. Bare numbers, IO and GPIO use native numbering. Pass the resulting gpio integer to drivers after checking reservations.', {pin}, (b,a) => lookup(b,a.pin))
-  tool('check_pin_capability', 'Static general IO support. For I2C also check the complete pair with get_wiring.', {pin,mode:z.enum([...mode.unwrap().options,'i2c','soft_i2c'])}, (b,a) => {
+  tool('check_pin_capability', 'Static general IO support. For I2C also check the complete pair with get_wiring.', {pin,mode:z.enum([...mode.unwrap().options,'i2c','soft_i2c','uart'])}, (b,a) => {
     const p=lookup(b,a.pin)
-    const required = {adc:'pin.analog',pwm:'pin.pwm',digital_in:'pin.digital',digital_out:'pin.digital',i2c:'bus.i2c',soft_i2c:'bus.soft_i2c'}[a.mode]
+    const required = {adc:'pin.analog',pwm:'pin.pwm',digital_in:'pin.digital',digital_out:'pin.digital',i2c:'bus.i2c',soft_i2c:'bus.soft_i2c',uart:'bus.uart'}[a.mode]
     return { supported:!!(!p?.reserved && p?.capabilities?.includes(a.mode) && b.capabilities.includes(required)),
       pin:p, required, live:false }
   })
@@ -355,7 +423,7 @@ function createServer(packs, records) {
   tool('search_docs', 'Search Chinese or English labels, symbols, pins, examples, resources and guides.', {
     ...query, limit: z.number().int().positive().max(50).default(12),
   }, (b, a) => {
-    const items = [{ id:b.id, name:b.name, nameEn:b.nameEn }, ...features(b), ...accessories(b), ...Object.values(b.product || {}), ...b.peripherals, ...b.pins.map(p => ({ ...p, name: 'GPIO'+p.gpio })),
+    const items = [{ id:b.id, name:b.name, nameEn:b.nameEn, aliases:b.aliases }, ...features(b), ...accessories(b), ...Object.values(b.product || {}), ...b.peripherals, ...b.pins.map(p => ({ ...p, name: 'GPIO'+p.gpio })),
       ...b.examples.map(({ code, ...e }) => e), ...(b.photos || []), ...b.resources, ...Object.values(b.modules).flat(), ...b.guides]
     return items.filter(v => match(v, a.query)).slice(0, a.limit).map(item => {
       if (!item.body) return item

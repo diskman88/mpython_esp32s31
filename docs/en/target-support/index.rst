@@ -34,6 +34,22 @@ Because these conditions are not determined solely by the chip, the chip selecto
 
 The chip documentation describes the defaults shared by the current board profiles. A custom board or modified build option can therefore differ from the published chip page. When that happens, the firmware configuration is authoritative.
 
+Labplus Ledong V2
+-----------------
+
+Build with ``idf.py --board LABPLUS_LEDONG_V2_S3 build`` and select the matching ``labplus_ledong_v2`` image. This ESP32-S3 board has 16 MiB flash and 8 MiB quad PSRAM. The 320 × 172 JD9853 uses SPI with fixed CS. Its reset callback sends command ``0x04`` to the extension STM8 at ``0x11`` on shared I²C0. Keep the extension connected. The FT6146 supplies six independent keys through ``mpython.touch_keys()``.
+
+On hardware reset the original Ledong 2.0 logo appears before the application starts. The application has 6,828 KiB at ``0x10000``. FAT uses the remaining 9,492 KiB at ``0x6BB000``. Speech models load from ``/flash/models/``. Back up files before migrating from the legacy partition layout.
+
+Use ``sensor`` for the GC0328 at QVGA or QQVGA in RGB565 or grayscale. The four general connectors pair P0/P1, P2/P3, P4/P6 and P8/P9. Two I²C sockets share GPIO43/44. Use ``mpython.motor.set_speed(1, 0)`` to stop M1 and ``mpython.battery.voltage()`` to read millivolts.
+
+Labplus mPython V3
+------------------
+
+Build with ``idf.py --board LABPLUS_MPYTHON_V3_S3 build``. This ESP32-S3 board uses 16 MiB flash and 8 MiB quad PSRAM. The 320 × 172 JD9853 supports display and LVGL. The six capacitive keys operate independently of the screen. Use ``mpython`` for buttons, RGB LEDs, light, sound, motion and magnetic field readings. I²C0 uses GPIO43 (SCL) and GPIO44 (SDA). USB-OTG provides CDC and MSC.
+
+Select ``labplus_mpython_v3`` images matching the device and version. Check the partition layout before updating the application alone. Back up files before migrating from legacy firmware.
+
 Labplus Z20
 ------------
 
@@ -158,7 +174,7 @@ For offline wake-word and Chinese command recognition, ``audio.sr.init(wakeup_wo
 Ledong Max motion and pressure
 ----------------------------------
 
-Use ``mpython.imu.read()`` for ``(ax, ay, az, gx, gy, gz, temperature)`` in m/s², degrees/s and °C along the sensor axes. The first read waits for fresh acceleration and angular velocity. ``mpython.barometer.read()`` returns ``(temperature, pressure)`` in °C and Pa. For a separate device, use ``qmi8658.QMI8658(bus, address=0x6b)`` or ``spl06.SPL06(bus, address=0x76)``. The alternate addresses are ``0x6a`` and ``0x77`` respectively.
+On Ledong MAX with SC7U22 (I²C0 address 0x18), unpack ``mpython.imu.read()`` into ``ax, ay, az, gx, gy, gz`` in m/s² and degrees/s. The previous seventh temperature field is absent. The default ranges are ±4 g and ±250 degrees/s. ``mpython.barometer.read()`` returns temperature (°C) and pressure (Pa). A separate SPL06 can use address 0x76 or 0x77.
 
 Ledong Max mpython facade
 -----------------------------
@@ -167,7 +183,7 @@ Ledong Max has no onboard SD card. Its firmware disables SD card initialization;
 
 The frozen ``mpython`` module lazily creates sensor and controller instances on ``mpython.i2c()``. The former standalone ``imu``, ``barometer``, ``magnetometer``, ``light`` and ``shield`` modules have been removed. Use the board objects below for onboard hardware. Initialize a separate driver only for a distinct device. The RFID reader initializes on first use. Initialization and I/O errors propagate to the caller.
 
-Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range/ODR changes also update the shared driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The QMI8658 interrupt is not connected, so ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` defaults to board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
+Reference-style ``motion``, ``accelerometer``, ``gyroscope``, ``magnetic`` and ``light`` objects are initialized on first use and share the existing board drivers and Board Manager I²C0; ``MOTION``, ``Magnetic`` and ``LTR_308ALS`` are also available as classes. Accelerometer axes use g, gyroscope axes use degrees/s, and magnetic axes and field strength use mG with the reference's axis signs. Accelerometer and gyroscope range changes also update the shared driver's conversion state. Their ``set_offset()`` persists requested offsets to NVS; ``magnetic.calibrate()`` displays two instructions and measures for 15 seconds per step, storing offsets in memory. The legacy methods ``get_fw_version()``, ``set_resolution()``, ``set_ODR()``, ``wom_config()`` and ``irq()`` raise ``NotImplementedError``. ``LTR_308ALS(i2c_bus=None, gain=1)`` defaults to board I²C0, with gain indices 0–4 corresponding to 1×, 3×, 6×, 9× and 18×; release the existing light instance before selecting a different gain. Individual sensor, RFID and button examples are in ``example/06-Peripherals/Sensors/``.
 
 ``mpython.i2c()`` returns the shared I²C0 bus. ``mpython.deinit()`` releases the board controller, sensors and RFID reader. Applications manage the display, Wi-Fi and external GPIOs separately.
 

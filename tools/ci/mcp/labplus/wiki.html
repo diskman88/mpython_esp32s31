@@ -97,7 +97,7 @@ td:first-child{white-space:nowrap}
 <body>
 <header><div class="bar">
 <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006f61"/><path stroke="#adf3d2" stroke-width="4" fill="none" d="M10 8v18h14M18 14h12m-6-6v12"/></svg>Labplus<span>开发板手册</span></div>
-<input type="search" id="search" placeholder="搜索引脚、器件、API 或示例…" aria-label="搜索当前板型">
+<input type="search" id="search" placeholder="搜索引脚、器件、API 或示例…" aria-label="搜索主控或当前板型的资料">
 <select id="board" aria-label="选择开发板和配置"></select>
 </div></header>
 <div class="page"><aside><strong>开发指南</strong><button id="menu-toggle" aria-expanded="false" aria-controls="manual">目录</button><nav id="manual" aria-label="开发指南"></nav><footer></footer></aside>
@@ -298,15 +298,19 @@ function external(id){
       ['驱动来源',scopes],['状态',{conditional:states.conditional,supported:states.supported}]]
     return warning+'<div class="filters">'+filters.map(([k,entries])=>'<select aria-label="'+k+'">'+options('全部'+k,entries)+'</select>').join('')+'</div><div id="matches"></div>'
   }
-  const related=b.examples.filter(e=>e.moduleId?e.moduleId===id:(e.requires.symbols||[]).includes(m.api))
+  const related=b.examples.filter(e=>e.moduleId?e.moduleId===id:e.requires.accessories?.length?e.requires.accessories.includes(id):(e.requires.symbols||[]).includes(m.api))
   const lines=m.options?m.options.flatMap(o=>o.candidatePorts.map(k=>[code(k),esc(o.pinsByPort[k].join('、')),(o.api.startsWith('machine.')?code(o.api):link('api/'+o.api,o.api))])):m.candidatePorts.map(k=>{
     const port=b.ports[k]
-    return [code(k),esc(port.pins.join('、')),esc(m.interface==='i2c'?(port.i2cLabel||port.bus):ioLabel(m))]
+    const labels=m.uartRouting?port.pins.map(pin=>b.pins.find(p=>p.port===pin)?.labels?.[0]||pin).join('/')+' · ':''
+    return [code(k),esc(labels+port.pins.join('、')),esc(m.interface==='i2c'?(port.i2cLabel||port.bus):ioLabel(m))]
   })
   return link('external','← 全部扩展模块')+heading(m.name)+tag(states[m.status])+' '+tag(ioLabel(m))+
     text(m.provides.map(featureTitle).join(' · '))+warning+(m.note?text(m.note):'')+
+    (m.products||[]).map(p=>'<a class="link" target="_blank" rel="noopener" href="'+esc(p.url)+'">'+esc(p.name)+(p.pixels?' · '+p.pixels+' 颗':'')+' ↗</a>').join(' ')+
+    (m.uartRouting==='connector'?text('4PIN 直连请从下表选同一插座的两根信号线。主控 TX 接相机 RX，RX 接相机 TX。'):
+      m.uartRouting==='gpio'?text('下表是参考组合。TX 和 RX 可以分别选择两个不同的空闲 UART 引脚，避开板载占用。'):'')+
     (m.options?text('信号为 '+m.signalNames.join('、')+'。候选引脚按接口顺序列出，请核实模块线序、供电和有效电平。单路只需选择一根信号线。'):'')+heading('候选端口')+table(['接口','信号引脚','总线或模式'],lines)+
-    (m.address!=null?text('默认 I²C 地址 0x'+m.address.toString(16).toUpperCase().padStart(2,'0')+'。同一总线上请避免地址冲突。'):'')+
+    (m.selectableAddress?text('接线前确认地址拨码和同总线地址占用。'):m.address!=null?text('默认 I²C 地址 0x'+m.address.toString(16).toUpperCase().padStart(2,'0')+'。同一总线上请避免地址冲突。'):'')+
     link('pins','对照实物接口图 →')+heading('编程接口')+
     table(['项目','说明'],[['驱动来源',esc(scopes[m.driverScope])],['实现',code(m.source)],...(m.adapter?[['主控适配',code(m.adapter)]]:[]),['调用入口',modesOf(m).map(o=>(o.api.startsWith('machine.')?code(o.api):link('api/'+o.api,o.api))).join(' / ')],
     ['所需能力',esc(modesOf(m).map(o=>o.requires.map(featureTitle).join('、')).join(' / '))]])+
@@ -546,7 +550,7 @@ function render(){
 
   let body=''
   if(q){
-    const pages={home:[b.name,b.nameEn,b.summary,b.product?.features,b.product?.levels,b.product?.lessons],specs:b.product?.specs,pins:b.product?.interfaces,mechanical:b.product?.mechanical}
+    const pages={home:[b.name,b.nameEn,b.aliases,b.id,b.summary,b.product?.features,b.product?.levels,b.product?.lessons],specs:b.product?.specs,pins:b.product?.interfaces,mechanical:b.product?.mechanical}
     const results=Object.entries(pages).filter(([k,v])=>matches([nav[k],v])).map(([k])=>card('#'+k,nav[k],b.name,'产品介绍','查看 →'))
     const raw=Object.entries(b.inventory?.modules||{}).flatMap(([n,m])=>{
       const keys=Object.keys(m.symbols).filter(k=>(n+'.'+k).toLowerCase().includes(q))
@@ -557,7 +561,9 @@ function render(){
       catalog.wikiTopics[key==='examples'?'examples':'modules'].filter(g=>matches([g.title,g.description])&&keys.some(k=>topicFor(key==='examples'?'examples':'modules',k).id===g.id))
         .map(g=>card('#'+key+'/@'+g.id,g.title,g.description,nav[key],'查看分类 →')))
     const sources=apiSources().filter(s=>matches([s.title,s.description])).map(s=>card('#api/@'+s.id,s.title,s.description,nav.api,'查看分类 →'))
-    const hits=[...sources,...results,...topics,...raw,...b.externalModules.filter(matches).map(moduleCard),
+    const boards=catalog.boards.flatMap((d,i)=>d!==b&&matches([d.name,d.nameEn,d.id,d.aliases])
+      ? ['<button type="button" data-board-index="'+i+'">切换主控 · '+esc(d.name)+' · '+esc(d.id)+'</button>'] : [])
+    const hits=[...boards,...sources,...results,...topics,...raw,...b.externalModules.filter(matches).map(moduleCard),
       ...b.features.filter(matches).map(f=>card('#features',f.name,states[f.status],f.category,'查看能力 →')),...(b.photos||[]).filter(matches).map(photoCard),...b.examples.filter(matches).map(exCard),...b.resources.filter(matches).map(resource),...b.guides.filter(matches).map(guideCard)]
     const pins=b.pins.filter(p=>matches(p)||matches('GPIO'+p.gpio))
     const parts=b.peripherals.filter(matches), list=apis.filter(matches)
@@ -613,6 +619,12 @@ function render(){
     catch{const range=document.createRange();range.selectNodeContents(block);getSelection().removeAllRanges();getSelection().addRange(range);copy.textContent='已选中，请手动复制'}
   }
 }
+main.addEventListener('click',e=>{
+  const option=e.target.closest('[data-board-index]')
+  if(!option)return
+  selector.selectedIndex=Number(option.dataset.boardIndex)
+  selector.onchange()
+})
 selector.onchange=()=>{history.replaceState(null,'','#home');selectBoard()}
 search.oninput=render
 window.onhashchange=()=>{search.value='';render();window.scrollTo(0,0)}

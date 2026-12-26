@@ -1,0 +1,383 @@
+{
+  "pins": [
+    {
+      "gpio": 1,
+      "alternate": "P0",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 0
+    },
+    {
+      "gpio": 2,
+      "alternate": "P1",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 1
+    },
+    {
+      "gpio": 3,
+      "alternate": "P2",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 2
+    },
+    {
+      "gpio": 4,
+      "alternate": "P3",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 3
+    },
+    {
+      "gpio": 5,
+      "alternate": "P4",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 4
+    },
+    {
+      "gpio": 0,
+      "alternate": "P5",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "按键 A / BOOT",
+      "capabilities": []
+    },
+    {
+      "gpio": 7,
+      "alternate": "P6",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 1,
+      "adcChannel": 6
+    },
+    {
+      "gpio": 8,
+      "alternate": "P7",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "板载 RGB",
+      "capabilities": []
+    },
+    {
+      "gpio": 15,
+      "alternate": "P8",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 2,
+      "adcChannel": 4
+    },
+    {
+      "gpio": 16,
+      "alternate": "P9",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 2,
+      "adcChannel": 5
+    },
+    {
+      "gpio": 6,
+      "alternate": "P10",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "声音 ADC",
+      "capabilities": []
+    },
+    {
+      "gpio": 46,
+      "alternate": "P11",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "按键 B",
+      "capabilities": []
+    },
+    {
+      "gpio": 21,
+      "alternate": "P12",
+      "voltage": "3.3 V",
+      "reserved": "蜂鸣器",
+      "capabilities": []
+    },
+    {
+      "gpio": 17,
+      "alternate": "P13",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 2,
+      "adcChannel": 6
+    },
+    {
+      "gpio": 18,
+      "alternate": "P14",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart",
+        "adc"
+      ],
+      "adcUnit": 2,
+      "adcChannel": 7
+    },
+    {
+      "gpio": 48,
+      "alternate": "P15",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart"
+      ]
+    },
+    {
+      "gpio": 47,
+      "alternate": "P16",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": null,
+      "capabilities": [
+        "digital_in",
+        "digital_out",
+        "pwm",
+        "uart"
+      ]
+    },
+    {
+      "gpio": 43,
+      "alternate": "P19",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "I²C0 SCL",
+      "capabilities": []
+    },
+    {
+      "gpio": 44,
+      "alternate": "P20",
+      "voltage": "请核对电气规格，勿直连 5 V",
+      "reserved": "I²C0 SDA",
+      "capabilities": []
+    }
+  ],
+  "defaultI2cBus": "I2C0",
+  "connectors": {
+    "GPIO1/2": {
+      "i2cRoute": {
+        "controller": 1,
+        "scl": 1,
+        "sda": 2,
+        "softI2c": true
+      },
+      "pins": [
+        "GPIO1",
+        "GPIO2"
+      ],
+      "interfaces": [
+        "digital",
+        "pwm",
+        "uart",
+        "analog"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "金手指，逻辑组合",
+      "contacts": [
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO3/4": {
+      "i2cRoute": {
+        "controller": 1,
+        "scl": 3,
+        "sda": 4,
+        "softI2c": true
+      },
+      "pins": [
+        "GPIO3",
+        "GPIO4"
+      ],
+      "interfaces": [
+        "digital",
+        "pwm",
+        "uart",
+        "analog"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "金手指，逻辑组合",
+      "contacts": [
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO15/16": {
+      "i2cRoute": {
+        "controller": 1,
+        "scl": 15,
+        "sda": 16,
+        "softI2c": true
+      },
+      "pins": [
+        "GPIO15",
+        "GPIO16"
+      ],
+      "interfaces": [
+        "digital",
+        "pwm",
+        "uart",
+        "analog"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "金手指，逻辑组合",
+      "contacts": [
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO17/18": {
+      "i2cRoute": {
+        "controller": 1,
+        "scl": 17,
+        "sda": 18,
+        "softI2c": true
+      },
+      "pins": [
+        "GPIO17",
+        "GPIO18"
+      ],
+      "interfaces": [
+        "digital",
+        "pwm",
+        "uart",
+        "analog"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "金手指，逻辑组合",
+      "contacts": [
+        "pin1",
+        "pin2"
+      ]
+    },
+    "GPIO48/47": {
+      "i2cRoute": {
+        "controller": 1,
+        "scl": 48,
+        "sda": 47,
+        "softI2c": true
+      },
+      "pins": [
+        "GPIO48",
+        "GPIO47"
+      ],
+      "interfaces": [
+        "digital",
+        "pwm",
+        "uart"
+      ],
+      "roles": [
+        "pin1",
+        "pin2"
+      ],
+      "side": "金手指，逻辑组合",
+      "contacts": [
+        "pin1",
+        "pin2"
+      ]
+    },
+    "I2C0": {
+      "bus": "I2C0",
+      "pins": [
+        "GPIO44",
+        "GPIO43"
+      ],
+      "interfaces": [
+        "i2c"
+      ],
+      "roles": [
+        "sda",
+        "scl"
+      ],
+      "side": "金手指",
+      "contacts": [
+        "sda",
+        "scl"
+      ]
+    }
+  }
+}

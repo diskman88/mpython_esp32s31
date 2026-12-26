@@ -72,6 +72,8 @@ Object Detection
 
 ``score`` removes low-confidence candidates, while ``nms`` controls suppression of overlapping boxes. Detection coordinates are mapped back to the input image and can be used directly for drawing. Load a model once and reuse it across frames; ``deinit()`` releases model weights and intermediate buffers.
 
+On threaded builds, ``ESPDet.detect()`` releases the MicroPython interpreter lock during model execution so another thread can refresh the preview. Give the detector a separate image buffer to avoid overwriting its input. Calling ``detect()``, ``set_thresholds()`` or ``deinit()`` on the same detector during model execution raises ``OSError(EBUSY)``. Wait for the worker to finish before releasing the model.
+
 PicoDet
 -------
 

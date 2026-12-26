@@ -1,5 +1,9 @@
 # Labplus 产品资料维护指南
 
+乐动掌控V2、乐动掌控2.0、乐动掌控二代均对应 `LABPLUS_LEDONG_V2_S3`，固件前缀为 `labplus_ledong_v2`。
+
+在 `list_boards` 的 `query` 参数中输入掌控板3.0、掌控板V3、mpython_v3 或 mpython v3，可查到 `LABPLUS_MPYTHON_V3_S3`。产品别名维护在板级 `knowledge/board.json` 的 `aliases` 数组。别名用于查找，编程和固件匹配使用返回的完整板型 ID 与版本号。该板发布文件名前缀为 `labplus_mpython_v3`。
+
 网站和智能体使用同一份生成数据。产品维护人员更新源资料，开发人员维护接口声明和示例规则。生成目录放在仓库外，不提交 HTML、知识包、构建缓存或本地配置。
 
 ## 在新电脑继续维护
@@ -110,6 +114,7 @@ git rev-list --left-right --count 'HEAD...@{upstream}'
 | 公共能力 | [capabilities/catalog.json](capabilities/catalog.json) | 定义能力 ID、名称与分类。允许多个产品使用，未声明的板型状态为未知。 |
 | 自动识别 | [capabilities/rules.json](capabilities/rules.json) | 公共 API、构建符号、库、接口与前置能力条件。 |
 | 板级硬件与差异 | [hardware.json](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/hardware.json) | `peripherals` 登记板载器件和调用入口，`hardware` 声明其他硬件，`absent` 表示未装配，`unsupported` 表示明确不支持。`private` 只定义本板能力，`overrides` 可替换具体识别条件。 |
+| 公共外接模块教程 | `modules/<id>/guides/{zh_CN,en}/<id>.md` | 仅在本板固件支持对应模块时加入 Wiki 和 MCP。示例使用主控的引脚映射，例如 [AI摄像头4.0](modules/k230/guides/zh_CN/k230.md)。 |
 | 外接模块 | [modules/](modules/) 下每个型号的 `module.json` | `provides` 定义可实现的功能。`interface` 指定总线或信号类型。`signals` 是所需的独立信号数，I²C 使用共享双线总线。`address` 是十进制默认地址。 |
 | 模块与主控关系 | [modules.json](../boards/LABPLUS_LEDONG_MAX_S31/knowledge/modules.json) | 逐板指定 `genericIO`、`occupiedAddresses`、驱动、调用入口和电气核实状态。只有已登记且通过配置、接口和 API 筛选的组合进入外接列表。 |
 | 代码与复用边界 | [公共驱动指南](../modules/labplus/README.md) | 区分公共协议、上游库、板级适配和板载专用驱动。 |
@@ -388,3 +393,18 @@ node host/knowledge-mcp/dist/cli.js --pack (Join-Path $folder 'mcp-pack.json')
 用 list_boards 选择板型和固件版本。设备接入时同时核对 target、appSha256，切换串口后再次核对身份。LABPLUS_Z20 的产品、引脚、硬件、外设、API 声明及中英文教学指南位于 [Z20 知识目录](../boards/LABPLUS_Z20/knowledge/)。实际能力和完整成员以对应构建的 python-api.json 为准。预览包不证明已编入 LVGL 或语音功能。
 
 部署资源目录后，get_board 提供 assetTool 和 categories。调用 list_assets 时传入 board、firmwareVersion 与可选的 category 或 id。music 返回 MP3，speech/recognition 和 speech/synthesis 对应识别和合成，ai 按推理任务细分。按需下载 url，核对 bytes、sha256 及设备剩余空间，再用设备工具写入 target。上游链接校验失败时停止，避免写入不匹配的文件。OCR、NanoTrack 和人脸识别要同时准备同一组文件。API 匹配不能证明内存足够或存在摄像头。Z20 视觉推理应使用本地图片或数据。
+
+## 摄像头型号与接入
+
+内置摄像头（旧称板载摄像头）属于板级硬件。外接摄像头按产品系列、相机主控、产品版本建立唯一记录，和主控板的 MCU、固件版本分别维护。现有 AI 摄像头 4.0 使用 `labplus-ai/k230d/4.0` 查询，保留模块 ID `k230` 和 `k230.K230`。后续型号使用独立 ID，例如 `<系列>-<相机芯片>-v<版本>`，不复用旧 ID。协议兼容时可以共用驱动，不能据芯片相同推定协议兼容。
+
+每款外接摄像头在 `knowledge/modules/<id>/module.json` 中写入 camera 的 family、processor、version、protocol 和 wiki，维护 aliases、keywords 与双语指南。按板在 modules.json 绑定实际驱动、端口路由与电气条件。没有匹配固件、接口或驱动时不推荐。以后出现同系列或同芯片多版本时，移除歧义简称的默认指向，要求先确定相机主控与产品版本。新示例用 accessories 声明外接模块条件，不要要求主控启用内置摄像头。
+
+### 乐动模块目录
+
+以[乐动模块商品目录](https://wiki.labplus.cn/src/products/ledong-module/index.html)中的可编程模块为范围。每个模块在 `modules/<id>/module.json` 的 `products` 登记商品名和相对页面路径。共用驱动的灯带用 `pixels` 区分灯数。裸负载、硬件连接件和独立主控不作为 GPIO 模块推荐。风速风向探头接 485 转换模块。
+
+- 普通信号使用 `io_profiles` 和 `example/labplus/io`。数字循迹要两路数字输入，模拟循迹和摇杆要两路 ADC。PWM 调节占空比，不提供连续模拟电压。
+- 协议模块在主控 manifest 启用对应驱动。板级 `modules.json` 使用 `ledongModules` 引入 `ledong-bindings.json` 的公共绑定，独立绑定可覆盖同名项。外接 RFID 需要硬件 I²C 和固件 RFID 组件。公开示例位于 `example/labplus/ledong_modules`。
+- 先按商品名查询 `get_external_module`，再按实物丝印、供电、方向和引脚能力确定接线。拨码地址使用七位整数传给 `find_available_ports` 和 `check_module_compatibility`。数码管确认芯片，TM1650 同时占用 0x24 及 0x34–0x37。气压使用外接 SPL06 的 0x77 地址。公共总线由主控管理。
+- 例程定义函数，导入时不运行。例子中 `gpio` 为本板原生编号，`bus` 为已确认的 I²C 对象。语音识别及合成使用 115200，实物为 9600 时传入对应的 baud 参数。中文合成示例用 GB2312 字节。电导率仅返回两个原始字节。

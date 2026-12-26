@@ -13,5 +13,11 @@
   ],
   "note": "确认触发电平与负载规格。示例只演示释放状态。",
   "activeLevel": null,
-  "automaticActivation": false
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "继电器",
+      "path": "执行器类/继电器.html"
+    }
+  ]
 }

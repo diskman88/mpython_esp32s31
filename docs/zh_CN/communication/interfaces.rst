@@ -83,10 +83,10 @@ USB 功能组合、配置、卷标和固定 MSC LUN 见 :doc:`usb`。
      - P4 开发板及 ``ESP32_S31_CHATBOT``；部分 IDF system console 原始输出仍有独立配置。
    * - ``usb``
      - SoC/port 提供 USB device 且 ``MICROPY_HW_USB_CDC`` 有效。
-     - ``ESP32_S3_EYE``、``ESP32_S31_KORVO``、``ESP32_S31_MOSAICO``、``AtomS3R-M12``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20``。P4 板卡也可依据 SoC 支持同时暴露 CDC 与 USJ。
+     - ``ESP32_S3_EYE``、``ESP32_S31_KORVO``、``ESP32_S31_MOSAICO``、``AtomS3R-M12``、``LABPLUS_MPYTHON_V3_S3``、``LABPLUS_LEDONG_V2_S3``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20``。P4 板卡也可依据 SoC 支持同时暴露 CDC 与 USJ。
    * - ``uart``
      - ``MICROPY_HW_ENABLE_UART_REPL`` 启用，使用板级引脚与波特率。
-     - P4、``ESP32_S3_EYE``、``AtomS3R-M12``、``ESP32_S31_KORVO`` 启用。``ESP32_S31_MOSAICO``、``ESP32_S31_CHATBOT``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20`` 关闭。
+     - P4、``ESP32_S3_EYE``、``AtomS3R-M12``、``ESP32_S31_KORVO`` 启用。``ESP32_S31_MOSAICO``、``ESP32_S31_CHATBOT``、``LABPLUS_MPYTHON_V3_S3``、``LABPLUS_LEDONG_V2_S3``、``LABPLUS_LEDONG_MAX_S31`` 和 ``LABPLUS_Z20`` 关闭。
    * - ``tcp``
      - ``ESP_VISION_ENABLE_TCP_TRANSPORT=1``，底层 WLAN 驱动可用。
      - STA 获得 IPv4 后才能监听。当前 ``ESP32_P4X_VISION`` 的 port 配置关闭 WLAN，不能由 TCP 编译开关推断其网络可运行。
@@ -99,6 +99,8 @@ USB-Serial/JTAG 与 USB-OTG 怎么区分
 P4-EYE 可以同时提供 USJ 和 OTG CDC，两路都可能呈现 ``ttyACM``，操作系统编号不稳定。主机应依据 USB 描述符、VID/PID、序列号和板卡连接拓扑识别接口，再用 ``hello``/``capabilities`` 确认设备身份。
 
 USJ 与 TinyUSB CDC 使用不同外设/驱动路径。为其中一路发送 hello，响应只回到该路实际 link；不会因为另一接口是默认口就把响应复制过去。一个接口已持有会话时，另一个接口可发现设备，但其接管会返回忙。
+
+Z20、掌控板 V3、乐动掌控 V2 正常运行时通过 USB-OTG 提供 CDC 串口（编程、调试、请求下载）和 MSC U 盘（Flash），标识为 303A:4003。ROM 下载时使用 USB Serial/JTAG（303A:1001），此时没有 U 盘。旧固件运行时也可能使用 303A:1001，导致 Windows 将存储接口绑定到 JTAG 驱动。优先用新版 Labplus 插件自动切换，重新枚举后核对主板身份，不要固定 COM 号或替换系统驱动。
 
 P4-EYE 的运行态 CDC PID 当前为 ``0x4003``。部分 S3 构建使用 PID ``0x1001`` 以选择 esptool 的 USB reset 序列；PID 看起来像 Serial/JTAG，并不让 TinyUSB OTG CDC 获得 JTAG 硬件能力。ROM 下载模式可能重新枚举为另一个节点，不能继续假定原句柄有效。
 

@@ -6,5 +6,11 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 80
+  "address": 80,
+  "products": [
+    {
+      "name": "力/称重传感器",
+      "path": "探究类/称重.html"
+    }
+  ]
 }

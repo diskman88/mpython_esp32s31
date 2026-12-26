@@ -1,0 +1,82 @@
+{
+  "button.a": {
+    "purpose": "低电平表示按下，复位时也用于选择下载模式。",
+    "experiment": "正常启动后按 A，观察第一列。",
+    "example": "v2_inputs"
+  },
+  "button.b": {
+    "purpose": "读取按钮状态，可作为程序退出键。",
+    "experiment": "按 B，比较 value() 和 status()。",
+    "example": "v2_inputs"
+  },
+  "sensor.accelerometer": {
+    "purpose": "前 3 项是三轴加速度，单位 m/s²。",
+    "experiment": "将板平放再竖起，观察重力方向。",
+    "example": "v2_motion"
+  },
+  "sensor.gyroscope": {
+    "purpose": "第 4～6 项是三轴角速度，最后一项是温度。",
+    "experiment": "绕一个轴旋转再停止，观察读数回落。",
+    "example": "v2_motion"
+  },
+  "sensor.magnetometer": {
+    "purpose": "测量三轴磁场，单位 µT。",
+    "experiment": "远离喇叭和铁件，水平旋转主板比较读数。",
+    "example": "v2_motion"
+  },
+  "audio.buzzer": {
+    "purpose": "用 PWM 产生短音。",
+    "experiment": "改变频率比较音高，结束时关闭输出。",
+    "example": "v2_buzzer"
+  },
+  "display.lcd": {
+    "purpose": "彩屏显示文字和图形，输入使用实体按键。",
+    "experiment": "观察屏幕四边和中文文字是否完整。",
+    "example": "v2_display"
+  },
+  "audio.playback": {
+    "purpose": "将数字音频转为声音。",
+    "experiment": "运行语音示例听提示音。",
+    "example": "v2_voice_colors"
+  },
+  "audio.record": {
+    "purpose": "采集 PCM 供录音和语音识别使用。",
+    "experiment": "等提示结束再说“红色”。",
+    "example": "v2_voice_colors"
+  },
+  "sensor.light": {
+    "purpose": "光照",
+    "experiment": "用手遮挡光线观察照度。",
+    "example": "v2_environment"
+  },
+  "sensor.sound_level": {
+    "purpose": "声音采样",
+    "experiment": "比较安静和拍手时的读数变化。",
+    "example": "v2_environment"
+  },
+  "led.onboard_rgb": {
+    "purpose": "三颗 RGB 灯",
+    "experiment": "改变红绿蓝三通道的亮度。",
+    "example": "v2_rgb"
+  },
+  "input.touch_keys": {
+    "purpose": "六个电容触摸键",
+    "experiment": "逐个触摸字母，观察返回的字母组合。",
+    "example": "v2_inputs"
+  },
+  "camera": {
+    "purpose": "采集彩色或灰度图像。",
+    "experiment": "将镜头对准物体，在屏上观察画面。",
+    "example": "v2_camera"
+  },
+  "motor.dc": {
+    "purpose": "控制 M1 和 M2。",
+    "experiment": "架空车轮，观察 M1 正转、停止和反转。",
+    "example": "motor"
+  },
+  "power.battery_voltage": {
+    "purpose": "读取电池电压。",
+    "experiment": "比较负载变化前后的毫伏值。",
+    "example": "battery"
+  }
+}

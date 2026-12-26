@@ -12,7 +12,13 @@
   "signals": [
     "SIG"
   ],
-  "note": "核对使能逻辑、负载和 PWM 频率。示例不会启动负载。",
-  "activeLevel": null,
-  "automaticActivation": false
+  "note": "乐动款高电平有效。核对使能逻辑、负载和 PWM 频率。示例不会启动负载。",
+  "activeLevel": 1,
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "驱动器",
+      "path": "执行器类/驱动器.html"
+    }
+  ]
 }

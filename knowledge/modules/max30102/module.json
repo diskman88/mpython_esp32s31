@@ -6,5 +6,11 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 87
+  "address": 87,
+  "products": [
+    {
+      "name": "心率血氧",
+      "path": "传感器类/心率血氧模块.html"
+    }
+  ]
 }

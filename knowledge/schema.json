@@ -42,6 +42,7 @@
           "type": "string",
           "minLength": 1
         },
+        "aliases": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "nameEn": {
           "type": "string",
           "minLength": 1

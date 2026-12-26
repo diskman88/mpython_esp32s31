@@ -30,8 +30,8 @@ class Robot:
             import microbit
         except ImportError:
             import os
-            if os.uname().machine.split()[0] != "LABPLUS_Z20":
-                raise RuntimeError("expected Z20 or micro:bit")
+            if os.uname().machine.split()[0] not in ("LABPLUS_Z20", "LABPLUS_MPYTHON_V3_S3"):
+                raise RuntimeError("expected Z20, mPython V3 or micro:bit")
             from mpython import i2c
             self._bus = i2c()
             self._mb = None

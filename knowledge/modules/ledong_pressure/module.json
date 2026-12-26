@@ -1,0 +1,17 @@
+{
+  "id": "ledong_pressure",
+  "name": "外接 SPL06 气压",
+  "provides": [
+    "sensing.external_pressure"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "使用地址 0x77，复用总线。read() 依次返回温度（℃）和气压（Pa）。",
+  "address": 119,
+  "products": [
+    {
+      "name": "气压传感器",
+      "path": "探究类/气压传感器.html"
+    }
+  ]
+}

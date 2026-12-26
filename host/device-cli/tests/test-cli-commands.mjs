@@ -505,3 +505,37 @@ test('Windows serial file listing preserves the device path and Python launcher'
   assert.equal(h.calls.find(([name]) => name === 'files.list')[1].path, '/models')
   assert.equal(options.python, 'py')
 })
+
+test('Labplus S3 update reports distinct ports and never retries a verified write', async () => {
+  for (const board of ['LABPLUS_Z20', 'LABPLUS_LEDONG_V2_S3', 'LABPLUS_MPYTHON_V3_S3']) {
+    for (const manual of [false, true]) for (const mismatch of [false, true]) {
+      const identity = { board, deviceId: 'aabbccddeeff', firmwareVersion: 'old' }
+      const h = harness()
+      const dev = h.dependencies.createDevice()
+      dev.connect = async () => ({ identity })
+      let writes = 0
+      dev.firmware.update = async request => {
+        writes++
+        await request.openLoader({})
+        return { verified: true, reconnected: false }
+      }
+      h.dependencies.openLoader = async options => {
+        assert.equal(options.port, 'COM10')
+        assert.deepEqual(options.runtimeIdentity, manual ? undefined : identity)
+        assert.equal(options.s3RomBoard, manual ? board : undefined)
+        return { port: 'COM8', async verifyRuntime(version) {
+          assert.equal(version, 'new')
+          if (mismatch) throw Object.assign(new Error('Wrong runtime'), { code: 'RUNTIME_IDENTITY_MISMATCH' })
+          return 'COM12'
+        } }
+      }
+      const result = await runCli(parseCli(['firmware', 'update', '--port', 'COM10', '--version', 'new', ...(manual ? ['--board', board] : [])]), h.dependencies)
+      assert.equal(writes, 1)
+      assert.equal(result.verified, true)
+      assert.equal(result.downloadPort, 'COM8')
+      assert.equal(result.reconnected, !mismatch)
+      assert.equal(result.runtimePort, mismatch ? undefined : 'COM12')
+      if (mismatch) assert.equal(result.runtimeError.code, 'RUNTIME_IDENTITY_MISMATCH')
+    }
+  }
+})

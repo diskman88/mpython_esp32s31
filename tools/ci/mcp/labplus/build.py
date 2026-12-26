@@ -566,11 +566,23 @@ def build_board(path, profile, rules, output, common, inv=None):
     if inv and 'display.lvgl' in board['capabilities']:
         example_modules.update({'lvgl', 'lvgl_port'} & settings['compiled'][0])
         visible.update(s for s in settings['compiled'][1] if s.startswith(('lvgl.', 'lvgl_port.')))
+    if 'network.wifi' in board['capabilities'] and not inv:
+        example_modules.add('network')
+    if 'network.mqtt.client' in board['capabilities']:
+        if inv:
+            example_modules.update(settings['compiled'][0] & {'umqtt.simple'})
+            visible.update(s for s in settings['compiled'][1] if s.startswith('umqtt.simple.'))
+        elif 'umqtt.simple' in libraries:
+            example_modules.add('umqtt.simple')
+            client = ROOT / 'lib/micropython/lib/micropython-lib/micropython/umqtt.simple/umqtt/simple.py'
+            if client.is_file():
+                visible.update('umqtt.simple.' + key for key in api_symbols('umqtt.simple', client))
     board['examples'] = examples_for(board, profile, rules, example_modules, visible,
                                       settings['compiled'][0] if inv else None)
     io_usage = {
         'AnalogInput': '调用 print(sample(gpio))，观察输入变化时的采样值。',
         'DualAnalogInput': '调用 print(sample(x_gpio, y_gpio))，分别移动两个方向，观察两个读数。',
+        'DualDigitalInput': '调用 print(sample(left_gpio, right_gpio))，分别观察黑线与白底。',
         'DigitalInput': '调用 print(sample(gpio, active_level))，比较触发和松开时的布尔值。',
         'DigitalOutput': '调用 pin = idle(gpio, active_level)，核对输出保持在非触发电平。',
         'PWMOutput': '仅用于高电平有效的负载。调用 pwm = idle(gpio, freq)，退出时调用 pwm.deinit()。',
@@ -610,7 +622,13 @@ def build_board(path, profile, rules, output, common, inv=None):
         key = 'io:' + e['moduleId'] if 'moduleId' in e else e['id']
         e['downloadPath'] = folders.get(key, 'other') + '/' + e['id'] + '.py'
     guide_groups = {g[field]: g['items'] for g in topics for field in ('guide', 'reference') if field in g}
-    for article in sorted((base / 'knowledge' / 'guides').glob('*/*.md')):
+    articles = list((base / 'knowledge' / 'guides').glob('*/*.md'))
+    articles.extend((KNOWLEDGE / 'guides').glob('*/*.md'))
+    # Only include shared lessons for accessories available in this build.
+    for module in board['externalModules']:
+        folder = KNOWLEDGE / 'modules' / module['id'] / 'guides'
+        articles.extend(folder.glob('*/*.md'))
+    for article in sorted(articles):
         if article.stem == 'first-program' and not board['first']:
             continue
         if article.stem in guide_groups and lessons.isdisjoint(guide_groups[article.stem]):

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ESP-VISION-IDE
 // SPDX-License-Identifier: Apache-2.0
+import { selectS3 } from './node_s3_usb.js'
 import { realpath } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createDevice } from './index.js'
@@ -33,9 +34,10 @@ function nativeRom(port) { return port.vendorId === 0x303a && ROM_PIDS.has(port.
 function nativeRuntime(port) { return port.vendorId === 0x303a && RUNTIME_PIDS.has(port.productId) }
 
 /** Resolve only the selected port. Descriptors authorize a handoff, never a flash. */
-export async function prepareNodeRomPort({ port, signal, timeout = 5000, expectedIdentity } = {}, dependencies = {}) {
+export async function prepareNodeRomPort({ port, signal, timeout = 5000, expectedIdentity, s3 } = {}, dependencies = {}) {
   if (typeof port !== 'string' || !port || /[\x00-\x1f\x7f]/.test(port)) throw new TypeError('ROM preparation requires a local port')
   if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 5000) throw new RangeError('ROM preparation timeout must be positive and at most 5000 ms')
+  expectedIdentity ??= s3
   const required = expectedIdentity == null ? null : { mac: mac(expectedIdentity.mac), location: physicalLocation(expectedIdentity.location) }
   if (required && (!required.mac || !required.location)) throw new TypeError('Bound ROM preparation requires a MAC and physical USB location')
   const enumerate = dependencies.listSerial ?? listSerial
@@ -81,11 +83,12 @@ export async function prepareNodeRomPort({ port, signal, timeout = 5000, expecte
   const expectedMac = mac(current.serialNumber)
   const location = physicalLocation(current.location)
   if (required && (expectedMac !== required.mac || location !== required.location)) throw fail('ROM_RUNTIME_IDENTITY_MISMATCH', 'The selected runtime descriptors changed before recovery')
+  if (s3 && !selectS3(ports, s3, true)) throw fail('ROM_RUNTIME_IDENTITY_MISMATCH', 'Expected an active S3 USB runtime')
   if (nativeRom(current)) return {
     port: current.path, expectedMac,
     transition: { requested: false, observed: 'rom', selectedPort: port, port: current.path, serial: expectedMac, location },
   }
-  if (!nativeRuntime(current)) return { port: canonical, expectedMac: null, transition: null }
+  if (!s3 && !nativeRuntime(current)) return { port: canonical, expectedMac: null, transition: null }
   if (!expectedMac || !location) throw fail('ROM_PORT_IDENTITY_REQUIRED', 'Native USB runtime requires a MAC serial and physical USB location')
 
   const transition = { requested: false, selectedPort: port, runtimePort: current.path, expectedMac, location,
@@ -93,11 +96,14 @@ export async function prepareNodeRomPort({ port, signal, timeout = 5000, expecte
   let device, primary
   try {
     device = makeDevice({ transport: makeTransport({ serial: current.path, role: 'usb' }) })
-    const connected = await device.connect({ role: 'usb', probeRepl: false, autoBaud: false, timeout, signal })
+    const connected = await device.connect({ role: 'usb', probeRepl: Boolean(s3), autoBaud: false, timeout, signal })
     checkAbort(signal)
     const owners = connected?.capabilities?.sinks?.filter(sink => sink.owner === true) ?? []
     if (owners.length !== 1 || owners[0].id !== 'usb' || owners[0].kind !== 'usb_otg_cdc' || owners[0].state !== 'active' || owners[0].ready !== true) {
       throw fail('ROM_RUNTIME_INTERFACE_MISMATCH', 'The selected runtime did not establish the active USB owner')
+    }
+    if (s3 && (connected.identity?.board !== s3.board || !connected.identity.deviceId)) {
+      throw fail('ROM_RUNTIME_IDENTITY_MISMATCH', 'Board changed before download entry')
     }
     let runtimeMac = connected?.identity?.deviceId
     let identitySource = 'runtime.deviceId'
@@ -142,7 +148,8 @@ export async function prepareNodeRomPort({ port, signal, timeout = 5000, expecte
 
   // No reset replay: only the selected physical device's ROM may finish the
   // handoff. A successful match does not turn an unknown command into an ACK.
-  const deadline = now() + timeout
+  // Windows can retain the old CDC interface for several seconds during handoff.
+  const deadline = now() + (s3 && process.platform === 'win32' ? Math.max(timeout, 15000) : timeout)
   while (now() < deadline) {
     checkAbort(signal)
     const remaining = Math.max(1, Math.ceil(deadline - now()))
@@ -155,7 +162,7 @@ export async function prepareNodeRomPort({ port, signal, timeout = 5000, expecte
     checkAbort(signal)
     if (now() >= deadline) break
     if (!Array.isArray(candidates)) throw Object.assign(fail('ROM_PORT_ENUMERATION_FAILED', 'Serial enumeration returned invalid descriptors'), { transition })
-    const matches = candidates.filter(item => nativeRom(item) && mac(item.serialNumber) === expectedMac && physicalLocation(item.location) === location)
+    const matches = s3 ? [selectS3(candidates, s3, false)].filter(Boolean) : candidates.filter(item => nativeRom(item) && mac(item.serialNumber) === expectedMac && physicalLocation(item.location) === location)
     if (matches.length > 1) throw Object.assign(fail('ROM_PORT_AMBIGUOUS', 'Multiple ROM ports match the selected device'), { transition })
     if (matches.length === 1) {
       const selectedRom = matches[0]

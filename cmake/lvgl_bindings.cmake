@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Generate the bindings from the same LVGL headers used by the IDF component.
-if(NOT ESP_VISION_BOARD MATCHES "^(LABPLUS_LEDONG_MAX_S31|LABPLUS_Z20)$")
-    message(FATAL_ERROR "The experimental LVGL port currently supports LABPLUS_LEDONG_MAX_S31 and LABPLUS_Z20 only")
+if(NOT ESP_VISION_BOARD MATCHES "^(LABPLUS_LEDONG_MAX_S31|LABPLUS_Z20|LABPLUS_MPYTHON_V3_S3|LABPLUS_LEDONG_V2_S3)$")
+    message(FATAL_ERROR "The experimental LVGL port currently supports LABPLUS_LEDONG_MAX_S31, LABPLUS_Z20, LABPLUS_MPYTHON_V3_S3 and LABPLUS_LEDONG_V2_S3 only")
 endif()
 set(ESP_VISION_LV_BINDINGS "${ESP_VISION_ROOT}/lib/lv_binding_micropython")
 if(NOT EXISTS "${ESP_VISION_LV_BINDINGS}/pycparser/pycparser/__init__.py")

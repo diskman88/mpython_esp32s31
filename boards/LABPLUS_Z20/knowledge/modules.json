@@ -7,6 +7,12 @@
     ]
   },
   "modules": {
+    "k230": {
+      "api": "k230.K230.read",
+      "driver": "k230",
+      "uartRouting": "gpio",
+      "electricalVerified": false
+    },
     "hcsr04": {
       "api": "hcsr04.HCSR04.distance_cm",
       "driver": "hcsr04",
@@ -52,26 +58,6 @@
     "servo": {
       "api": "servo.Servo.write_angle",
       "driver": "servo",
-      "electricalVerified": false
-    },
-    "water_level": {
-      "api": "water_level.WaterLevelSensor.detect",
-      "driver": "water_level",
-      "electricalVerified": false
-    },
-    "gas": {
-      "api": "gas.GasSensor.detect",
-      "driver": "gas",
-      "electricalVerified": false
-    },
-    "soil_humidity": {
-      "api": "soil_humidity.SoilHumiditySensor.detect",
-      "driver": "soil_humidity",
-      "electricalVerified": false
-    },
-    "ir_obstacle": {
-      "api": "ir_obstacle.IRObstacle.detect",
-      "driver": "ir_obstacle",
       "electricalVerified": false
     },
     "ambient_light": {
@@ -149,10 +135,16 @@
       "driver": "microbit_shield",
       "fixedBus": "I2C0",
       "electricalVerified": false
+    },
+    "mfrc522": {
+      "api": "rfid.Reader.uid",
+      "driver": "rfid",
+      "electricalVerified": false
     }
   },
   "genericIO": {
     "enabled": true,
     "exclude": []
-  }
+  },
+  "ledongModules": true
 }

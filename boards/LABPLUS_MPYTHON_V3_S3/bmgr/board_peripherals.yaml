@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+# SPDX-License-Identifier: Apache-2.0
+
+version: 1.0.0
+peripherals:
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 0
+      pins:
+        sda: 44
+        scl: 43
+
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &audio_i2s
+      port: 0
+      sample_rate_hz: 16000
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_bit_width: I2S_SLOT_BIT_WIDTH_AUTO
+      slot_mode: I2S_SLOT_MODE_STEREO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      total_slot: 2
+      pins:
+        mclk: 39
+        bclk: 41
+        ws: 42
+        dout: 38
+        din: 40
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *audio_i2s
+
+  - name: ledc_backlight
+    type: ledc
+    version: default
+    config:
+      gpio_num: 33
+      speed_mode: LEDC_LOW_SPEED_MODE
+      channel: 7
+      timer_sel: 3
+      freq_hz: 5000
+      duty_resolution: LEDC_TIMER_10_BIT
+      duty: 0
+      output_invert: false
+
+  - name: spi_display
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        mosi_io_num: 37
+        sclk_io_num: 36
+        # Keep the SPI DMA bounce buffer small when Wi-Fi and audio own internal RAM.
+        max_transfer_sz: 4092

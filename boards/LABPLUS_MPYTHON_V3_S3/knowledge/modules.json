@@ -1,0 +1,151 @@
+{
+  "occupiedAddresses": {
+    "I2C0": [
+      16,
+      48,
+      83,
+      107
+    ]
+  },
+  "modules": {
+    "k230": {
+      "api": "k230.K230.read",
+      "driver": "k230",
+      "uartRouting": "gpio",
+      "electricalVerified": false
+    },
+    "hcsr04": {
+      "api": "hcsr04.HCSR04.distance_cm",
+      "driver": "hcsr04",
+      "electricalVerified": false
+    },
+    "bluebit-ultrasonic": {
+      "api": "ultrasonic.Ultrasonic.distance",
+      "driver": "ultrasonic",
+      "electricalVerified": false
+    },
+    "sht20": {
+      "api": "sht20.SHT20.temperature",
+      "driver": "sht20",
+      "electricalVerified": false
+    },
+    "dht11": {
+      "api": "dht.DHT11.measure",
+      "driver": "dht",
+      "electricalVerified": false,
+      "libraries": [
+        "dht"
+      ],
+      "teachingApi": "educore.dht.read"
+    },
+    "ds18b20": {
+      "api": "ds18x20.DS18X20.read_temp",
+      "driver": "ds18x20",
+      "electricalVerified": false,
+      "libraries": [
+        "ds18x20"
+      ],
+      "teachingApi": "educore.ds18b20.read"
+    },
+    "ws2812": {
+      "api": "neopixel.NeoPixel.write",
+      "driver": "neopixel",
+      "electricalVerified": false,
+      "libraries": [
+        "neopixel"
+      ],
+      "teachingApi": "educore.rgb.write"
+    },
+    "servo": {
+      "api": "servo.Servo.write_angle",
+      "driver": "servo",
+      "electricalVerified": false
+    },
+    "ambient_light": {
+      "api": "ambient_light.AmbientLight.getLight",
+      "driver": "ambient_light",
+      "electricalVerified": false
+    },
+    "forece": {
+      "api": "forece.Forece.read_sensor_data",
+      "driver": "forece",
+      "electricalVerified": false
+    },
+    "delvebit-force": {
+      "api": "delvebit.DelveBit.common_measure",
+      "driver": "delvebit",
+      "electricalVerified": false,
+      "teachingApi": "educore.force.read"
+    },
+    "solar": {
+      "api": "solar.SolarPanel.get_light_val",
+      "driver": "solar",
+      "electricalVerified": false
+    },
+    "max30102": {
+      "api": "max30102.MAX30102.read_fifo",
+      "driver": "max30102",
+      "electricalVerified": false
+    },
+    "paj7620": {
+      "api": "paj7620.PAJ7620.return_gesture",
+      "driver": "paj7620",
+      "electricalVerified": false
+    },
+    "apds9960": {
+      "api": "apds9960.Gesture.readGesture",
+      "driver": "apds9960",
+      "electricalVerified": false
+    },
+    "mddrv8837": {
+      "api": "mddrv8837.MDDRV8837.set_motor",
+      "driver": "mddrv8837",
+      "electricalVerified": false
+    },
+    "pm25": {
+      "api": "pm25.PM25.read",
+      "driver": "pm25",
+      "electricalVerified": false,
+      "requires": [
+        "pin.digital"
+      ]
+    },
+    "atgm336h": {
+      "api": "ATGM336H_5N.GPS.GNSS_Read",
+      "driver": "ATGM336H_5N",
+      "electricalVerified": false
+    },
+    "weather": {
+      "api": "weather.WEATHER.read_rainfall",
+      "driver": "weather",
+      "electricalVerified": false
+    },
+    "ir-remote": {
+      "api": "ir_remote.IRReceiver.scan",
+      "driver": "ir_remote",
+      "electricalVerified": false
+    },
+    "labplus-r1": {
+      "api": "labplus_R1.Robot.motor",
+      "driver": "labplus_R1",
+      "fixedBus": "I2C0",
+      "electricalVerified": false
+    },
+    "microbit-shield": {
+      "api": "microbit_shield.motor.set_speed",
+      "driver": "microbit_shield",
+      "fixedBus": "I2C0",
+      "electricalVerified": false
+    },
+    "mfrc522": {
+      "api": "rfid.Reader.uid",
+      "driver": "rfid",
+      "electricalVerified": false
+    }
+  },
+  "genericIO": {
+    "enabled": true,
+    "exclude": []
+  },
+  "ledongModules": true
+}

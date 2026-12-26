@@ -1,13 +1,249 @@
 [
   {
     "topic": "general",
-    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["r1_remote.Remote.read"], "accessories": ["labplus-r1"]},
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_MAX_S31"
+      ]
+    },
+    "zh_CN": "板载六轴 SC7U22 使用共享 I²C0，地址 0x18，寄存器 0x01 返回 0x6A。用 mpython.imu.read() 读取 ax、ay、az（m/s²）和 gx、gy、gz（°/s）六个值。mpython.accelerometer.get_x() 等单轴接口使用 g。请按实际芯片匹配固件。",
+    "en": "The onboard SC7U22 uses shared I²C0 at 0x18. Register 0x01 reads 0x6A. Unpack mpython.imu.read() as ax, ay, az (m/s²), gx, gy, gz (°/s). The accelerometer axis getters use g. Match firmware to the fitted IMU."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3",
+        "LABPLUS_MPYTHON_V3_S3",
+        "LABPLUS_Z20"
+      ]
+    },
+    "zh_CN": "Z20、掌控板 V3、乐动掌控 V2 正常运行时通过 USB-OTG 提供 CDC 串口（编程、调试、请求下载）和 MSC U 盘（Flash），标识为 303A:4003。ROM 下载时使用 USB Serial/JTAG（303A:1001），此时没有 U 盘。旧固件运行时也可能使用 303A:1001，导致 Windows 将存储接口绑定到 JTAG 驱动。优先用新版 Labplus 插件自动切换，重新枚举后核对主板身份，不要固定 COM 号或替换系统驱动。用 Device Core 确认运行板型、设备 MAC 和 USB 物理位置，正常更新先自动进入下载模式（支持 DTR/RTS 信号）。切换模式后重新扫描串口，复位后再次重新扫描。不要固定 COM 号。异常恢复查 troubleshooting。",
+    "en": "Z20, mPython V3 and Ledong V2 use USB-OTG CDC (programming, debugging and download requests) and MSC (Flash drive) at 303A:4003. ROM download uses USB Serial/JTAG at 303A:1001 without MSC. Older runtimes also used 303A:1001, which could bind the storage interface to a Windows JTAG driver. Use the updated Labplus plugin for automatic handoff and recheck board identity after enumeration. Avoid hard-coded COM numbers and driver replacement. Verify runtime board, MAC and USB location with Device Core. Try automatic download entry first (DTR/RTS supported). Rediscover ports after each transition and reset. Never pin a COM number. See troubleshooting for recovery."
+  },
+  {
+    "topic": "troubleshooting",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3",
+        "LABPLUS_MPYTHON_V3_S3",
+        "LABPLUS_Z20"
+      ]
+    },
+    "zh_CN": "手动按 A（BOOT）进入 ROM 后松开按键。用 --board 指定实际板型，--port 指定当前 USB Serial/JTAG 下载口。插件会在写入校验后尝试看门狗复位，并重新查找运行口。仅在不能自动恢复时松开 A 再按 RESET。下载前以真实设备 MAC 和 USB 物理位置匹配，忽略 MAC 的大小写和冒号。Windows 组合设备需核对 USB 父设备，接口实例号不能当 MAC。无匹配或多板冲突就停止。已连上正确 ROM 后的写超时或 Windows 错误 31 属于通信故障，检查供电、线缆、占用和连接，不能直接判为换号或固件损坏。写入中断不自动重放。哈希通过但运行口未恢复时，松开 BOOT 后复位，重新核对 MAC、板名和固件版本，不重复烧录。",
+    "en": "Release A (BOOT) after entering ROM manually. Supply the actual board with --board and the current USB Serial/JTAG download port with --port. After write verification the plugin attempts a watchdog reset and rediscovers the runtime. If automatic recovery fails, press RESET with A released. Bind by MAC and physical USB location. Normalize case and separators. On Windows use the USB parent, not a composite interface ID. Stop on ambiguity. A timeout or Windows error 31 after ROM identification is a transport failure. Check power, cables, ownership and connectivity. Never replay an interrupted write automatically. If verified but not reconnected, release BOOT and reset, then recheck MAC, board and firmware version without reflashing."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "accessories": [
+        "k230"
+      ],
+      "symbols": [
+        "k230.K230.read"
+      ]
+    },
+    "zh_CN": "内置摄像头也称板载摄像头，使用 sensor 并先核对主控是否配备。外接摄像头按产品系列、摄像头主控和版本选择，不能用开发板 MCU 代替摄像头型号。仅说外接摄像头、同芯片多版本或名称有歧义时，先问摄像头主控和产品版本。外接 AI 摄像头 4.0（K230D）使用 k230.K230，模型保存在摄像头端，参考 k230 指南。",
+    "en": "Check board support before using sensor for a built-in camera. Identify an external camera by family, camera processor and product version. Ask for missing or ambiguous model details. External AI Camera 4.0 (K230D) runs models on the camera and uses k230.K230."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ],
+      "symbols": [
+        "mpython.BUZZER_PIN"
+      ]
+    },
+    "example": "v2_servo_center",
+    "zh_CN": "Ledong V2 舵机运行期间保持蜂鸣器 GPIO21 为低电平以减少喇叭噪声。先停止已有的蜂鸣器 PWM，不要同时发声。新版 Servo 初始化时自动拉低；旧版或无法核实时，在创建舵机前显式执行 Pin(mpython.BUZZER_PIN, Pin.OUT, value=0)。",
+    "en": "On Ledong V2 keep buzzer GPIO21 low during servo operation to reduce speaker noise. Stop any buzzer PWM first. New Servo builds do this pin setup automatically. On older or unverified builds run Pin(mpython.BUZZER_PIN, Pin.OUT, value=0) before constructing the servo."
+  },
+  {
+    "topic": "troubleshooting",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ]
+    },
+    "zh_CN": "若固件异常、无法自动进入下载模式，断电后按住 Ledong V2 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。",
+    "en": "Ledong V2: If firmware cannot respond, hold A (BOOT, P5 = GPIO0) while powering on via USB or tapping RESET. Release A and flash via the rediscovered download port. Reset with A released and rediscover the runtime port."
+  },
+  {
+    "topic": "audio",
+    "zh_CN": "用 list_assets 查询模型并检查剩余空间，先完成合成播放再启动识别。",
+    "en": "Query list_assets and free space first. Finish TTS playback before recognition.",
+    "example": "v2_voice_colors",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ]
+    }
+  },
+  {
+    "topic": "i2c",
+    "example": "v2_environment",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ]
+    },
+    "zh_CN": "共享 I²C0 使用 SCL43、SDA44，100 kHz。保留 0x10、0x11、0x21、0x30、0x38、0x53、0x6B。不要释放公共总线。",
+    "en": "Keep I²C0 on SCL43/SDA44 at 100 kHz. Reserve 0x10, 0x11, 0x21, 0x30, 0x38, 0x53 and 0x6B."
+  },
+  {
+    "topic": "display",
+    "example": "v2_display",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ]
+    },
+    "zh_CN": "JD9853 横屏 320×172。display 和 LVGL 互斥，释放当前显示设备后再切换。六个电容键独立于屏幕。",
+    "en": "Use one owner for the 320×172 JD9853. Release display before LVGL and vice versa. The capacitive pads are independent of the display."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_V2_S3"
+      ]
+    },
+    "example": "v2_inputs",
+    "zh_CN": "乐动掌控V2、乐动掌控2.0、乐动掌控二代均使用 LABPLUS_LEDONG_V2_S3，固件前缀 labplus_ledong_v2。四个通用 4PIN 口分别为 P0/P1、P2/P3、P4/P6、P8/P9。相机 TX 接主控 RX。内置摄像头 GC0328 使用 sensor，外接 K230 使用 k230。乐动 V2 的 P0/P1 实测主控 TX=P1(GPIO2)、RX=P0(GPIO1)，UART1 1152000 8N1。其他插座需核对线序。用 mpython.touch_keys() 读取 FT6146。屏幕复位由固件通过 STM8 完成，应用不要发送复位指令。",
+    "en": "Ledong V2 uses LABPLUS_LEDONG_V2_S3 and firmware prefix labplus_ledong_v2. Use P0/P1, P2/P3, P4/P6 or P8/P9 for a 4-pin cable. Use sensor for the built-in GC0328 and k230 for the external AI camera. Tested V2 socket P0/P1 uses UART1 TX=P1 (GPIO2), RX=P0 (GPIO1), 1152000 8N1. Verify polarity elsewhere. Read FT6146 via mpython.touch_keys(). Firmware handles STM8 panel reset."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20",
+        "LABPLUS_MPYTHON_V3_S3"
+      ],
+      "symbols": [
+        "k230.K230.read"
+      ],
+      "accessories": [
+        "k230"
+      ]
+    },
+    "zh_CN": "为 Z20 或掌控板 V3 编写 AI摄像头4.0 程序前，先确认实际接线。未说明时问用户“摄像头 RX 接主控哪个引脚（主控 TX）？摄像头 TX 接主控哪个引脚（主控 RX）？”可回答丝印或 GPIO 编号。只追问缺失的信息。若只给出两个引脚且未说明方向，先确认收发对应关系。不要默认使用示例的 P0/P1。已明确时直接核对，不重复询问。若用户要求推荐接线，可列出候选并等用户确认。",
+    "en": "For K230 on Z20 or mPython V3, ask which host TX pin connects to camera RX and which host RX pin connects to camera TX before writing hardware-specific code. Accept board labels or native GPIO numbers. Ask only for missing information, including direction if the pair is unordered. Never assume the example P0/P1 pair. If asked for options, suggest free pins and wait for confirmation. Validate known wiring without asking again."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "symbols": [
+        "k230.K230.read"
+      ],
+      "accessories": [
+        "k230"
+      ]
+    },
+    "example": "k230_qrcode",
+    "concept": "k230",
+    "zh_CN": "AI摄像头4.0、K230版AI摄像头、K230D AI摄像头指 Labplus 外接串口模块。按实际接线选择空闲 UART 和 GPIO，P0/P1 仅为示例。用 find_available_ports 核对 tx、rx 与已占用资源。uartRouting=connector 时两根线须在同一插座，gpio 时可跨逻辑组合。使用 from k230 import K230，先 connect() 再 set_mode()，循环 read() 维护心跳。默认 1152000 波特，rxbuf=4096。仅在摄像头已配置时改用 115200。None 表示没有新帧，{} 表示无目标。切勿把二维码内容作为代码执行。",
+    "en": "For Labplus AI Camera 4.0 (K230/K230D), choose free TX/RX pins with find_available_ports. Respect connector pairs for connector routing. P0/P1 is just an example. Use k230.K230 on a dedicated UART at 1152000 baud with rxbuf=4096. Connect, select a mode and poll read() to maintain the heartbeat. None means no fresh frame, {} means no target. Treat QR payloads as text."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ],
+      "symbols": [
+        "mpython.BUZZER_PIN"
+      ]
+    },
+    "example": "v3_servo_center",
+    "zh_CN": "V3 舵机运行期间保持蜂鸣器 GPIO21 为低电平以减少喇叭噪声。先停止已有的蜂鸣器 PWM，不要同时发声。新版 Servo 初始化时自动拉低；旧版或无法核实时，在创建舵机前显式执行 Pin(mpython.BUZZER_PIN, Pin.OUT, value=0)。",
+    "en": "On V3 keep buzzer GPIO21 low during servo operation to reduce speaker noise. Stop any buzzer PWM first. New Servo builds do this pin setup automatically. On older or unverified builds run Pin(mpython.BUZZER_PIN, Pin.OUT, value=0) before constructing the servo."
+  },
+  {
+    "topic": "troubleshooting",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ]
+    },
+    "zh_CN": "若固件异常、无法自动进入下载模式，断电后按住 V3 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。",
+    "en": "V3: If firmware cannot respond, hold A (BOOT, P5 = GPIO0) while powering on via USB or tapping RESET. Release A and flash via the rediscovered download port. Reset with A released and rediscover the runtime port."
+  },
+  {
+    "topic": "audio",
+    "zh_CN": "用 list_assets 查询模型并检查剩余空间，先完成合成播放再启动识别。",
+    "en": "Query list_assets and free space first. Finish TTS playback before recognition.",
+    "example": "v3_voice_colors",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ]
+    }
+  },
+  {
+    "topic": "i2c",
+    "example": "v3_environment",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ]
+    },
+    "zh_CN": "共享 I²C0 使用 SCL43、SDA44，100 kHz。保留 ES8388 0x10、MMC5603 0x30、LTR308 0x53 和 QMI8658 0x6B。退出时只关闭传感器。",
+    "en": "Use shared I²C0 at 100 kHz on SCL43 and SDA44. Reserve 0x10, 0x30, 0x53 and 0x6B. Leave the bus active."
+  },
+  {
+    "topic": "display",
+    "example": "v3_display",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ]
+    },
+    "zh_CN": "JD9853 横屏 320×172。display 和 LVGL 互斥，释放当前显示设备后再切换。六个电容键独立于屏幕。",
+    "en": "Use one owner for the 320×172 JD9853. Release display before LVGL and vice versa. The capacitive pads are independent of the display."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_MPYTHON_V3_S3"
+      ]
+    },
+    "zh_CN": "掌控板3.0、掌控板V3、mpython_v3、mpython v3 均指 LABPLUS_MPYTHON_V3_S3。固件前缀 labplus_mpython_v3。按设备 ID 和版本匹配，勿使用 Z20 镜像。JD9853 为 320×172 非触摸屏，六个电容键单独输入。P7、P10、P12 分别接 RGB、声音和蜂鸣器。共用 mpython.i2c()，不释放总线。舵机用 servo.Servo 并保持 GPIO21 为低。USB 下载后重新枚举，异常时按住 A（P5/GPIO0）上电再松开。",
+    "en": "mPython V3 uses LABPLUS_MPYTHON_V3_S3 and firmware prefix labplus_mpython_v3. Match the exact device and version. The 320x172 JD9853 has no touchscreen. Six capacitive keys are separate. Reserve P7 for RGB, P10 for sound and P12 for the buzzer. Keep shared I2C0 alive. Prefer servo.Servo with GPIO21 low. Rediscover USB after flashing. For recovery power on holding A (P5/GPIO0), then release."
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20",
+        "LABPLUS_MPYTHON_V3_S3"
+      ],
+      "symbols": [
+        "r1_remote.Remote.read"
+      ],
+      "accessories": [
+        "labplus-r1"
+      ]
+    },
     "zh_CN": "R1 的 17 键遥控器优先用 r1_remote.Remote() 建立一个实例，循环调用 read()，返回字符串 0 到 9、*、#、UP、LEFT、OK、RIGHT、DOWN 或 None。用户说数字键时用同名字符串，例如按 1 比较 key == \"1\"，不是整数。星号/星键为 *，井号/井字键为 #，上/↑ 为 UP，左/← 为 LEFT，确认/中键为 OK，右/→ 为 RIGHT，下/↓ 为 DOWN。键 1 编码为 0，要用 is not None 判断原始码。read(True) 包含长按重复帧。每轮先处理遥控，每次只执行一项耗时操作，传感器和显示分别用 ticks_diff 定时。避免长时间 sleep，方向控制设超时停车，切换类操作只处理首帧。key_code 和 key_name 双向转换。退出时 deinit()，不要同时调用 Robot.ir_button() 占用 P16。",
     "en": "Use one r1_remote.Remote for the R1 17-key remote. Poll read() for a key string or None. Use digit strings, * for star, # for hash, UP/LEFT/RIGHT/DOWN for arrows and OK for confirm. Code zero means key 1. read(True) includes repeats. Poll before each slow task, schedule display and sensors separately, ignore repeats for toggles and stop motion on timeout. Convert via key_name and key_code. Call deinit() on exit and do not share P16 with Robot.ir_button()."
   },
   {
     "topic": "general",
-    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["labplus_R1.Robot.motor"], "accessories": ["labplus-r1"]},
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20",
+        "LABPLUS_MPYTHON_V3_S3"
+      ],
+      "symbols": [
+        "labplus_R1.Robot.motor"
+      ],
+      "accessories": [
+        "labplus-r1"
+      ]
+    },
     "example": "labplus_r1_sensors",
     "zh_CN": "R1 小车用 from labplus_R1 import Robot，先读取设备 ID 和版本。CH582M 地址 0x12。motor(0, speed) 左轮，1 右轮，速度 -100 到 100，架空车轮调试，finally 调用 stop()。车载舵机用 Robot.servo。前灯 rgb 和底灯 bottom 分开。蜂鸣器 beep 用 P0，distance_cm 用 P14/P13，ir_button 用 P16，底灯用 P15，不重复占用引脚。",
     "en": "For R1 use from labplus_R1 import Robot. Check CH582M at 0x12 first. Wheel 0 is left, 1 right. Test with wheels raised and call stop() in finally. Use Robot.servo for the chassis, rgb for headlights, bottom on P15, beep on P0, distance_cm on P14/P13 and ir_button on P16."
@@ -30,20 +266,41 @@
   },
   {
     "topic": "general",
-    "requires": {"symbols": ["servo.Servo.write_angle", "servo.Servo.deinit"], "accessories": ["servo"]},
+    "requires": {
+      "symbols": [
+        "servo.Servo.write_angle",
+        "servo.Servo.deinit"
+      ],
+      "accessories": [
+        "servo"
+      ]
+    },
     "zh_CN": "控制舵机优先用 from servo import Servo 和 write_angle()，在 finally 中 deinit()。按丝印查本板 GPIO。除非用户明确要求研究底层时序，避免自行用 machine.PWM 生成舵机脉冲。",
     "en": "For servos prefer from servo import Servo, write_angle() and deinit() in finally. Resolve the board GPIO. Avoid synthesizing servo pulses with machine.PWM unless the user explicitly asks for raw timing."
   },
   {
     "topic": "general",
-    "requires": {"boards": ["LABPLUS_Z20"], "symbols": ["mpython.BUZZER_PIN"]},
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ],
+      "symbols": [
+        "mpython.BUZZER_PIN"
+      ]
+    },
     "example": "z20_servo_center",
     "zh_CN": "Z20 舵机运行期间保持蜂鸣器 GPIO21 为低电平以减少喇叭噪声。先停止已有的蜂鸣器 PWM，不要同时发声。新版 Servo 初始化时自动拉低；旧版或无法核实时，在创建舵机前显式执行 Pin(mpython.BUZZER_PIN, Pin.OUT, value=0)。",
     "en": "On Z20 keep buzzer GPIO21 low during servo operation to reduce speaker noise. Stop any buzzer PWM first. New Servo builds do this pin setup automatically. On older or unverified builds run Pin(mpython.BUZZER_PIN, Pin.OUT, value=0) before constructing the servo."
   },
   {
     "topic": "pins",
-    "requires": {"anyCapabilities": ["pin.digital", "pin.analog", "pin.pwm"]},
+    "requires": {
+      "anyCapabilities": [
+        "pin.digital",
+        "pin.analog",
+        "pin.pwm"
+      ]
+    },
     "zh_CN": "用 get_pinout 和 resolve_pin 逐个解析引脚。P0 等丝印按本板 mpython.PIN_MAP 转一次，裸数字、IO24、GPIO24 已是原生 GPIO。只向驱动传 GPIO 整数。用 check_pin_capability、check_pin_conflicts、get_wiring 核对功能、占用及线序。基础信号用 machine 中已启用的对应接口，数据换算和通信协议用公共驱动。",
     "en": "Use get_pinout and resolve_pin for each pin. Map a label such as P0 once using the selected board's mpython.PIN_MAP. Numbers, IO24 and GPIO24 already denote native GPIOs. Pass native integers to drivers. Verify functions, conflicts and wiring with check_pin_capability, check_pin_conflicts and get_wiring. Use enabled machine interfaces for basic signals and shared drivers for conversions or protocols."
   },
@@ -54,39 +311,72 @@
   },
   {
     "topic": "i2c",
-    "requires": {"capabilities": ["bus.i2c"]},
+    "requires": {
+      "capabilities": [
+        "bus.i2c"
+      ]
+    },
     "concept": "bus-practice",
     "zh_CN": "将已接模块传给 occupied，其他占用引脚传给 occupiedPins。按 find_available_ports 的 recommendedPort、i2cRoutes、setup 和 reuse 创建或复用总线实例，传给驱动。检查 SCL、SDA、上拉和地址。同一总线换插座不能解决地址冲突，改用已声明的空闲控制器。不要改绑正在使用的控制器，无空闲路线时说明冲突。",
     "en": "Supply module placements in occupied and other busy pins in occupiedPins. Use recommendedPort, i2cRoutes, setup and reuse from find_available_ports to construct or reuse one bus instance and pass it to drivers. Check SCL, SDA, pull-ups and addresses. A different socket on the same bus cannot resolve an address collision. Use a declared free controller. Never rebind an active controller. Report conflicts if no route is available."
   },
   {
     "topic": "i2c",
-    "requires": {"capabilities": ["bus.soft_i2c"]},
+    "requires": {
+      "capabilities": [
+        "bus.soft_i2c"
+      ]
+    },
     "example": "soft_i2c",
     "zh_CN": "硬件控制器不足时，检查驱动的 hardwareI2cOnly。支持 machine.SoftI2C 时需要独立空闲的开漏引脚对及上拉，传递路线的 softI2c 标志给后续兼容性和占用检查。省略该标志自动选择，true 限软件，false 限硬件。",
     "en": "Check hardwareI2cOnly before choosing machine.SoftI2C. It needs a free open-drain pair and pull-ups. Carry the softI2c flag into compatibility and placement checks. Omit it for automatic selection, use true for software only or false for hardware only."
   },
   {
     "topic": "rfid",
-    "requires": {"symbols": ["mpython.rfid.uid"]},
+    "requires": {
+      "symbols": [
+        "mpython.rfid.uid"
+      ]
+    },
     "zh_CN": "区分板载和外接读卡器。板载读卡器用 mpython.rfid.uid()。接第二个读卡器前检查板载器件占用的控制器和地址。",
     "en": "Distinguish onboard and external readers. Read the onboard UID with mpython.rfid.uid(). Check the onboard controller and address before adding a second reader."
   },
   {
     "topic": "rfid",
-    "requires": {"boards": ["LABPLUS_LEDONG_MAX_S31"], "symbols": ["mpython.rfid.uid"], "accessories": ["mfrc522"]},
+    "requires": {
+      "boards": [
+        "LABPLUS_LEDONG_MAX_S31"
+      ],
+      "symbols": [
+        "mpython.rfid.uid"
+      ],
+      "accessories": [
+        "mfrc522"
+      ]
+    },
     "zh_CN": "乐动掌控Max 板载读卡器占用 I²C0 的 0x2f。外接同地址模块时查询 I²C1 的可用路线。",
     "en": "The Ledong Max onboard reader occupies 0x2f on I²C0. Check for a free I²C1 route for an external reader at that address."
   },
   {
     "topic": "rfid",
-    "requires": {"accessories": ["mfrc522"], "capabilities": ["bus.i2c"]},
+    "requires": {
+      "accessories": [
+        "mfrc522"
+      ],
+      "capabilities": [
+        "bus.i2c"
+      ]
+    },
     "zh_CN": "外接 MFRC522 使用 rfid.Reader(bus, address=0x2f)，按实际模块修改地址。使用硬件 machine.I2C 实例，同地址读卡器分配到独立控制器，用完调用 reader.deinit()。",
     "en": "For an external MFRC522 use rfid.Reader(bus, address=0x2f) with the actual address and a hardware machine.I2C instance. Put identical addresses on separate controllers. Call reader.deinit() when done."
   },
   {
     "topic": "display",
-    "requires": {"capabilities": ["display.lcd"]},
+    "requires": {
+      "capabilities": [
+        "display.lcd"
+      ]
+    },
     "concept": "display-selection",
     "zh_CN": "根据想要的效果调用 plan_display。直接绘图、照片、二维码、相机、触摸、交互控件、带控件预览和离屏分析分别对应 drawing、photo、qr、camera、raw_touch、widgets、camera_widgets、offscreen。按已有代码及辅助函数推断 active，新程序用 none，未知用 unknown。用 uses 列出并发占用，图像缓冲本身不占屏。检查 available、冲突和示例，复用现有句柄，切换前在回调外成功释放原路径。",
     "en": "Infer the effect and call plan_display with drawing, photo, qr, camera, raw_touch, widgets, camera_widgets or offscreen. Derive active from code including helpers, use none for a new standalone program or unknown if uncertain. Supply simultaneous owners in uses. An image buffer alone owns no screen. Check availability, conflicts and examples. Reuse handles and release the previous path outside callbacks before switching."
@@ -105,14 +395,24 @@
   },
   {
     "topic": "models",
-    "requires": {"anyCapabilities": ["ai.espdl", "ai.tflite"]},
+    "requires": {
+      "anyCapabilities": [
+        "ai.espdl",
+        "ai.tflite"
+      ]
+    },
     "concept": "model-selection",
     "zh_CN": "先区分分类标签、存在概率、目标框、身份、姿态、跟踪或文字，再查所选推理路径及精确 API。存在概率不含位置，人脸框不含身份。按模块查 list_examples，逐项检查模型、辅助文件、相机和存储空间。无摄像头时选择本板支持的离线示例。模型在循环外加载并在 finally 中释放。",
     "en": "Distinguish labels, presence, boxes, identity, pose, tracking and text before selecting a runtime and API. Presence cannot locate an object and a face box cannot identify a person. Filter list_examples by module and check models, auxiliary files, camera and storage. Prefer supported offline examples without a camera. Load models outside the loop and release in finally."
   },
   {
     "topic": "models",
-    "requires": {"anyCapabilities": ["ai.espdl", "ai.tflite"]},
+    "requires": {
+      "anyCapabilities": [
+        "ai.espdl",
+        "ai.tflite"
+      ]
+    },
     "concept": "official-models",
     "zh_CN": "查询上游模型时区分 ESP-IDF 原生组件和本板实际提供的 MicroPython 绑定。",
     "en": "Distinguish upstream native ESP-IDF components from the MicroPython bindings available on this board."
@@ -131,28 +431,46 @@
   },
   {
     "topic": "models",
-    "requires": {"capabilities": ["ai.face_recognition"]},
+    "requires": {
+      "capabilities": [
+        "ai.face_recognition"
+      ]
+    },
     "example": "face_identity",
     "zh_CN": "身份匹配先核对 espdl.FaceRecognizer。只使用获得授权的照片。MSR、MNP、MFN 各加载一次，每个 ID 注册一张单人脸，每帧调用一次 recognize。None 表示身份未知，空列表表示无人脸。注册数据在 deinit 或重置后失效。",
     "en": "Check espdl.FaceRecognizer for identity matching. Use consented photos. Load MSR, MNP and MFN once, enroll one face per ID and call recognize once per frame. None means unknown identity and an empty list means no face. Enrollment ends on deinit or reset."
   },
   {
     "topic": "models",
-    "requires": {"capabilities": ["ai.face_recognition", "camera"]},
+    "requires": {
+      "capabilities": [
+        "ai.face_recognition",
+        "camera"
+      ]
+    },
     "example": "face_identity_lcd",
     "zh_CN": "需要实时识别和屏幕显示时，核对相机连接并沿用本板实时示例的资源释放顺序。",
     "en": "For live recognition on screen, verify the camera connection and follow the board example's cleanup order."
   },
   {
     "topic": "audio",
-    "requires": {"anyCapabilities": ["audio.playback", "audio.record"]},
+    "requires": {
+      "anyCapabilities": [
+        "audio.playback",
+        "audio.record"
+      ]
+    },
     "concept": "audio-practice",
     "zh_CN": "分别核对播放和录音能力。先用本板离线示例验证音频路径，再接入网络流或界面。按示例检查格式、采样率及缓冲区，退出时先停止活动的音频任务，再释放资源。",
     "en": "Verify playback and recording separately. Start with a supported offline example before adding streaming or UI. Check format, sample rate and buffers. Stop active audio tasks before releasing resources."
   },
   {
     "topic": "network",
-    "requires": {"capabilities": ["network.wifi"]},
+    "requires": {
+      "capabilities": [
+        "network.wifi"
+      ]
+    },
     "concept": "network-practice",
     "example": "wifi_station",
     "zh_CN": "用 network.WLAN 管理站点连接，设置连接超时和失败处理。示例中保留凭据占位符。先检查本机连接状态，再诊断域名解析和目标服务。",
@@ -160,16 +478,14 @@
   },
   {
     "topic": "network",
-    "requires": {"capabilities": ["network.mqtt.client"]},
+    "requires": {
+      "capabilities": [
+        "network.mqtt.client"
+      ]
+    },
     "example": "mqtt_loopback",
     "zh_CN": "MQTT 先核对代理地址、端口、传输要求和主题，用独立的测试主题验证订阅和发布，避免控制实际设备。",
     "en": "Verify the MQTT broker, port, transport requirements and topics. Test subscriptions and publishing on a separate topic that cannot operate real equipment."
-  },
-  {
-    "topic": "general",
-    "requires": {"boards": ["LABPLUS_Z20"]},
-    "zh_CN": "Z20 使用同一个 USB 口运行和烧录。运行时是 USB-OTG CDC，即使系统显示 USB Serial/JTAG，也不提供 JTAG 调试。正常烧录先通过运行串口的 DTR/RTS 请求进入下载模式，无需按键。切换模式后重新扫描串口，异常恢复查 troubleshooting。",
-    "en": "Z20 uses one USB-OTG CDC port for runtime and flashing. Its USB Serial/JTAG identity supports the reset protocol only. Try automatic DTR/RTS download entry first. Rediscover ports after mode changes. See troubleshooting for recovery."
   },
   {
     "topic": "troubleshooting",
@@ -178,9 +494,13 @@
   },
   {
     "topic": "troubleshooting",
-    "requires": {"boards": ["LABPLUS_Z20"]},
-    "zh_CN": "Z20 使用同一个 USB 口运行和烧录。运行时是 USB-OTG CDC，即使系统显示 USB Serial/JTAG，也不提供 JTAG 调试。正常烧录先通过运行串口的 DTR/RTS 请求进入下载模式，无需按键。若固件异常、无法自动进入下载模式，断电后按住 Z20 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。",
-    "en": "Z20 uses USB-OTG CDC. Try automatic DTR/RTS entry first. If firmware cannot respond, hold A (BOOT, P5 = GPIO0) while powering on via USB or tapping RESET. Release A and flash via the rediscovered download port. Reset with A released and rediscover the runtime port."
+    "requires": {
+      "boards": [
+        "LABPLUS_Z20"
+      ]
+    },
+    "zh_CN": "若固件异常、无法自动进入下载模式，断电后按住 Z20 的 A 键（BOOT，P5 对应 GPIO0）再接 USB 上电，或按住 A 点按 RESET。松开 A，选择重新出现的下载串口烧录。完成后松开按键复位，重新查找运行串口。",
+    "en": "Z20: If firmware cannot respond, hold A (BOOT, P5 = GPIO0) while powering on via USB or tapping RESET. Release A and flash via the rediscovered download port. Reset with A released and rediscover the runtime port."
   },
   {
     "topic": "troubleshooting",
@@ -249,5 +569,27 @@
         "LABPLUS_Z20"
       ]
     }
+  },
+  {
+    "topic": "general",
+    "requires": {
+      "capabilities": [
+        "pin.digital"
+      ]
+    },
+    "zh_CN": "乐动模块按商品名查 get_external_module，再用 find_available_ports 核对本板接口和占用。接线未知先问丝印。简单信号优先 machine.Pin、ADC.read_u16、PWM.duty_u16，无需 bluebit。PWM 是脉宽调制。数字循迹需两路输入，模拟循迹与摇杆需两路 ADC。I²C 优先复用硬件总线，仅对支持的引脚对和驱动使用 SoftI2C。拨码模块先问七位地址，传 address 检查冲突。不要释放公共总线。数码管先确认 TM1650 或 HT16K33。",
+    "en": "Look up the Ledong product name with get_external_module and check find_available_ports on this board. Ask for connector labels. Prefer machine.Pin, ADC.read_u16 and PWM.duty_u16 for simple signals. Digital tracking needs two inputs. Analog tracking and joysticks need two ADC pins. Reuse hardware I2C, using SoftI2C only with compatible pins and drivers. Confirm the seven-bit switch address and pass address for conflict checking. Never release a shared bus. Identify TM1650 or HT16K33 before connecting a display."
+  },
+  {
+    "topic": "network",
+    "requires": {
+      "capabilities": [
+        "network.mqtt.client"
+      ]
+    },
+    "concept": "mpython-iot",
+    "example": "mpython_iot_check",
+    "zh_CN": "掌控 IoT、掌控IOT、iot.mpython.cn 在发布、订阅和数据上报场景指 MQTT 服务。独立 ESP32-C2 主控另行区分。使用 umqtt.simple，旧固件默认 iot.mpython.cn 端口 1883，按控制台核实。先确认项目主题、设备权限和传输要求。设备凭据仅在本地填写，勿索取网页登录密码。明文连接仅用于允许的非敏感实验。先独立主题回环，再上报或订阅。",
+    "en": "For telemetry, publishing or subscriptions, mPython IoT means the MQTT service, distinct from the ESP32-C2 board. Use umqtt.simple. Confirm the legacy iot.mpython.cn port 1883 setting, topic and device permissions in the console. Enter device credentials locally. Never request a web login password. Use plaintext only for permitted non-sensitive tests. Start with a dedicated echo topic."
   }
 ]

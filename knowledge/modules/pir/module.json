@@ -11,6 +11,12 @@
   "signals": [
     "SIG"
   ],
-  "note": "考虑模块预热和保持时间。",
-  "activeLevel": null
+  "note": "乐动款高电平有效。考虑模块预热和保持时间。",
+  "activeLevel": 1,
+  "products": [
+    {
+      "name": "人体感应",
+      "path": "传感器类/人体感应.html"
+    }
+  ]
 }

@@ -5,5 +5,12 @@
     "sensing.gps"
   ],
   "interface": "uart",
-  "signals": 2
+  "signals": 2,
+  "products": [
+    {
+      "name": "全球定位系统",
+      "path": "传感器类/北斗模块.html"
+    }
+  ],
+  "baudrate": 9600
 }

@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+# SPDX-License-Identifier: Apache-2.0
+
+version: 1.0.0
+devices:
+  # Both endpoints use the same ES8388 at 7-bit address 0x10.
+  - name: audio_dac
+    chip: es8388
+    type: audio_codec
+    version: default
+    init_skip: true
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      dac_max_channel: 2
+      dac_channel_mask: "11"
+      mclk_enabled: true
+    peripherals:
+      - name: i2s_audio_out
+      - name: i2c_master
+        address: 0x20
+        frequency: 100000
+
+  - name: audio_adc
+    chip: es8388
+    type: audio_codec
+    version: default
+    init_skip: true
+    config:
+      adc_enabled: true
+      adc_max_channel: 2
+      adc_channel_mask: "11"
+      adc_init_gain: 0
+      mclk_enabled: true
+    peripherals:
+      - name: i2s_audio_in
+      - name: i2c_master
+        address: 0x20
+        frequency: 100000
+
+  - name: display_lcd
+    chip: jd9853
+    type: display_lcd
+    sub_type: spi
+    version: default
+    init_skip: true
+    config:
+      mirror_x: true
+      mirror_y: true
+      swap_xy: true
+      invert_color: false
+      need_reset: true
+      x_max: 320
+      y_max: 172
+      io_spi_config:
+        cs_gpio_num: 34
+        dc_gpio_num: 35
+        spi_mode: 0
+        pclk_hz: 60000000
+        trans_queue_depth: 1
+        lcd_cmd_bits: 8
+        lcd_param_bits: 8
+      lcd_panel_config:
+        reset_gpio_num: -1
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_BGR
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+        bits_per_pixel: 16
+        flags:
+          reset_active_high: false
+    peripherals:
+      - name: spi_display
+
+  - name: lcd_brightness
+    type: ledc_ctrl
+    version: default
+    init_skip: true
+    config:
+      default_percent: 0
+    peripherals:
+      - name: ledc_backlight

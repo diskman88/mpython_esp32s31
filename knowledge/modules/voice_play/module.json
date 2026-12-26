@@ -1,0 +1,23 @@
+{
+  "id": "voice_play",
+  "name": "语音录放",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_output"
+  },
+  "provides": [
+    "audio.play_trigger"
+  ],
+  "signals": [
+    "PLAY"
+  ],
+  "note": "按模块录制键录音，PLAY 高电平播放，低电平停止。仅确认有独立 REC 脚时才可另接输出控制录音，NC 留空。",
+  "activeLevel": 1,
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "语音录放",
+      "path": "执行器类/语音录放.html"
+    }
+  ]
+}

@@ -6,5 +6,15 @@
   ],
   "interface": "analog",
   "signals": 2,
-  "note": "需要模拟输入和 LED 控制输出，先校准分压和基准。"
+  "note": "旧版裸探头，AO 接 ADC，PLS 接另一根数字输出。与新版 UART 模块不同。",
+  "products": [
+    {
+      "name": "PM2.5(旧版，仅探头，无模块)",
+      "path": "传感器类/PM2.5.html"
+    }
+  ],
+  "signalModes": [
+    "adc",
+    "digital_out"
+  ]
 }

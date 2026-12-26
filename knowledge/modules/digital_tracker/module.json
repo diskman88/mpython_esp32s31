@@ -1,0 +1,23 @@
+{
+  "id": "digital_tracker",
+  "name": "双路数字循迹",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "dual_digital_input"
+  },
+  "provides": [
+    "sensing.tracking"
+  ],
+  "signals": [
+    "D1",
+    "D2"
+  ],
+  "note": "D1、D2 各占一个输入，黑线为 1、白底为 0。核实左右方向。",
+  "activeLevel": 1,
+  "products": [
+    {
+      "name": "循迹传感器（数字）",
+      "path": "传感器类/循迹传感器.html"
+    }
+  ]
+}

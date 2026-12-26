@@ -1,0 +1,23 @@
+{
+  "id": "active_buzzer",
+  "name": "有源蜂鸣器",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "digital_output"
+  },
+  "provides": [
+    "actuator.buzzer"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "高电平响，低电平停止。不用 PWM 合成音调。",
+  "activeLevel": 1,
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "蜂鸣器",
+      "path": "执行器类/有源蜂鸣器.html"
+    }
+  ]
+}

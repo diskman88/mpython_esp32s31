@@ -1,0 +1,17 @@
+{
+  "id": "delvebit-conductivity",
+  "name": "DelveBit 电导率",
+  "provides": [
+    "sensing.conductivity"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "地址按实物拨码核实。仅返回两字节原始数据，不假设量程、符号或比例。",
+  "selectableAddress": true,
+  "products": [
+    {
+      "name": "电导率传感器",
+      "path": "探究类/电导率传感器.html"
+    }
+  ]
+}

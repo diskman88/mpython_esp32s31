@@ -46,6 +46,22 @@ class Bus:
 
 
 class PythonDriverTests(unittest.TestCase):
+    def test_sc7u22_ranges_discard_previous_sample(self):
+        bus = Bus({(0x18, 1): bytes([0x6a]), (0x18, 4): bytes(1)})
+        sensor = load("sc7u22").SC7U22(bus)
+        for gyro, ranges in ((False, (2, 4, 8, 16)), (True, (2000, 1000, 500, 250, 125))):
+            for code, scale in enumerate(ranges):
+                sensor.set_range(gyro, scale)
+                self.assertEqual(bus.regs[0x18, 0x43 if gyro else 0x41], bytes([code]))
+                self.assertEqual(bus.regs[0x18, 0x7d], bytes([6]))
+                bus.regs[0x18, 12] = [bytes(12), struct.pack(">hhhhhh", 16384, 0, 0, -16384, 0, 0)]
+                values = sensor.read()
+                self.assertAlmostEqual(values[3 if gyro else 0], scale * (-0.5 if gyro else 9.807 / 2))
+        with self.assertRaises(ValueError):
+            sensor.set_range(True, 16)
+        sensor.deinit()
+        self.assertEqual(bus.regs[0x18, 0x7d], bytes(1))
+
     def setUp(self):
         sleep = patch.object(time, "sleep_ms", create=True)
         self.wait = sleep.start()

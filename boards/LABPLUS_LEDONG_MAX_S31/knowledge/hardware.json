@@ -15,7 +15,7 @@
       "api": "lcd_touch.Touch.read"
     },
     {
-      "name": "摄像头",
+      "name": "内置摄像头",
       "part": "DVP",
       "bus": "支持 GC0328 / OV3660 / SC101IOT，实装型号用 sensor.get_id() 查询",
       "capability": "camera",
@@ -37,15 +37,15 @@
     },
     {
       "name": "加速度计",
-      "part": "QMI8658",
-      "bus": "I²C · 0x6B · g",
+      "part": "SC7U22",
+      "bus": "I²C · 0x18 · g",
       "capability": "sensor.accelerometer",
       "api": "mpython.accelerometer.get_x"
     },
     {
       "name": "陀螺仪",
-      "part": "QMI8658",
-      "bus": "I²C · 0x6B · °/s",
+      "part": "SC7U22",
+      "bus": "I²C · 0x18 · °/s",
       "capability": "sensor.gyroscope",
       "api": "mpython.gyroscope.get_x"
     },

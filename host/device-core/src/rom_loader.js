@@ -31,7 +31,7 @@ export function createSerialLoader(port, logger = {}, options = {}) {
 // Dependency injection is internal to the package and permits lifecycle/error
 // testing against fake official-loader dependencies without browser globals.
 export function createOfficialSerialLoader({ ESPLoader: Loader, Transport: SerialTransport }, port, logger = {}, {
-  interface: requestedInterface = 'auto', baudRate = 'auto', onStatus = () => {}, signal, expectedMac, connectMode,
+  interface: requestedInterface = 'auto', baudRate = 'auto', onStatus = () => {}, signal, expectedMac, connectMode, boundS3 = false,
 } = {}) {
   const expected = normalizeExpectedMac(expectedMac)
   let kind = serialRomInterface(port, requestedInterface)
@@ -252,7 +252,7 @@ export function createOfficialSerialLoader({ ESPLoader: Loader, Transport: Seria
     },
     async hardReset() {
       assertReady()
-      if (kind === 'usb-otg' && identity.family === 0x3253) {
+      if (identity.family === 0x3253 && (kind === 'usb-otg' || (boundS3 && kind === 'usb-jtag'))) {
         // ESP-IDF esp32s3 rtc_cntl_reg.h and hal/wdt_types.h: force-download
         // bit 0, RTC watchdog stage 0 RESET_RTC=4, reset pulse lengths=1.
         const option = 0x6000812c, before = (await loader.readReg(option)) >>> 0
@@ -260,7 +260,8 @@ export function createOfficialSerialLoader({ ESPLoader: Loader, Transport: Seria
         if (((await loader.readReg(option)) >>> 0) !== ((before & ~1) >>> 0)) throw romError('ROM_RESET_LATCH', 'S3 normal boot latch verification failed')
         await loader.writeReg(0x600080b0, 0x50d83aa1)
         await loader.writeReg(0x6000809c, 2000)
-        await loader.writeReg(0x60008098, 0xc0012000)
+        // Match esptool's S3 Serial/JTAG watchdog reset on bound Labplus boards.
+        await loader.writeReg(0x60008098, kind === 'usb-jtag' ? 0xd0000102 : 0xc0012000)
         await loader.writeReg(0x600080b0, 0)
         await sleep(500)
         return

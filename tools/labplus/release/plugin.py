@@ -20,6 +20,8 @@ def pack(runtime, dest):
     descriptor = json.loads((runtime / 'plugin.json').read_bytes())
     if (descriptor['name'], descriptor['version']) != ('esp-vision', '0.2.0'):
         raise ValueError('Use the reviewed ESP-VISION 0.2.0 plugin directory')
+    if b"ROM_HANDOFF_UNAVAILABLE" not in (runtime / "cli/device-cli.mjs").read_bytes():
+        raise ValueError("Build the local S3-aware CLI with build_runtime.py first")
     meta = json.loads((SOURCE / 'package.json').read_bytes())
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp)
@@ -36,7 +38,7 @@ def pack(runtime, dest):
         if any(p.is_symlink() for p in stage.rglob('*')):
             raise ValueError('Unexpected symbolic link')
         subprocess.run(['node', 'cli/device-cli.mjs', '--help'], cwd=stage, stdout=subprocess.DEVNULL, check=True)
-        subprocess.run([shutil.which('npm.cmd') or 'npm', 'pack', '--ignore-scripts', '--offline',
+        subprocess.run([shutil.which('npm') or 'npm.cmd', 'pack', '--ignore-scripts', '--offline',
                         '--pack-destination', str(dest.resolve()), '--silent'], cwd=stage, check=True)
         archive = dest / f'labplus-plugin-{meta["version"]}.tgz'
         with tarfile.open(archive) as tar:

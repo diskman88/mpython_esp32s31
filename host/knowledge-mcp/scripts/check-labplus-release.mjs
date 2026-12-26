@@ -34,7 +34,8 @@ try {
   for (const asset of read('assets/catalog.json').assets) if (asset.source === 'server') verify(asset)
   for (const { board, version, image } of read('firmware/catalog.json').releases) {
     verify(image)
-    assert.ok(new URL(image.url).pathname.split('/').pop().startsWith(board.toLowerCase() + '-' + version + '-'))
+    const prefix = ({LABPLUS_MPYTHON_V3_S3:'labplus_mpython_v3', LABPLUS_LEDONG_V2_S3:'labplus_ledong_v2'})[board] || board.toLowerCase()
+    assert.ok(new URL(image.url).pathname.split('/').pop().startsWith(prefix + '-' + version + '-'))
     const select = { board, firmwareVersion: version, appSha256: image.sha256 }
     const product = await get('get_board', select)
     assert.equal(product.assetTool, 'list_assets')

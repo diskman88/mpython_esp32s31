@@ -1,0 +1,147 @@
+{
+  "peripherals": [
+    {
+      "name": "按键 A",
+      "part": "A",
+      "bus": "GPIO0",
+      "capability": "button.a",
+      "api": "mpython.button_a.status"
+    },
+    {
+      "name": "按键 B",
+      "part": "B",
+      "bus": "GPIO46",
+      "capability": "button.b",
+      "api": "mpython.button_b.status"
+    },
+    {
+      "name": "加速度",
+      "part": "QMI8658",
+      "bus": "I²C0 · 0x6B",
+      "capability": "sensor.accelerometer",
+      "api": "mpython.imu.read"
+    },
+    {
+      "name": "角速度",
+      "part": "QMI8658",
+      "bus": "I²C0 · 0x6B，INT 45",
+      "capability": "sensor.gyroscope",
+      "api": "mpython.imu.read"
+    },
+    {
+      "name": "磁场",
+      "part": "MMC5603",
+      "bus": "I²C0 · 0x30",
+      "capability": "sensor.magnetometer",
+      "api": "mpython.magnetometer.read"
+    },
+    {
+      "name": "蜂鸣器",
+      "part": "PWM",
+      "bus": "GPIO21",
+      "capability": "audio.buzzer",
+      "api": "mpython.BUZZER_PIN"
+    },
+    {
+      "name": "彩屏",
+      "part": "JD9853",
+      "bus": "SPI(1) · MOSI37 SCK36 DC35 CS34 BL33，行偏移 34",
+      "capability": "display.lcd",
+      "api": "display.Display.write"
+    },
+    {
+      "name": "播放",
+      "part": "ES8388",
+      "bus": "I²C0 · 0x10 / I²S0",
+      "capability": "audio.playback",
+      "api": "audio.play"
+    },
+    {
+      "name": "录音",
+      "part": "ES8388",
+      "bus": "MCLK39 DOUT38 DIN40 BCLK41 WS42",
+      "capability": "audio.record",
+      "api": "audio.readinto"
+    },
+    {
+      "name": "光照",
+      "part": "LTR-308ALS",
+      "bus": "I²C0 · 0x53",
+      "capability": "sensor.light",
+      "api": "mpython.light.read"
+    },
+    {
+      "name": "声音采样",
+      "part": "ADC",
+      "bus": "P10 · GPIO6",
+      "capability": "sensor.sound_level",
+      "api": "mpython.sound.read"
+    },
+    {
+      "name": "三颗 RGB 灯",
+      "part": "WS2812B",
+      "bus": "P7 · GPIO8",
+      "capability": "led.onboard_rgb",
+      "api": "mpython.rgb.write"
+    },
+    {
+      "name": "六个电容触摸键",
+      "part": "P Y T H O N",
+      "bus": "GPIO9～14",
+      "capability": "input.touch_keys",
+      "api": "mpython.touchpad_p.read"
+    }
+  ],
+  "hardware": {
+    "storage.flash": {
+      "api": "storage.status",
+      "note": "板载 Flash，挂载状态需在设备上查询。"
+    },
+    "network.wifi": {
+      "buildApi": [
+        "network.WLAN.connect"
+      ]
+    }
+  },
+  "unsupported": [
+    "network.mqtt.broker"
+  ],
+  "absent": [
+    "camera",
+    "display.touch",
+    "storage.sd",
+    "motor.dc",
+    "rfid.mfrc522",
+    "power.battery_voltage",
+    "sensor.barometer"
+  ],
+  "overrides": {
+    "bus.i2c": {
+      "note": "I²C0 100 kHz，SCL 43、SDA 44。已占用 0x10、0x30、0x53、0x6B。"
+    },
+    "bus.uart": {
+      "note": "需分配可用的 UART、TX 和 RX。"
+    },
+    "network.mqtt.client": {
+      "api": null
+    }
+  },
+  "private": {
+    "audio.buzzer": {
+      "name": "板载蜂鸣器",
+      "category": "板载硬件"
+    },
+    "sensor.sound_level": {
+      "name": "声音采样",
+      "category": "板载硬件"
+    },
+    "led.onboard_rgb": {
+      "name": "三颗 RGB 灯",
+      "category": "板载硬件"
+    },
+    "input.touch_keys": {
+      "name": "六个电容触摸键",
+      "category": "板载硬件"
+    }
+  }
+}

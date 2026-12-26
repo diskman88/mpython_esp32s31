@@ -8,7 +8,9 @@ freeze("$(ESP_VISION_ROOT)/modules/labplus", ("sc7u22.py", "mmc5603.py"))
 
 # Expansion drivers use caller-supplied GPIOs or buses, with no boot-time probes.
 freeze("$(ESP_VISION_ROOT)/modules/labplus", (
-    "servo.py", "ir_remote.py", "hcsr04.py", "pm25.py",
+    "asrpro.py", "csk6011a.py", "dc01.py", "ledong_mp3.py",
+    "ledong_color.py", "ledong_digits.py", "encoder_motor.py",
+    "spl06.py", "k230.py", "servo.py", "ir_remote.py", "hcsr04.py", "pm25.py",
     "_lp_analog.py", "gas.py", "ir_obstacle.py", "soil_humidity.py", "water_level.py",
     "ambient_light.py", "apds9960.py", "delvebit.py", "forece.py", "max30102.py",
     "hrcalc.py", "paj7620.py", "sht20.py", "solar.py", "ultrasonic.py", "weather.py",

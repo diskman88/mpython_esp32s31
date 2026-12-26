@@ -4,7 +4,18 @@
   "provides": [
     "sensing.water"
   ],
-  "signals": 1,
-  "note": "记录不同水位的原始值，按实际容器标定。",
-  "interface": "analog"
+  "signals": [
+    "AO"
+  ],
+  "note": "用 machine.ADC.read_u16() 读取 0–65535 的原始值，按实际环境标定，旧封装的阈值不能直接套用。",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "products": [
+    {
+      "name": "水位传感器",
+      "path": "传感器类/水位传感器.html"
+    }
+  ]
 }

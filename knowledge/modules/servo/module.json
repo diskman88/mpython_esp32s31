@@ -6,5 +6,19 @@
   ],
   "interface": "pwm",
   "signals": 1,
-  "note": "优先使用 servo.Servo 和 write_angle()，结束时 deinit()。核对供电、脉宽和活动范围。"
+  "note": "优先使用 servo.Servo 和 write_angle()，结束时 deinit()。核对供电、脉宽和活动范围。",
+  "products": [
+    {
+      "name": "舵机(乐动)",
+      "path": "执行器类/舵机(乐动).html"
+    },
+    {
+      "name": "舵机",
+      "path": "执行器类/舵机.html"
+    },
+    {
+      "name": "金属轴舵机",
+      "path": "执行器类/金属轴舵机.html"
+    }
+  ]
 }

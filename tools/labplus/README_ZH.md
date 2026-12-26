@@ -39,7 +39,7 @@ git diff --stat "$Base..HEAD"
 
 - 用户说 `P0` 时按本板 `mpython.PIN_MAP["P0"]` 转换一次。S31 的 `P0` 对应 GPIO42。数字、`IO24`、`GPIO24` 使用原生编号。查明复用和输入输出限制后，直接用 `machine.Pin`、`machine.ADC`、`machine.PWM`。
 - S31 的 `mpython.i2c()` 复用 I²C0，SCL 为 GPIO24（P19），SDA 为 GPIO25（P20）。勿重配或释放共享总线。额外器件遇到地址冲突可选空闲引脚上的 `machine.I2C(1, scl=..., sda=...)` 或 `machine.SoftI2C`。确认上拉、电平、频率和驱动所需方法。仅由创建者释放私有总线。
-- 板载六轴、光线、气压、磁力计和电机控制器分别使用 `QMI8658`、`LTR308`、`SPL06`、`MMC5603` 和 `STM8`。从 `mpython` 取默认实例，外接时传入自己的总线。六轴换量程后等新数据就绪，再检查静止时合加速度接近 1 g。电机实转需先确认机械安全。
+- 板载六轴、光线、气压、磁力计和电机控制器分别使用 `SC7U22`、`LTR308`、`SPL06`、`MMC5603` 和 `STM8`。从 `mpython` 取默认实例，外接时传入自己的总线。六轴换量程后等新数据就绪，再检查静止时合加速度接近 1 g。电机实转需先确认机械安全。
 - RFID 使用同一 `rfid.Reader`，板载通过 `mpython.rfid`，外接指定支持的硬件 I²C 和地址。音频走公共 `audio`，由 Board Manager 配置 ADC/DAC、I²S 和 codec，控制总线重试限于 `platform/audio_i2c.c`。检查播放、暂停、恢复、录音回放和反复关闭，出现 I²C 读写错误时同时检查供电、时钟、地址和共享总线负载。
 - GC0328 公共代码在 `platform/sensors/gc0328/`，板级 `camera.c` 负责接线与采集适配。`sensor.reset()` 失败先查摄像头是否安装、排线、供电、时钟及传感器 ID。可先用静态图片独立验证推理和显示。
 

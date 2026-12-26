@@ -1,6 +1,6 @@
 {
   "name": "@labplus/plugin",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "private": true,
   "description": "Labplus self-hosted MicroPython programming tools",
   "license": "Apache-2.0",

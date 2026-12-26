@@ -11,6 +11,12 @@
   "signals": [
     "SIG"
   ],
-  "note": "确认常开或常闭触点和有效电平。",
-  "activeLevel": null
+  "note": "乐动款高电平有效。确认常开或常闭触点和有效电平。",
+  "activeLevel": 1,
+  "products": [
+    {
+      "name": "限位开关",
+      "path": "传感器类/限位开关.html"
+    }
+  ]
 }

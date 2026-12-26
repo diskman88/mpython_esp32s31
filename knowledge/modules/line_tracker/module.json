@@ -1,6 +1,6 @@
 {
   "id": "line_tracker",
-  "name": "双路循迹传感器",
+  "name": "双路模拟循迹",
   "implementation": {
     "type": "generic_io",
     "profile": "dual_analog_input"
@@ -12,5 +12,11 @@
     "左",
     "右"
   ],
-  "note": "确认左右线序，分别标定黑白阈值。"
+  "note": "确认左右线序，分别标定黑白阈值。",
+  "products": [
+    {
+      "name": "循迹传感器（模拟）",
+      "path": "传感器类/循迹传感器（模拟）.html"
+    }
+  ]
 }

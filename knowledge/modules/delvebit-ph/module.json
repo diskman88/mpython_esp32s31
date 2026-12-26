@@ -1,0 +1,17 @@
+{
+  "id": "delvebit-ph",
+  "name": "DelveBit pH",
+  "provides": [
+    "sensing.ph"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "地址按实物拨码核实。有符号大端两字节除以 100，单位 pH。",
+  "selectableAddress": true,
+  "products": [
+    {
+      "name": "PH传感器",
+      "path": "探究类/PH传感器.html"
+    }
+  ]
+}

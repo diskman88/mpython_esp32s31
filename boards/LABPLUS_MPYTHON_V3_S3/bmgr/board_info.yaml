@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+# SPDX-License-Identifier: Apache-2.0
+
+board: labplus_mpython_v3
+chip: esp32s3
+version: 1.0.0
+description: "Labplus mPython V3"
+manufacturer: "Labplus"

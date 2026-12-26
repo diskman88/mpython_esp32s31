@@ -1,0 +1,21 @@
+{
+  "id": "thermistor",
+  "name": "热敏电阻",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  },
+  "provides": [
+    "sensing.thermistor"
+  ],
+  "signals": [
+    "SIG"
+  ],
+  "note": "观察温度变化时的 ADC 读数。需要分压电阻及温阻曲线才能换算温度。",
+  "products": [
+    {
+      "name": "热敏电阻",
+      "path": "传感器类/热敏电阻.html"
+    }
+  ]
+}

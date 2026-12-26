@@ -1,0 +1,23 @@
+{
+  "id": "digits_tm1650",
+  "name": "四位数码管 TM1650",
+  "provides": [
+    "display.digits"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "确认芯片。控制地址 0x24，另占用 0x34 至 0x37。 商品页未区分版本，先核对芯片，HT16K33 请查询 digits_ht16k33。",
+  "extraAddresses": [
+    52,
+    53,
+    54,
+    55
+  ],
+  "address": 36,
+  "products": [
+    {
+      "name": "数码管",
+      "path": "执行器类/数码管.html"
+    }
+  ]
+}

@@ -6,5 +6,13 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 111
+  "address": 111,
+  "products": [
+    {
+      "name": "力感应器（旧）",
+      "path": "探究类/力传感器.html"
+    }
+  ],
+  "selectableAddress": true,
+  "note": "旧款力传感器按拨码选择地址，0x6F 是示例，单位 N。"
 }

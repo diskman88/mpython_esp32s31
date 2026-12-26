@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+# SPDX-License-Identifier: Apache-2.0
+
+# Ledong V2: draw on each camera frame, then present it on the LCD.
+import display
+import sensor
+import time
+
+lcd = display.Display()
+camera_ready = False
+try:
+    sensor.reset()
+    camera_ready = True
+    sensor.set_pixformat(sensor.RGB565)
+    sensor.set_framesize(sensor.QQVGA)
+    sensor.skip_frames(time=1000)
+
+    # Center the QQVGA camera image on the display without scaling it.
+    x = max(0, (lcd.width() - sensor.width()) // 2)
+    y = max(0, (lcd.height() - sensor.height()) // 2)
+    lcd.clear()
+
+    while True:
+        img = sensor.snapshot()
+        width, height = img.width(), img.height()
+        img.draw_rectangle(0, 0, width, 32, color=(0, 0, 0), fill=True)
+        img.draw_string_utf8(8, 4, "摄像头实时画面", color=(255, 255, 255))
+        img.draw_rectangle(0, 0, width, height, color=(0, 255, 0), thickness=2)
+        img.draw_cross(width // 2, height // 2, color=(255, 0, 0), size=12)
+        lcd.write(img, x=x, y=y, fit=False)
+        time.sleep_ms(20)
+finally:
+    try:
+        if camera_ready:
+            sensor.shutdown()
+    finally:
+        lcd.deinit()

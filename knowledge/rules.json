@@ -130,6 +130,12 @@
         "HC-SR04 · Echo 需兼容 3.3 V"
       ]
     },
+    "sc7u22": {
+      "anyCapabilities": [
+        "sensor.accelerometer",
+        "sensor.gyroscope"
+      ]
+    },
     "qmi8658": {
       "anyCapabilities": [
         "sensor.accelerometer",
@@ -138,7 +144,7 @@
     },
     "spl06": {
       "capabilities": [
-        "sensor.barometer"
+        "bus.i2c"
       ]
     },
     "mmc5603": {
@@ -159,6 +165,11 @@
     "stm8.STM8.set_motor": {
       "capabilities": [
         "motor.dc"
+      ]
+    },
+    "k230": {
+      "external": [
+        "Labplus AI摄像头4.0 (K230/K230D)"
       ]
     },
     "camera_uart": {
@@ -383,6 +394,30 @@
       "capabilities": [
         "ai.face_recognition"
       ]
+    },
+    "gas": {
+      "capabilities": [
+        "pin.analog"
+      ],
+      "external": [
+        "气体传感器"
+      ]
+    },
+    "ir_obstacle": {
+      "capabilities": [
+        "pin.analog"
+      ],
+      "external": [
+        "红外避障"
+      ]
+    },
+    "soil_humidity": {
+      "capabilities": [
+        "pin.analog"
+      ],
+      "external": [
+        "土壤湿度"
+      ]
     }
   },
   "examples": [
@@ -522,6 +557,7 @@
       "description": "单位为毫伏，读数不代表剩余容量。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
@@ -539,6 +575,7 @@
       "description": "M1 正反转各一秒。先检查接线并固定电机。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31"
         ],
         "symbols": [
@@ -926,7 +963,9 @@
       "description": "无需摄像头。用 2488 字节的 sine.tflite 学习 INT8 量化、回归和释放。输入 1.57，结果约为 1。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -1240,7 +1279,9 @@
       "description": "将同一个正弦模型放在 SD 卡根目录，打开电脑预览。观察绿色预测曲线与灰色参考曲线的差异。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -1855,12 +1896,234 @@
       }
     },
     {
+      "id": "k230_people",
+      "path": "example/labplus/serial/k230_people.py",
+      "title": "外接 AI 摄像头 4.0 · 人体、姿态与安全提示",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "记录人体数量。改为 pose 可读取关键点，posture 返回动作编号，fall 只用于课堂演示。",
+      "change": "可选模式 person, pose, posture, fall。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "v2_k230_gesture_lcd",
+      "path": "example/labplus/ledong_v2/k230_gesture_lcd.py",
+      "title": "外接 AI 摄像头 4.0 · 手势显示",
+      "description": "乐动掌控 V2 的 P0/P1 插座，主控 P1 发送、P0 接收，1152000 波特。按住 B 退出。",
+      "observe": "掌心朝向外接镜头，比出五指、握拳或胜利手势。主控显示手势名称和累计收帧数。",
+      "change": "调整手掌距离和背景，观察结果的稳定性。",
+      "requires": {
+        "capabilities": [
+          "bus.uart",
+          "display.lcd"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read",
+          "display.Display.write",
+          "image.Image.draw_string_utf8"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ],
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ]
+      }
+    },
+    {
+      "id": "k230_gesture",
+      "path": "example/labplus/serial/k230_gesture.py",
+      "title": "外接 AI 摄像头 4.0 · 手掌和手势",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "比较静态手势与上下左右移动的返回值。",
+      "change": "可选模式 hand, gesture, dynamic_gesture。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_objects",
+      "path": "example/labplus/serial/k230_objects.py",
+      "title": "外接 AI 摄像头 4.0 · 物体与条码",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "观察类别编号、分数与数量。切换到扫码或车牌模式时查看 text。",
+      "change": "可选模式 object, barcode, qrcode, plate。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_face_modes",
+      "path": "example/labplus/serial/k230_face_modes.py",
+      "title": "外接 AI 摄像头 4.0 · 人脸与表情",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "比较人脸数量、表情编号和眨眼张嘴计数。身份比对需事先在相机端登记。",
+      "change": "可选模式 face, expression, blink, face_recognition。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_lab",
+      "path": "example/labplus/serial/k230_lab.py",
+      "title": "外接 AI 摄像头 4.0 · LAB 色块计数",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "根据环境光调整 LAB 上下限，查看色块总数 num。",
+      "change": "可选模式 lab_color。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_model",
+      "path": "example/labplus/serial/k230_model.py",
+      "title": "外接 AI 摄像头 4.0 · 相机端自训练模型",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "在相机端准备匹配的 .kmodel 文件，修改路径及按训练顺序排列的标签，再运行。",
+      "change": "可选模式 classify, detect。按相机实际固件与接线选择。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_qrcode",
+      "path": "example/labplus/serial/k230_qrcode.py",
+      "title": "AI摄像头4.0 · 读取二维码",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "将二维码对准摄像头，观察 text 中的内容。识别结果作为普通文本处理。",
+      "change": "将模式改成 object 可查看物体编号、分数和数量。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
+      "id": "k230_face",
+      "path": "example/labplus/serial/k230_face.py",
+      "title": "K230D AI摄像头 · 人脸检测",
+      "description": "按实际接线修改 UART_ID、TX_GPIO 和 RX_GPIO。示例用 P0/P1，TX 接相机 RX，RX 接相机 TX。共地，核对电平和供电。默认 1152000 波特。",
+      "observe": "观察 num 和 coord_list。移动人脸，比较数量和位置。",
+      "change": "将模式改成 object 可查看物体编号、分数和数量。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "k230.K230.connect",
+          "k230.K230.set_mode",
+          "k230.K230.read"
+        ],
+        "external": [
+          "Labplus AI摄像头4.0，配套 UART 固件"
+        ],
+        "accessories": [
+          "k230"
+        ]
+      }
+    },
+    {
       "id": "camera_uart_receive",
       "path": "example/labplus/serial/camera_uart_receive.py",
       "title": "串口视觉模块接收数据帧",
       "description": "UART1 的 TX 接 GPIO42，RX 接 GPIO43，收发交叉且共地。示例使用 115200 波特，运行前核对模块设置。",
       "observe": "视觉模块需主动发送匹配协议的帧。收到后打印命令、子类型和原始数据。",
-      "change": "按实际模块选择 K210、K230 或 V831。",
+      "change": "通用短帧示例。Labplus AI摄像头4.0 优先使用 k230.K230。",
       "requires": {
         "boards": [
           "LABPLUS_LEDONG_MAX_S31"
@@ -1889,7 +2152,10 @@
       "change": "断网后重试，观察 10 秒超时。请勿把含密码的副本发给 AI。",
       "requires": {
         "boards": [
-          "LABPLUS_LEDONG_MAX_S31"
+          "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_LEDONG_V2_S3",
+          "LABPLUS_MPYTHON_V3_S3",
+          "LABPLUS_Z20"
         ],
         "capabilities": [
           "network.wifi"
@@ -1912,7 +2178,9 @@
       "change": "改变开发板位置再测一次。RSSI 越接近零，接收信号通常越强。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2088,7 +2356,9 @@
       "change": "将消息改成 JSON 编码的字节串，比较发送长度。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2109,7 +2379,9 @@
       "change": "收集 20 次环境读数，再选一个高于背景的触发阈值。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2131,7 +2403,9 @@
       "change": "把 440 改成 880，保持音量不变，比较音高。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2156,7 +2430,9 @@
       "change": "把块数从 50 减到 25，解释时长为何减半。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2181,7 +2457,9 @@
       "change": "换一个新文件名并改用 .opus 扩展名，比较相同时长的文件大小。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2207,7 +2485,9 @@
       "change": "改用同一段音频的不同格式，观察耗时。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2270,7 +2550,9 @@
       "change": "比较相同文件在本地和局域网开始播放的时间。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2303,7 +2585,9 @@
       "change": "改变 roi 的起点，检查预览中红块的位置。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2513,7 +2797,9 @@
       "change": "对比上传文件前后的剩余字节，不要自动格式化。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2560,7 +2846,9 @@
       "change": "改为负温度，检查有符号字段能否还原。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2582,7 +2870,9 @@
       "change": "将测试字符串换成 UART.readline() 解码后的文本。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2603,7 +2893,9 @@
       "change": "去掉异常高值再比较标准差。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2624,7 +2916,9 @@
       "change": "将步数改为 100，比较路径长度和直线距离。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2646,7 +2940,9 @@
       "change": "加入第三个任务，注意协程要主动让出执行时间。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2668,7 +2964,9 @@
       "change": "把 8192 减半，比较 Python 堆变化。数据堆最大块不能直接代表内部 DMA 空间。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -2689,7 +2987,9 @@
       "change": "缩小计算范围，比较结果。不要让两个线程同时操作同一屏幕。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3117,7 +3417,9 @@
       "change": "在发送端改一段消息，再启动接收端测试。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3256,7 +3558,9 @@
       "change": "将列表换成三次实际测量值，再输出最大和最小值。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3274,7 +3578,9 @@
       "change": "替换一条命令的拼音并修改打印内容，更新词表后再测试。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3292,6 +3598,455 @@
         ],
         "files": [
           "/flash/models/srmodels.bin"
+        ]
+      }
+    },
+    {
+      "id": "v2_face_smooth",
+      "path": "example/labplus/ledong_v2/face_smooth.py",
+      "title": "乐动掌控 V2 流畅人脸预览",
+      "description": "主线程连续刷新预览，后台检测人脸。LCD 显示每秒预览帧数，AI 显示每秒检测次数。使用支持 ESPDet 推理期间释放解释器锁的固件，按住 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash",
+          "runtime.thread",
+          "display.lcd"
+        ],
+        "symbols": [
+          "espdl.ESPDet.detect",
+          "espdl.ESPDet.deinit",
+          "sensor.snapshot",
+          "display.Display.write",
+          "image.Image.draw_image",
+          "image.Image.draw_string_utf8"
+        ],
+        "modules": [
+          "_thread"
+        ],
+        "files": [
+          "/flash/models/espdet/pico/face/espdet_pico_224_224_face.espdl"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "v2_face_detect",
+      "path": "example/labplus/ledong_v2/face_detect.py",
+      "title": "乐动掌控 V2 循环人脸检测",
+      "description": "在彩屏上连续显示 GC0328 画面、绿色人脸框、人数、最高置信度和帧率。仅检测位置，不识别身份。按住 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "ai.espdl",
+          "camera",
+          "storage.flash",
+          "display.lcd"
+        ],
+        "symbols": [
+          "espdl.ESPDet.detect",
+          "espdl.ESPDet.deinit",
+          "sensor.snapshot",
+          "display.Display.write",
+          "image.Image.draw_image"
+        ],
+        "files": [
+          "/flash/models/espdet/pico/face/espdet_pico_224_224_face.espdl"
+        ]
+      },
+      "modelStorage": "flash"
+    },
+    {
+      "id": "v2_camera",
+      "path": "example/labplus/ledong_v2/camera.py",
+      "title": "相机实时预览",
+      "description": "从 GC0328 采集 160×120 图像，居中显示到 320×172 彩屏。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "symbols": [
+          "sensor.snapshot",
+          "display.Display.write",
+          "image.Image.draw_string_utf8"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "camera"
+        ],
+        "external": [
+          "已接入的兼容摄像头"
+        ]
+      }
+    },
+    {
+      "id": "v2_voice_colors",
+      "path": "example/labplus/ledong_v2/voice_colors.py",
+      "title": "说颜色换屏幕",
+      "description": "听完提示说红色、绿色或蓝色，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "symbols": [
+          "audio.sr.init",
+          "audio.tts.generate",
+          "mpython.button_b.is_pressed"
+        ],
+        "capabilities": [
+          "audio.sr",
+          "audio.tts",
+          "display.lvgl",
+          "button.b"
+        ],
+        "files": [
+          "/flash/models/srmodels.bin",
+          "/flash/models/esp_tts_voice_data_xiaole.dat"
+        ]
+      }
+    },
+    {
+      "id": "v2_inputs",
+      "path": "example/labplus/ledong_v2/inputs.py",
+      "title": "双按键和六路触摸",
+      "description": "按 A、B，依次触碰 PYTHON，观察状态和字母。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "button.a",
+          "button.b",
+          "input.touch_keys"
+        ],
+        "symbols": [
+          "mpython.button_a.status",
+          "mpython.button_b.status",
+          "mpython.touch_keys"
+        ]
+      }
+    },
+    {
+      "id": "v2_environment",
+      "path": "example/labplus/mpython_v3/environment.py",
+      "title": "光照与声音",
+      "description": "比较照度和声音峰峰值，后者不是分贝。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "sensor.light",
+          "sensor.sound_level"
+        ],
+        "symbols": [
+          "mpython.light.read",
+          "mpython.sound.read"
+        ]
+      }
+    },
+    {
+      "id": "v2_rgb",
+      "path": "example/labplus/mpython_v3/rgb.py",
+      "title": "三颗 RGB 灯",
+      "description": "依次点亮红、绿、蓝，退出时熄灭。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "led.onboard_rgb"
+        ],
+        "symbols": [
+          "mpython.rgb.fill",
+          "mpython.rgb.write"
+        ]
+      }
+    },
+    {
+      "id": "v2_display",
+      "path": "example/labplus/ledong_v2/display.py",
+      "title": "彩屏边界与中文",
+      "description": "检查四边及从左到右红绿蓝三色。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "graphics.canvas"
+        ]
+      }
+    },
+    {
+      "id": "v2_motion",
+      "path": "example/labplus/mpython_v3/motion.py",
+      "title": "运动与磁场",
+      "description": "转动主板，比较加速度、角速度和磁场。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "symbols": [
+          "mpython.imu.read",
+          "mpython.magnetometer.read"
+        ],
+        "capabilities": [
+          "sensor.accelerometer",
+          "sensor.gyroscope",
+          "sensor.magnetometer"
+        ]
+      }
+    },
+    {
+      "id": "v2_buzzer",
+      "path": "example/labplus/mpython_v3/buzzer.py",
+      "title": "短音提示",
+      "description": "用 GPIO21 输出 200 毫秒短音。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "symbols": [
+          "mpython.BUZZER_PIN"
+        ],
+        "capabilities": [
+          "audio.buzzer"
+        ]
+      }
+    },
+    {
+      "id": "v2_lvgl_buttons",
+      "path": "example/labplus/mpython_v3/lvgl_buttons.py",
+      "title": "按键计数",
+      "description": "按 A 加一，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "button.a",
+          "button.b"
+        ]
+      }
+    },
+    {
+      "id": "v2_servo_center",
+      "path": "example/labplus/ledong_v2/servo_center.py",
+      "title": "掌控板 V3 舵机回中与小角度摆动",
+      "description": "把舵机信号接接口 P0（GPIO1），先核对电源和脉宽，独立供电时共地。卸下负载，先停止蜂鸣器 PWM。",
+      "observe": "舵机从中位向两侧小幅摆动并回中。GPIO21 保持低电平。",
+      "change": "根据舵机规格调整脉宽和角度范围。",
+      "requires": {
+        "boards": [
+          "LABPLUS_LEDONG_V2_S3"
+        ],
+        "capabilities": [
+          "pin.pwm"
+        ],
+        "symbols": [
+          "mpython.PIN_MAP",
+          "mpython.BUZZER_PIN",
+          "servo.Servo.write_angle",
+          "servo.Servo.deinit"
+        ],
+        "accessories": [
+          "servo"
+        ],
+        "external": [
+          "PWM 舵机"
+        ]
+      }
+    },
+    {
+      "id": "v3_voice_colors",
+      "path": "example/labplus/mpython_v3/voice_colors.py",
+      "title": "说颜色换屏幕",
+      "description": "听完提示说红色、绿色或蓝色，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "symbols": [
+          "audio.sr.init",
+          "audio.tts.generate",
+          "mpython.button_b.is_pressed"
+        ],
+        "capabilities": [
+          "audio.sr",
+          "audio.tts",
+          "display.lvgl",
+          "button.b"
+        ],
+        "files": [
+          "/flash/models/srmodels.bin",
+          "/flash/models/esp_tts_voice_data_xiaole.dat"
+        ]
+      }
+    },
+    {
+      "id": "v3_inputs",
+      "path": "example/labplus/mpython_v3/inputs.py",
+      "title": "双按键和六路触摸",
+      "description": "读取十秒。轻触各字母，观察原始值和松开基线。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "button.a",
+          "button.b",
+          "input.touch_keys"
+        ],
+        "symbols": [
+          "mpython.button_a.status",
+          "mpython.button_b.status",
+          "mpython.touchpad_p.read",
+          "mpython.touchpad_y.read",
+          "mpython.touchpad_t.read",
+          "mpython.touchpad_h.read",
+          "mpython.touchpad_o.read",
+          "mpython.touchpad_n.read"
+        ]
+      }
+    },
+    {
+      "id": "v3_environment",
+      "path": "example/labplus/mpython_v3/environment.py",
+      "title": "光照与声音",
+      "description": "比较照度和声音峰峰值，后者不是分贝。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "sensor.light",
+          "sensor.sound_level"
+        ],
+        "symbols": [
+          "mpython.light.read",
+          "mpython.sound.read"
+        ]
+      }
+    },
+    {
+      "id": "v3_rgb",
+      "path": "example/labplus/mpython_v3/rgb.py",
+      "title": "三颗 RGB 灯",
+      "description": "依次点亮红、绿、蓝，退出时熄灭。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "led.onboard_rgb"
+        ],
+        "symbols": [
+          "mpython.rgb.fill",
+          "mpython.rgb.write"
+        ]
+      }
+    },
+    {
+      "id": "v3_display",
+      "path": "example/labplus/mpython_v3/display.py",
+      "title": "彩屏边界与中文",
+      "description": "检查四边及从左到右红绿蓝三色。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "display.lcd",
+          "graphics.canvas"
+        ]
+      }
+    },
+    {
+      "id": "v3_motion",
+      "path": "example/labplus/mpython_v3/motion.py",
+      "title": "运动与磁场",
+      "description": "转动主板，比较加速度、角速度和磁场。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "symbols": [
+          "mpython.imu.read",
+          "mpython.magnetometer.read"
+        ],
+        "capabilities": [
+          "sensor.accelerometer",
+          "sensor.gyroscope",
+          "sensor.magnetometer"
+        ]
+      }
+    },
+    {
+      "id": "v3_buzzer",
+      "path": "example/labplus/mpython_v3/buzzer.py",
+      "title": "短音提示",
+      "description": "用 GPIO21 输出 200 毫秒短音。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "symbols": [
+          "mpython.BUZZER_PIN"
+        ],
+        "capabilities": [
+          "audio.buzzer"
+        ]
+      }
+    },
+    {
+      "id": "v3_lvgl_buttons",
+      "path": "example/labplus/mpython_v3/lvgl_buttons.py",
+      "title": "按键计数",
+      "description": "按 A 加一，按 B 退出。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "display.lvgl",
+          "button.a",
+          "button.b"
+        ]
+      }
+    },
+    {
+      "id": "v3_servo_center",
+      "path": "example/labplus/mpython_v3/servo_center.py",
+      "title": "掌控板 V3 舵机回中与小角度摆动",
+      "description": "把舵机信号接金手指 P0（GPIO1），先核对电源和脉宽，独立供电时共地。卸下负载，先停止蜂鸣器 PWM。",
+      "observe": "舵机从中位向两侧小幅摆动并回中。GPIO21 保持低电平。",
+      "change": "根据舵机规格调整脉宽和角度范围。",
+      "requires": {
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3"
+        ],
+        "capabilities": [
+          "pin.pwm"
+        ],
+        "symbols": [
+          "mpython.PIN_MAP",
+          "mpython.BUZZER_PIN",
+          "servo.Servo.write_angle",
+          "servo.Servo.deinit"
+        ],
+        "accessories": [
+          "servo"
+        ],
+        "external": [
+          "PWM 舵机"
         ]
       }
     },
@@ -3417,7 +4172,9 @@
       "change": "改用同一段音频的不同格式，观察耗时。",
       "requires": {
         "boards": [
+          "LABPLUS_LEDONG_V2_S3",
           "LABPLUS_LEDONG_MAX_S31",
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3446,12 +4203,41 @@
       "observe": "手动模式按住方向键控制前后和原地左右转，超过 250 ms 未收到方向续帧就发停车指令。3～7 切换前灯，0 关灯。PID 期间忽略方向键。红外计数含长按续帧。",
       "change": "调整 SPEED、TURN 和 PID_SPEED，先用低速测试。通信中断时遥控停车可能失效，必要时切断小车电源。",
       "requires": {
-        "boards": ["LABPLUS_Z20"],
-        "capabilities": ["bus.i2c", "display.lcd", "graphics.canvas"],
-        "modules": ["hcsr04", "ir_remote"],
-        "symbols": ["mpython.button_b.is_pressed", "labplus_R1.Robot.line", "labplus_R1.Robot.line_dig", "labplus_R1.Robot.light", "labplus_R1.Robot.distance_cm", "r1_remote.key_code", "labplus_R1.Robot.drive", "labplus_R1.Robot.stop", "labplus_R1.Robot.pid_start", "labplus_R1.Robot.pid_stop", "labplus_R1.Robot.line_led", "labplus_R1.Robot.rgb", "labplus_R1.Robot.rgb_effect", "r1_remote.Remote.read", "r1_remote.Remote.deinit"],
-        "external": ["LabPlus R1 小车与 17 键红外遥控器"],
-        "accessories": ["labplus-r1"]
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "bus.i2c",
+          "display.lcd",
+          "graphics.canvas"
+        ],
+        "modules": [
+          "hcsr04",
+          "ir_remote"
+        ],
+        "symbols": [
+          "mpython.button_b.is_pressed",
+          "labplus_R1.Robot.line",
+          "labplus_R1.Robot.line_dig",
+          "labplus_R1.Robot.light",
+          "labplus_R1.Robot.distance_cm",
+          "r1_remote.key_code",
+          "labplus_R1.Robot.drive",
+          "labplus_R1.Robot.stop",
+          "labplus_R1.Robot.pid_start",
+          "labplus_R1.Robot.pid_stop",
+          "labplus_R1.Robot.line_led",
+          "labplus_R1.Robot.rgb",
+          "labplus_R1.Robot.rgb_effect",
+          "r1_remote.Remote.read",
+          "r1_remote.Remote.deinit"
+        ],
+        "external": [
+          "LabPlus R1 小车与 17 键红外遥控器"
+        ],
+        "accessories": [
+          "labplus-r1"
+        ]
       }
     },
     {
@@ -3462,12 +4248,35 @@
       "observe": "循迹柱高表示五路 ADC，绿色亮点表示压线。遮挡左右光敏，移动超声波前方物体，按 NEC 遥控键。无回波时显示 --，保留最近的键名和编码，计数只统计新的按键帧。按住 B 退出。",
       "change": "把黑线从左移到右，比较五路 ADC 与压线亮点。连续短按同一键，对照红外计数，长按重复帧不累加。",
       "requires": {
-        "boards": ["LABPLUS_Z20"],
-        "capabilities": ["bus.i2c", "display.lcd", "graphics.canvas"],
-        "modules": ["hcsr04", "ir_remote"],
-        "symbols": ["labplus_R1.Robot.line", "labplus_R1.Robot.line_dig", "labplus_R1.Robot.line_led", "labplus_R1.Robot.light", "labplus_R1.Robot.distance_cm", "r1_remote.Remote.read", "r1_remote.Remote.deinit", "r1_remote.key_code", "mpython.button_b.is_pressed"],
-        "external": ["LabPlus R1 小车"],
-        "accessories": ["labplus-r1"]
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "bus.i2c",
+          "display.lcd",
+          "graphics.canvas"
+        ],
+        "modules": [
+          "hcsr04",
+          "ir_remote"
+        ],
+        "symbols": [
+          "labplus_R1.Robot.line",
+          "labplus_R1.Robot.line_dig",
+          "labplus_R1.Robot.line_led",
+          "labplus_R1.Robot.light",
+          "labplus_R1.Robot.distance_cm",
+          "r1_remote.Remote.read",
+          "r1_remote.Remote.deinit",
+          "r1_remote.key_code",
+          "mpython.button_b.is_pressed"
+        ],
+        "external": [
+          "LabPlus R1 小车"
+        ],
+        "accessories": [
+          "labplus-r1"
+        ]
       }
     },
     {
@@ -3478,11 +4287,24 @@
       "observe": "设备标识为 0x5A，版本为 0x14。比较两路光敏值和五路循迹值。示例不发电机指令。",
       "change": "需要循迹补光时先调用 car.line_led(True)，采样后用 car.line_led(False) 关闭。",
       "requires": {
-        "boards": ["LABPLUS_Z20"],
-        "capabilities": ["bus.i2c"],
-        "symbols": ["labplus_R1.Robot.line", "labplus_R1.Robot.light", "labplus_R1.Robot.cal_status"],
-        "external": ["LabPlus R1 小车"],
-        "accessories": ["labplus-r1"]
+        "boards": [
+          "LABPLUS_MPYTHON_V3_S3",
+          "LABPLUS_Z20"
+        ],
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "labplus_R1.Robot.line",
+          "labplus_R1.Robot.light",
+          "labplus_R1.Robot.cal_status"
+        ],
+        "external": [
+          "LabPlus R1 小车"
+        ],
+        "accessories": [
+          "labplus-r1"
+        ]
       }
     },
     {
@@ -3494,6 +4316,7 @@
       "change": "每次只改一路速度。先停稳再反向，结束时停止两路。",
       "requires": {
         "boards": [
+          "LABPLUS_MPYTHON_V3_S3",
           "LABPLUS_Z20"
         ],
         "capabilities": [
@@ -3540,6 +4363,710 @@
           "PWM 舵机"
         ]
       }
+    },
+    {
+      "id": "ld_ledong_color",
+      "title": "乐动颜色传感器 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ledong_color.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。靠近物体并遮挡环境光。未就绪返回 None，成功返回 R、G、B 三个分量。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "ledong_color.Color.read"
+        ],
+        "accessories": [
+          "ledong_color"
+        ],
+        "external": [
+          "乐动颜色传感器"
+        ]
+      }
+    },
+    {
+      "id": "ld_digits_tm1650",
+      "title": "四位数码管 TM1650 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_digits_tm1650.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。确认芯片。控制地址 0x24，另占用 0x34 至 0x37。 商品页未区分版本，先核对芯片，HT16K33 请查询 digits_ht16k33。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "ledong_digits.Digits.show"
+        ],
+        "accessories": [
+          "digits_tm1650"
+        ],
+        "external": [
+          "四位数码管 TM1650"
+        ]
+      }
+    },
+    {
+      "id": "ld_digits_ht16k33",
+      "title": "四位数码管 HT16K33 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_digits_ht16k33.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。仅适用于地址 0x70 的乐动 HT16K33 版本。确认芯片后显示 0–9999。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "ledong_digits.Digits.show"
+        ],
+        "accessories": [
+          "digits_ht16k33"
+        ],
+        "external": [
+          "四位数码管 HT16K33"
+        ]
+      }
+    },
+    {
+      "id": "ld_encoder_motor",
+      "title": "编码电机驱动 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_encoder_motor.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。电机接驱动板，主控只连接 I²C。速度 −100 至 100。确认轮子悬空和供电后才能启动，退出时 stop()。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "encoder_motor.EncoderMotor.stop"
+        ],
+        "accessories": [
+          "encoder_motor"
+        ],
+        "external": [
+          "编码电机驱动"
+        ]
+      }
+    },
+    {
+      "id": "ld_ledong_pressure",
+      "title": "外接 SPL06 气压 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ledong_pressure.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。使用地址 0x77，复用总线。read() 依次返回温度（℃）和气压（Pa）。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "spl06.SPL06.read"
+        ],
+        "accessories": [
+          "ledong_pressure"
+        ],
+        "external": [
+          "外接 SPL06 气压"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_ph",
+      "title": "DelveBit pH · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_ph.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。地址按实物拨码核实。有符号大端两字节除以 100，单位 pH。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.common_measure"
+        ],
+        "accessories": [
+          "delvebit-ph"
+        ],
+        "external": [
+          "DelveBit pH"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_field",
+      "title": "DelveBit 磁感应强度 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_field.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。地址按实物拨码核实。有符号大端两字节除以 100，单位 mT。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.common_measure"
+        ],
+        "accessories": [
+          "delvebit-field"
+        ],
+        "external": [
+          "DelveBit 磁感应强度"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_force",
+      "title": "DelveBit 力传感器 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_force.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。旧款力传感器按拨码选择地址，0x6F 是示例，单位 N。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.common_measure"
+        ],
+        "accessories": [
+          "delvebit-force"
+        ],
+        "external": [
+          "DelveBit 力传感器"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_current",
+      "title": "DelveBit 电流 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_current.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。地址按实物拨码核实。有符号大端两字节除以 100，单位 A。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.common_measure"
+        ],
+        "accessories": [
+          "delvebit-current"
+        ],
+        "external": [
+          "DelveBit 电流"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_voltage",
+      "title": "DelveBit 电压 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_voltage.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。地址按实物拨码核实。有符号大端两字节除以 100，单位 V。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.common_measure"
+        ],
+        "accessories": [
+          "delvebit-voltage"
+        ],
+        "external": [
+          "DelveBit 电压"
+        ]
+      }
+    },
+    {
+      "id": "ld_delvebit_conductivity",
+      "title": "DelveBit 电导率 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_delvebit_conductivity.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。地址按实物拨码核实。仅返回两字节原始数据，不假设量程、符号或比例。",
+      "observe": "接线核实后调用 print(run(bus, address))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "delvebit.DelveBit.read_raw"
+        ],
+        "accessories": [
+          "delvebit-conductivity"
+        ],
+        "external": [
+          "DelveBit 电导率"
+        ]
+      }
+    },
+    {
+      "id": "ld_forece",
+      "title": "Labplus 力传感器 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_forece.py",
+      "description": "确认 0x50，返回牛顿和克。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "forece.Forece.read_sensor_data"
+        ],
+        "accessories": [
+          "forece"
+        ],
+        "external": [
+          "Labplus 力传感器"
+        ]
+      }
+    },
+    {
+      "id": "ld_bluebit_ultrasonic",
+      "title": "Bluebit 超声波测距 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_bluebit_ultrasonic.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "ultrasonic.Ultrasonic.distance"
+        ],
+        "accessories": [
+          "bluebit-ultrasonic"
+        ],
+        "external": [
+          "Bluebit 超声波测距"
+        ]
+      }
+    },
+    {
+      "id": "ld_sht20",
+      "title": "SHT20 温湿度 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_sht20.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "sht20.SHT20.temperature"
+        ],
+        "accessories": [
+          "sht20"
+        ],
+        "external": [
+          "SHT20 温湿度"
+        ]
+      }
+    },
+    {
+      "id": "ld_apds9960",
+      "title": "APDS9960 光照与手势 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_apds9960.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。乐动手势模块使用 APDS9960。不同于 PAJ7620 或摄像头识别。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "apds9960.Gesture.readGesture"
+        ],
+        "accessories": [
+          "apds9960"
+        ],
+        "external": [
+          "APDS9960 光照与手势"
+        ]
+      }
+    },
+    {
+      "id": "ld_max30102",
+      "title": "MAX30102 光学采样 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_max30102.py",
+      "description": "采集红光和红外原始数据，不作医疗判断。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "max30102.MAX30102.read_fifo"
+        ],
+        "accessories": [
+          "max30102"
+        ],
+        "external": [
+          "MAX30102 光学采样"
+        ]
+      }
+    },
+    {
+      "id": "ld_mfrc522",
+      "title": "MFRC522 外接读卡器（硬件 I²C） · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_mfrc522.py",
+      "description": "传入已核实地址的共享 I²C 总线。不要释放公共总线。传入硬件 machine.I2C 和模块的 7 位地址。与板载读卡器同地址时使用另一条硬件总线。",
+      "observe": "接线核实后调用 print(run(bus))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.i2c"
+        ],
+        "symbols": [
+          "rfid.Reader.uid"
+        ],
+        "accessories": [
+          "mfrc522"
+        ],
+        "external": [
+          "MFRC522 外接读卡器（硬件 I²C）"
+        ]
+      }
+    },
+    {
+      "id": "ld_dht11",
+      "title": "DHT11 温湿度 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_dht11.py",
+      "description": "输入本板解析后的 GPIO 编号。",
+      "observe": "接线核实后调用 print(run(gpio))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "dht.DHT11.measure"
+        ],
+        "accessories": [
+          "dht11"
+        ],
+        "external": [
+          "DHT11 温湿度"
+        ]
+      }
+    },
+    {
+      "id": "ld_ds18b20",
+      "title": "DS18B20 温度 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ds18b20.py",
+      "description": "先 import onewire, machine，然后传入 onewire.OneWire(machine.Pin(gpio))。核实上拉。1-Wire 总线，需核对上拉与供电。",
+      "observe": "接线核实后调用 print(run(one_wire))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "ds18x20.DS18X20.read_temp"
+        ],
+        "accessories": [
+          "ds18b20"
+        ],
+        "external": [
+          "DS18B20 温度"
+        ]
+      }
+    },
+    {
+      "id": "ld_ws2812",
+      "title": "WS2812 RGB 灯带 / 灯环 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ws2812.py",
+      "description": "count 按实物填 1、4、7 或 24。仅第一颗短暂亮红。单线时序。核对灯珠数量、电平和总电流，按需独立供电。",
+      "observe": "接线核实后调用 print(run(gpio, count))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "neopixel.NeoPixel.write"
+        ],
+        "accessories": [
+          "ws2812"
+        ],
+        "external": [
+          "WS2812 RGB 灯带 / 灯环"
+        ]
+      }
+    },
+    {
+      "id": "ld_ir_remote",
+      "title": "红外遥控接收 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ir_remote.py",
+      "description": "输入本板解析后的 GPIO 编号。",
+      "observe": "接线核实后调用 print(run(gpio))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "pin.digital"
+        ],
+        "symbols": [
+          "ir_remote.IRReceiver.scan"
+        ],
+        "accessories": [
+          "ir-remote"
+        ],
+        "external": [
+          "红外遥控接收"
+        ]
+      }
+    },
+    {
+      "id": "ld_pm25",
+      "title": "模拟粉尘模块 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_pm25.py",
+      "description": "确认模拟信号电压与引脚顺序。旧版裸探头，AO 接 ADC，PLS 接另一根数字输出。与新版 UART 模块不同。",
+      "observe": "接线核实后调用 print(run(ao, pls))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "pin.analog",
+          "pin.digital"
+        ],
+        "symbols": [
+          "pm25.PM25.read"
+        ],
+        "accessories": [
+          "pm25"
+        ],
+        "external": [
+          "模拟粉尘模块"
+        ]
+      }
+    },
+    {
+      "id": "ld_asrpro",
+      "title": "ASRPRO 离线语音识别 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_asrpro.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。外接串口识别模块返回十进制指令编号，需配合词条表。默认 115200，实物配置为 9600 时同步修改。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=115200))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "asrpro.ASRPRO.read"
+        ],
+        "accessories": [
+          "asrpro"
+        ],
+        "external": [
+          "ASRPRO 离线语音识别"
+        ]
+      }
+    },
+    {
+      "id": "ld_dc01",
+      "title": "DC01 新版 PM2.5 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_dc01.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。带模块的探头用 UART 9600，等待上电稳定。无新有效帧时返回 None。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=9600))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "dc01.DC01.read"
+        ],
+        "accessories": [
+          "dc01"
+        ],
+        "external": [
+          "DC01 新版 PM2.5"
+        ]
+      }
+    },
+    {
+      "id": "ld_csk6011a",
+      "title": "CSK6011A 离线语音合成 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_csk6011a.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。串口默认 115200，实物配置为 9600 时同步修改。中文先在电脑上转 GB2312 字节，等播完再发下一条。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=115200))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "csk6011a.SpeechSynthesis.play"
+        ],
+        "accessories": [
+          "csk6011a"
+        ],
+        "external": [
+          "CSK6011A 离线语音合成"
+        ]
+      }
+    },
+    {
+      "id": "ld_ledong_mp3",
+      "title": "WT2003H4-16S 音乐播放模块 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_ledong_mp3.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。外接播放器自带存储。串口 9600，8N2，按曲目编号播放。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=9600))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "ledong_mp3.MP3.play"
+        ],
+        "accessories": [
+          "ledong_mp3"
+        ],
+        "external": [
+          "WT2003H4-16S 音乐播放模块"
+        ]
+      }
+    },
+    {
+      "id": "ld_atgm336h",
+      "title": "ATGM336H 定位 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_atgm336h.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=9600))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "ATGM336H_5N.GPS.GNSS_Read"
+        ],
+        "accessories": [
+          "atgm336h"
+        ],
+        "external": [
+          "ATGM336H 定位"
+        ]
+      }
+    },
+    {
+      "id": "ld_weather",
+      "title": "串口气象站 · 接线实验",
+      "path": "example/labplus/ledong_modules/ld_weather.py",
+      "description": "主控 TX 接模块 RX，主控 RX 接模块 TX。485 转串口模块接主控 UART，风速风向探头接转换模块的 485 侧，采用 4800。禁止把 A/B 直接连到 GPIO。",
+      "observe": "接线核实后调用 print(run(tx, rx, port=1, baud=4800))。按函数返回值观察结果，None 可能表示尚无数据或命令无返回值。",
+      "change": "更换接线前重新检查接口和供电。一次只改变一个条件。",
+      "requires": {
+        "capabilities": [
+          "bus.uart"
+        ],
+        "symbols": [
+          "weather.WEATHER.read_rainfall"
+        ],
+        "accessories": [
+          "weather"
+        ],
+        "external": [
+          "串口气象站"
+        ]
+      }
+    },
+    {
+      "id": "mpython_iot_check",
+      "title": "掌控 IoT · 消息回环",
+      "description": "在测试项目选择可发布和订阅的专用主题。先连接 Wi-Fi，再填写设备凭据和完整主题。",
+      "observe": "五秒内收到本次探测消息才显示 MQTT echo OK。",
+      "change": "若平台不回送自己的消息，换两台设备分别发送和订阅。",
+      "requires": {
+        "capabilities": [
+          "network.wifi",
+          "network.mqtt.client"
+        ],
+        "modules": [
+          "network",
+          "umqtt.simple"
+        ],
+        "symbols": [
+          "umqtt.simple.MQTTClient.connect",
+          "umqtt.simple.MQTTClient.publish",
+          "umqtt.simple.MQTTClient.subscribe",
+          "umqtt.simple.MQTTClient.set_callback",
+          "umqtt.simple.MQTTClient.check_msg",
+          "umqtt.simple.MQTTClient.disconnect"
+        ],
+        "external": [
+          "掌控 IoT 设备凭据及项目主题",
+          "仅用于允许明文的非敏感教学测试"
+        ]
+      },
+      "path": "example/labplus/network/mpython_iot_check.py"
+    },
+    {
+      "id": "mpython_iot_adc",
+      "title": "掌控 IoT · 上报传感器",
+      "description": "接模拟传感器并核实电压。把 GPIO 设置为本板空闲的原生 ADC 引脚编号。",
+      "observe": "每两秒上报一次 0–65535 原始读数，共五次。在平台主题记录中核对。",
+      "change": "遮挡光敏模块，比较串口读数与平台数据。",
+      "requires": {
+        "capabilities": [
+          "network.wifi",
+          "network.mqtt.client",
+          "pin.analog"
+        ],
+        "modules": [
+          "network",
+          "umqtt.simple"
+        ],
+        "symbols": [
+          "umqtt.simple.MQTTClient.connect",
+          "umqtt.simple.MQTTClient.publish",
+          "umqtt.simple.MQTTClient.disconnect"
+        ],
+        "external": [
+          "掌控 IoT 设备凭据及项目主题",
+          "仅用于允许明文的非敏感教学测试"
+        ]
+      },
+      "path": "example/labplus/network/mpython_iot_adc.py"
+    },
+    {
+      "id": "mpython_iot_receive",
+      "title": "掌控 IoT · 订阅与重连",
+      "description": "先保持 LED_GPIO 为 None。在平台或另一台获授权的设备向同一主题发布文本。",
+      "observe": "串口显示收到的字节。断线后最多重试三次，重新订阅。Ctrl+C 退出。",
+      "change": "可接高电平有效的外接 LED，填入已核实的输出 GPIO。只用文本 1 和 0 控制。",
+      "requires": {
+        "capabilities": [
+          "network.wifi",
+          "network.mqtt.client"
+        ],
+        "modules": [
+          "network",
+          "umqtt.simple"
+        ],
+        "symbols": [
+          "umqtt.simple.MQTTClient.connect",
+          "umqtt.simple.MQTTClient.subscribe",
+          "umqtt.simple.MQTTClient.set_callback",
+          "umqtt.simple.MQTTClient.check_msg",
+          "umqtt.simple.MQTTClient.ping"
+        ],
+        "external": [
+          "掌控 IoT 设备凭据及项目主题",
+          "仅用于允许明文的非敏感教学测试"
+        ]
+      },
+      "path": "example/labplus/network/mpython_iot_receive.py"
     }
   ],
   "chapters": {

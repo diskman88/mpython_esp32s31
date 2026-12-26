@@ -6,5 +6,32 @@
   ],
   "interface": "digital",
   "signals": 1,
-  "note": "单线时序。核对灯珠数量、电平和总电流，按需独立供电。"
+  "note": "单线时序。核对灯珠数量、电平和总电流，按需独立供电。",
+  "products": [
+    {
+      "name": "RGB LED(4灯)",
+      "path": "执行器类/RGB_LED(4灯).html",
+      "pixels": 4
+    },
+    {
+      "name": "RGB LED",
+      "path": "执行器类/RGB_LED.html",
+      "pixels": 1
+    },
+    {
+      "name": "光环板(24灯)",
+      "path": "执行器类/NeopixelRGB灯.html",
+      "pixels": 24
+    },
+    {
+      "name": "RGB灯带成品(7灯)",
+      "path": "执行器类/RGB灯带成品(7灯).html",
+      "pixels": 7
+    },
+    {
+      "name": "RGB灯带成品(24灯)",
+      "path": "执行器类/RGB灯带成品(24灯).html",
+      "pixels": 24
+    }
+  ]
 }

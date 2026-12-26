@@ -7,5 +7,11 @@
   ],
   "interface": "i2c",
   "signals": 2,
-  "address": 64
+  "address": 64,
+  "products": [
+    {
+      "name": "温湿度传感器（I2C）",
+      "path": "传感器类/温湿度传感器.html"
+    }
+  ]
 }

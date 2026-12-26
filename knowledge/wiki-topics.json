@@ -218,6 +218,7 @@
       "description": "运动、光照、气压、磁场与板载控制器",
       "items": [
         "qmi8658",
+        "sc7u22",
         "spl06",
         "ltr308",
         "mmc5603",
@@ -245,6 +246,7 @@
       "description": "测距、环境感知、手势、定位与读卡",
       "items": [
         "bluebit",
+        "k230",
         "camera_uart",
         "ATGM336H_5N",
         "ambient_light",
@@ -265,7 +267,14 @@
         "soil_humidity",
         "solar",
         "ultrasonic",
-        "water_level"
+        "water_level",
+        "ledong_color",
+        "ledong_digits",
+        "encoder_motor",
+        "ledong_mp3",
+        "asrpro",
+        "dc01",
+        "csk6011a"
       ],
       "source": "labplus"
     },
@@ -383,6 +392,8 @@
         "led",
         "gpio_map",
         "python_basics",
+        "v2_inputs",
+        "v3_inputs",
         "z20_buttons"
       ],
       "guide": "practice-start",
@@ -405,7 +416,15 @@
         "battery",
         "card",
         "magnetic_heading",
+        "v2_motion",
+        "v3_motion",
+        "v2_environment",
+        "v3_environment",
+        "v2_rgb",
+        "v3_rgb",
         "z20_motion",
+        "v2_buzzer",
+        "v3_buzzer",
         "z20_buzzer"
       ]
     },
@@ -415,6 +434,15 @@
         "atgm336h_uart",
         "weather_uart",
         "xgo_uart",
+        "k230_qrcode",
+        "k230_face",
+        "k230_people",
+        "k230_gesture",
+        "v2_k230_gesture_lcd",
+        "k230_objects",
+        "k230_face_modes",
+        "k230_lab",
+        "k230_model",
         "camera_uart_receive",
         "bus_scan",
         "second_i2c",
@@ -448,7 +476,43 @@
         "ambient_light_demo",
         "forece_demo",
         "delvebit_demo",
-        "solar_demo"
+        "solar_demo",
+        "io:soil_humidity",
+        "io:water_level",
+        "io:gas",
+        "io:ir_obstacle",
+        "io:digital_tracker",
+        "io:thermistor",
+        "io:active_buzzer",
+        "io:voice_play",
+        "ld_ledong_color",
+        "ld_digits_tm1650",
+        "ld_digits_ht16k33",
+        "ld_encoder_motor",
+        "ld_ledong_pressure",
+        "ld_delvebit_ph",
+        "ld_delvebit_field",
+        "ld_delvebit_force",
+        "ld_delvebit_current",
+        "ld_delvebit_voltage",
+        "ld_delvebit_conductivity",
+        "ld_forece",
+        "ld_bluebit_ultrasonic",
+        "ld_sht20",
+        "ld_apds9960",
+        "ld_max30102",
+        "ld_mfrc522",
+        "ld_dht11",
+        "ld_ds18b20",
+        "ld_ws2812",
+        "ld_ir_remote",
+        "ld_pm25",
+        "ld_asrpro",
+        "ld_dc01",
+        "ld_csk6011a",
+        "ld_ledong_mp3",
+        "ld_atgm336h",
+        "ld_weather"
       ],
       "guide": "external-practice"
     },
@@ -482,6 +546,8 @@
         "io:laser",
         "io:relay",
         "servo_center",
+        "v2_servo_center",
+        "v3_servo_center",
         "z20_servo_center"
       ]
     },
@@ -509,6 +575,7 @@
         "image_load",
         "qr",
         "touch",
+        "v2_camera",
         "camera",
         "lvgl_controls",
         "lvgl_preview",
@@ -517,7 +584,11 @@
         "lv_chinese",
         "usb_chart",
         "lv_slider",
+        "v2_display",
+        "v3_display",
         "z20_drawing",
+        "v2_lvgl_buttons",
+        "v3_lvgl_buttons",
         "z20_lvgl_buttons"
       ],
       "apiTopic": "display"
@@ -566,6 +637,8 @@
         "tf_person",
         "pedestrian",
         "espdet_face",
+        "v2_face_detect",
+        "v2_face_smooth",
         "face_identity",
         "face_identity_lcd",
         "yolo_lcd",
@@ -595,6 +668,8 @@
         "tts",
         "sr",
         "sr_simple",
+        "v2_voice_colors",
+        "v3_voice_colors",
         "z20_voice_colors",
         "mp3_music"
       ],
@@ -617,6 +692,21 @@
       "description": "连接、消息收发、HTTP 服务和 UDP",
       "guide": "network-practice",
       "apiTopic": "network"
+    },
+    {
+      "id": "mpython-iot",
+      "title": "物联网平台 · 掌控 IoT",
+      "description": "创建项目、设备与主题，测试消息收发和传感器上报",
+      "items": [
+        "mpython_iot_check",
+        "mpython_iot_adc",
+        "mpython_iot_receive"
+      ],
+      "guide": "mpython-iot",
+      "apiTopic": "mqtt",
+      "links": {
+        "掌控 IoT 平台": "https://iot.mpython.cn/"
+      }
     },
     {
       "id": "wireless",

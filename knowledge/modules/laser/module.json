@@ -11,7 +11,13 @@
   "signals": [
     "SIG"
   ],
-  "note": "需人工确认安全条件。示例只演示关闭状态。",
-  "activeLevel": null,
-  "automaticActivation": false
+  "note": "乐动款高电平有效。需人工确认安全条件。示例只演示关闭状态。",
+  "activeLevel": 1,
+  "automaticActivation": false,
+  "products": [
+    {
+      "name": "激光发射",
+      "path": "执行器类/激光发射.html"
+    }
+  ]
 }

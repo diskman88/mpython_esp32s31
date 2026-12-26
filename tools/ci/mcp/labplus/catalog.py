@@ -140,7 +140,9 @@ def derive(board, config, definitions, ids, libraries, excluded, inv=None):
             evidence[key]['reason'] = 'interface'
             continue
         needs_native = checks and (set(binding.get('libraries', [])) - modules)
-        if not inv and (needs_native or not (api or interface or key in config['hardware'])):
+        # A manifest can declare the MQTT client without the optional SIoT adapter.
+        declared_library = checks and binding.get('libraries') and not needs_native
+        if not inv and (needs_native or not (declared_library or api or interface or key in config['hardware'])):
             evidence[key]['reason'] = 'needsBuild'
             continue
         missing = set(binding.get('libraries', [])) - modules
@@ -190,6 +192,8 @@ def module_requirements(base):
     if not path.exists():
         return {}, {}
     data = read(path)
+    if data.get('ledongModules'):
+        data['modules'] = {**read(COMMON / 'ledong-bindings.json'), **data['modules']}
     modules = {p.parent.name: read(p) for p in (COMMON / 'modules').glob('*/module.json')}
     for key, binding in data['modules'].items():
         if key not in modules:
@@ -197,7 +201,7 @@ def module_requirements(base):
         m = modules[key]
         prefix = binding['api'].rsplit('.', 1)[0]
         requirements[prefix] = dict(capabilities=[INTERFACES[m['interface']], *binding.get('requires', [])],
-                                    external=[m['name']])
+                                    external=[{'delvebit': 'DelveBit 探究传感器（任选一个）', 'ledong_digits': '四位数码管（按芯片选型）'}.get(binding['driver'], m['name'])])
         if 'teachingApi' in binding:
             requirements[binding['teachingApi'].rsplit('.', 1)[0]] = requirements[prefix]
     return data, requirements
@@ -241,15 +245,20 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
             raise ValueError(f'{key}: driver not in manifest')
         candidates = [k for k, v in ports.items() if interface in v['interfaces']
                       and len(v['pins']) >= m['signals']]
+        if m.get('signalModes') == ['adc', 'digital_out']:
+            candidates = [k for k in candidates if any(
+                x != y and 'adc' in pins[x]['capabilities'] and 'digital_out' in pins[y]['capabilities']
+                for x in ports[k]['pins'] for y in ports[k]['pins'])]
         required = {INTERFACES[interface], *binding.get('requires', [])}
         if not required <= defs.keys() or not set(binding.get('libraries', [])) <= libraries:
             raise ValueError(f'{key}: unknown dependency')
         if interface == 'i2c':
             if 'fixedBus' in binding:
                 candidates = [k for k in candidates if ports[k]['bus'] == binding['fixedBus']]
-            if 'address' in m:
+            addresses = [m['address']] if 'address' in m and not m.get('selectableAddress') else []
+            for address in addresses + m.get('extraAddresses', []):
                 candidates = [k for k in candidates if (ports[k].get('softI2c') and not m.get('hardwareI2cOnly'))
-                              or f"{ports[k]['bus']}:{m['address']}" not in board['occupiedAddresses']]
+                              or f"{ports[k]['bus']}:{address}" not in board['occupiedAddresses']]
             # Prefer fixed sockets, then configurable pairs in native GPIO order.
             candidates.sort(key=lambda k: (ports[k].get('i2c', {}).get('configurable', False),
                                            ports[k].get('i2c', {}).get('scl', -1)))
@@ -266,6 +275,11 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
             if implementation.is_file():
                 source = implementation
         source = source.relative_to(ROOT).as_posix() if source else driver
+        if 'uartRouting' in binding:
+            routing = binding['uartRouting']
+            if interface != 'uart' or routing not in ('connector', 'gpio'):
+                raise ValueError(f'{key}: invalid UART routing')
+            m = dict(m, uartRouting=routing)
         adapter = api.split('.')[0]
         board['externalModules'].append(dict(
             **m, api=api, driver=driver, driverScope=scope, source=source,
@@ -274,6 +288,9 @@ def attach(base, board, config, defs, shared, libraries, paths, visible, ids, da
             status='supported' if binding['electricalVerified'] else 'conditional',
             electricalVerified=binding['electricalVerified']))
     attach_io(board, module_defs, defs, data.get('genericIO', {}), compiled[1] if compiled else None, pins)
+    for module in board['externalModules']:
+        for product in module.get('products', []):
+            product['url'] = 'https://wiki.labplus.cn/src/products/ledong-module/' + product['path']
     board['features'] = []
     for key, feature in defs.items():
         binding = config.get('bindings', {}).get(key, {})

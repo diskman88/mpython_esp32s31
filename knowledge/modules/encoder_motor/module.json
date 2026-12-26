@@ -1,0 +1,17 @@
+{
+  "id": "encoder_motor",
+  "name": "编码电机驱动",
+  "provides": [
+    "motor.encoder"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "电机接驱动板，主控只连接 I²C。速度 −100 至 100。确认轮子悬空和供电后才能启动，退出时 stop()。",
+  "address": 18,
+  "products": [
+    {
+      "name": "编码电机驱动",
+      "path": "执行器类/编码电机.html"
+    }
+  ]
+}

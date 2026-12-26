@@ -4,6 +4,14 @@ Device Core uses independent npm versions. Unreleased entries describe the next 
 
 ## [Unreleased]
 
+### Added
+
+- Add opt-in S3 USB runtime identity binding and post-update verification to the Node ROM adapter, including Windows composite parent lookup.
+
+### Fixed
+
+- Follow Labplus S3 runtime PID 0x4003 and legacy PID 0x1001 across ROM port changes while checking MAC and USB location.
+
 ## 0.8.1
 
 ### Added

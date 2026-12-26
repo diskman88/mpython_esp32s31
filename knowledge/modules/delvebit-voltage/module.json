@@ -1,0 +1,17 @@
+{
+  "id": "delvebit-voltage",
+  "name": "DelveBit 电压",
+  "provides": [
+    "sensing.voltage"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "地址按实物拨码核实。有符号大端两字节除以 100，单位 V。",
+  "selectableAddress": true,
+  "products": [
+    {
+      "name": "电压传感器",
+      "path": "探究类/电压传感器.html"
+    }
+  ]
+}

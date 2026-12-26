@@ -1,0 +1,11 @@
+{
+  "id": "digits_ht16k33",
+  "name": "四位数码管 HT16K33",
+  "provides": [
+    "display.digits"
+  ],
+  "interface": "i2c",
+  "signals": 2,
+  "note": "仅适用于地址 0x70 的乐动 HT16K33 版本。确认芯片后显示 0–9999。",
+  "address": 112
+}

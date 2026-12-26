@@ -1,0 +1,203 @@
+{
+  "id": "LABPLUS_MPYTHON_V3_S3",
+  "target": "esp32s3",
+  "name": "掌控板3.0",
+  "nameEn": "Labplus mPython V3",
+  "summary": "掌控板3.0 将六个电容触摸键、三颗 RGB 灯、彩屏、运动与环境传感器集成在一块 ESP32-S3 主控上。可从触摸点灯开始，再学习姿态测量、无线通信与离线语音。",
+  "profiles": {
+    "standard": {
+      "exclude": []
+    }
+  },
+  "modules": [
+    "mpython"
+  ],
+  "resources": [
+    {
+      "name": "ESP32-S3",
+      "source": "Espressif",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"
+    },
+    {
+      "name": "掌控板3.0 产品 Wiki",
+      "source": "Labplus",
+      "url": "https://wiki.labplus.cn/src/products/mpython-s3/index.html"
+    }
+  ],
+  "guides": [],
+  "overrides": {
+    "lvgl_port.flush": {
+      "doc": "从主循环提交最近完成刷新的 LVGL 界面到上位机预览。首帧未就绪返回 False，True 不保证送达。未初始化、在 LVGL 定时处理回调内调用或预览失败时抛出 OSError。单次抓屏可直接用 Device Core 的 capture screen。"
+    },
+    "display.Display.write": {
+      "doc": "普通显示用 lcd.write(img)，x、y 指定左上角像素坐标，x_scale、y_scale 指定缩放比例，fit=False 保持原尺寸。LVGL 活动时使用 lv.canvas 和 invalidate()，不要调用 lcd.write()。"
+    },
+    "mpython.PIN_MAP": {
+      "doc": "本板丝印到原生 GPIO 的字典。按 P 标签查一次，数字和 IO/GPIO 编号直接使用。请检查引脚占用。"
+    },
+    "display.Display": {
+      "doc": "JD9853 横屏 320×172。使用 lcd.write(img)，用完 lcd.deinit() 后才能启用 LVGL。触摸键与显示屏独立。"
+    },
+    "mpython.imu.read": {
+      "doc": "返回 ax、ay、az（m/s²）、gx、gy、gz（°/s）、芯片温度（°C）共七项。"
+    },
+    "mpython.magnetometer.read": {
+      "doc": "返回三轴磁场 (x, y, z)，单位 µT，不是航向角。"
+    },
+    "mpython.deinit": {
+      "doc": "停止运动、光照和磁场传感器，保留共享 I²C0。"
+    },
+    "mpython.uuid": {
+      "doc": "返回设备唯一 ID 的大写十六进制字符串。"
+    },
+    "mpython.i2c": {
+      "doc": "调用 mpython.i2c() 取得共享 machine.I2C(0)，不要释放或重配。"
+    },
+    "mpython.button_a.value": {
+      "doc": "按下返回 0，松开返回 1。"
+    },
+    "mpython.button_a.status": {
+      "doc": "按下返回 1，松开返回 0。"
+    },
+    "mpython.button_a.is_pressed": {
+      "doc": "按下返回 True。"
+    },
+    "mpython.button_b.value": {
+      "doc": "按下返回 0，松开返回 1。"
+    },
+    "mpython.button_b.status": {
+      "doc": "按下返回 1，松开返回 0。"
+    },
+    "mpython.button_b.is_pressed": {
+      "doc": "按下返回 True。"
+    },
+    "image.load": {
+      "doc": "从 /flash 读取基线 JPEG 或支持的 PNG，处理前检查可用内存。"
+    },
+    "image.Image.draw_string_utf8": {
+      "doc": "在图像上绘制 UTF-8 中文，默认使用内置黑体 20。"
+    },
+    "image.Image.draw_qrcode": {
+      "doc": "在画布内绘制二维码，预留边距并检查尺寸。"
+    },
+    "microbit_shield.M1": {
+      "doc": "拓展板丝印 M1，对应电机通道 1。"
+    },
+    "microbit_shield.M2": {
+      "doc": "拓展板丝印 M2，对应电机通道 2。"
+    },
+    "microbit_shield.motor.set_speed": {
+      "parameters": {
+        "number": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "speed": {
+          "minimum": -100,
+          "maximum": 100
+        }
+      },
+      "doc": "外接拓展板 M1、M2。速度为 -100 到 100 的整数，0 停止，无转速反馈。换向前先停稳。"
+    },
+    "microbit_shield.motor.stop": {
+      "doc": "传 M1 或 M2 停止对应电机，不传参数则向两路都发送停止命令。"
+    },
+    "microbit_shield.deinit": {
+      "doc": "停止本模块已启动的通道，保留共享 I²C0。"
+    },
+    "servo.Servo": {
+      "doc": "优先使用本驱动控制舵机。初始化前停止蜂鸣器 PWM，舵机工作时应保持 GPIO21 低电平，避免喇叭噪声。"
+    },
+    "mpython.light.read": {
+      "doc": "返回 (照度 lux, 原始读数)。"
+    },
+    "mpython.sound.read": {
+      "doc": "P10 的声音模拟采样值，不能直接换算为分贝。"
+    },
+    "mpython.rgb.fill": {
+      "doc": "设置全部三颗 RGB 灯颜色，随后调用 rgb.write()。"
+    },
+    "mpython.rgb.write": {
+      "doc": "发送 P7 的三颗灯数据。"
+    },
+    "mpython.touchpad_p.read": {
+      "doc": "读取 P 键的电容原始值。使用前测量未触碰基线。"
+    },
+    "mpython.touchpad_y.read": {
+      "doc": "读取 Y 键的电容原始值。使用前测量未触碰基线。"
+    },
+    "mpython.touchpad_t.read": {
+      "doc": "读取 T 键的电容原始值。使用前测量未触碰基线。"
+    },
+    "mpython.touchpad_h.read": {
+      "doc": "读取 H 键的电容原始值。使用前测量未触碰基线。"
+    },
+    "mpython.touchpad_o.read": {
+      "doc": "读取 O 键的电容原始值。使用前测量未触碰基线。"
+    },
+    "mpython.touchpad_n.read": {
+      "doc": "读取 N 键的电容原始值。使用前测量未触碰基线。"
+    }
+  },
+  "wiring": [
+    "P0 对应 GPIO1。丝印通过 mpython.PIN_MAP 转换一次，传给 machine 和驱动的数字都是原生 GPIO。",
+    "P5、P11 连接按键，P19、P20 连接共享 I²C0。GPIO19、20 是 USB 数据线。不要重配这六个 GPIO。",
+    "扩展组合为逻辑配对，不代表插座线序。断电接线，共地，先核实模块电平、供电及上拉。GPIO3 是启动配置脚，复位时注意外部电平。",
+    "P7 为三颗 RGB 灯，P10 为声音 ADC，P12 为蜂鸣器。GPIO9～14 是六个触摸键，不是金手指 P9～P14。"
+  ],
+  "start": [
+    "用 USB 数据线连接掌控板，确认设备 ID 为 LABPLUS_MPYTHON_V3_S3。",
+    "运行下方程序，分别按 A、B，触碰 P、Y、T、H、O、N，比较触摸前后的原始值。",
+    "刷机时选择 labplus_mpython_v3 对应的镜像。等待 USB 重新枚举并核对板型。若运行固件异常，按住 A（P5，GPIO0）复位后松开。"
+  ],
+  "first": "v3_inputs",
+  "native": {},
+  "partition": "partitions-16MiB-esp-vision.csv",
+  "photos": [],
+  "product": {
+    "levels": {
+      "小学": "按键与声音反馈",
+      "初中": "采样与条件判断",
+      "高中": "三轴数据与无线通信",
+      "大学创客": "离线语音、LVGL 和资源管理"
+    },
+    "features": {
+      "交互": "双按键、六个电容触摸键、三颗 RGB 灯、蜂鸣器与彩屏",
+      "感知": "六轴惯性、磁场、光照和声音",
+      "离线语音": "将模型放入 /flash/models 后使用中文命令词和语音合成。"
+    },
+    "lessons": {
+      "信息科技课": "比较按键电平与按下状态。",
+      "AI": "用中文命令切换屏幕颜色。",
+      "物联网": "将加速度发布到 MQTT 服务器。",
+      "机器人与竞赛": "用倾角控制外接驱动器，先核实电源和接口。"
+    },
+    "specs": {
+      "主控": "ESP32-S3，双核 240 MHz",
+      "存储": "16 MiB Flash，8 MiB 外接四线 PSRAM",
+      "分区": "应用 6732 KiB @ 0x10000，FAT 9588 KiB @ 0x6A3000",
+      "显示": "1.47 英寸 JD9853，320 × 172，LVGL 9.5，黑体 20，非触摸屏",
+      "音频": "ES8388、双麦克风、扬声器和蜂鸣器",
+      "通信": "Wi-Fi、BLE、USB CDC 与 MSC",
+      "硬件限制": "无内置摄像头、UVC、SD 卡槽或电机驱动。",
+      "传感器": "QMI8658、MMC5603、LTR-308ALS、声音 ADC",
+      "固件": "labplus_mpython_v3"
+    },
+    "interfaces": {
+      "USB": "GPIO19/20，运行与下载串口可能不同。",
+      "SPI": "屏幕占用 SPI(1)，外接使用 SPI(2) 并指定空闲 GPIO。",
+      "UART": "UART0 的默认引脚与 I²C0 共用，控制台使用 USB。"
+    },
+    "mechanical": {
+      "资料": "尺寸和结构图见产品 Wiki 第 1.4 节。"
+    }
+  },
+  "aliases": [
+    "掌控板3.0",
+    "掌控板V3",
+    "mpython_v3",
+    "mpython v3"
+  ]
+}

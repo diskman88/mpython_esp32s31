@@ -4,7 +4,12 @@
   "provides": [
     "sensing.ir"
   ],
-  "interface": "analog",
-  "signals": 1,
-  "note": "使用主控校准后的 0–4095 读数，阈值需按环境调整。"
+  "signals": [
+    "AO"
+  ],
+  "note": "用 machine.ADC.read_u16() 读取 0–65535 的原始值，按实际环境标定，旧封装的阈值不能直接套用。",
+  "implementation": {
+    "type": "generic_io",
+    "profile": "analog_input"
+  }
 }
