@@ -76,6 +76,109 @@ Board Manager initializes I²C0 once at 100 kHz and retains it across soft reset
 
 P5 and P11 share the active-low A and B buttons. GPIO21 feeds the buzzer and is not connected to J1. For a separate expansion bus, ``I2C(1)`` defaults to P6/P7 (SCL/SDA) and ``SPI(2)`` defaults to P13/P14/P15 (SCK/MISO/MOSI). They are initialized on request. The display uses ``SPI(1)``. Specify free TX and RX pins when using an external UART.
 
+Lightweight UI with lpui
+--------------------------------
+
+All boards freeze ``lpui``. Run ``example/labplus/ui/dashboard.py`` on a configured LCD without keys, touch or a camera. ``screen.grid(cols, rows, col, row, colspan=1, rowspan=1, margin=0, gap=0)`` returns a pixel rectangle ``(x, y, w, h)`` using zero-based cells and pixel margins and gaps. Fixed coordinates are not rescaled.
+
+On AtomS3R-M12 and ESP32_P4X_VISION, supply a display adapter to ``ui.Screen(lcd)`` with ``width()``, ``height()`` and ``write(frame, fit=False)``. Optionally implement ``update(frame, regions=rectangles)`` for partial writes. Keys and camera frames depend on the application and hardware.
+
+For older firmware with compatible image and display APIs, copy the ``modules/labplus/lpui/`` directory to ``/lib/lpui/`` on the board, including ``__init__.py``. If upgrading from a single ``lpui.py`` or ``lpui.mpy``, move the old file out of the import path and restart the interpreter. Existing programs can keep using ``import lpui as ui``. The package loads the table, chart, graphics, animation, game and camera modules on demand. Run ``example/labplus/ui/z20_ui.py`` to try the table and focus timer. This smaller example moves a slider one step left or right each time you tap A or B.
+
+On firmware with native LPUI, ``ui.Card`` and ``ui.box`` support antialiased rounded corners, a vertical gradient ending at ``gradient``, ``alpha`` from 0 to 255 and a soft shadow. The shadow reserves ``shadow`` pixels inside each edge. Call ``card.invalidate()`` after changing a style. Older firmware supports plain boxes only.
+
+.. code-block:: python
+
+   import lpui as ui
+
+   page = ui.Page()
+   card = page.add(ui.Card(8, 8, 208, 80, (40, 86, 170), 16,
+                           gradient=(22, 37, 82), alpha=230, shadow=5))
+   page.add(ui.Label(24, 28, 168, 40, "ESP-VISION", scale=2))
+
+.. code-block:: python
+
+   import time
+   import lpui as ui
+   from mpython import button_a, button_b
+
+   page = ui.Page()
+   level = page.add(ui.Slider(16, 96, 288, 20, value=50))
+   page.add(ui.Button(16, 180, 136, 40, "A", "-", on_click=lambda: level.adjust(-1)))
+   page.add(ui.Button(168, 180, 136, 40, "B", "+", on_click=lambda: level.adjust(1)))
+   with ui.Screen(keys=ui.Keys(button_a, button_b)) as screen:
+       screen.show(page)
+       while True:
+           screen.update()
+           time.sleep_ms(12)
+
+Each page can bind one ``Button`` per key. ``update()`` polls the keys and calls ``on_click``, ``on_hold`` or ``on_repeat`` without arguments. Keep callbacks short. They can switch pages with ``screen.show(page)``, call ``toggle()`` on a ``Switch`` or ``CheckBox``, or call ``move(1)`` on a ``Menu`` or ``RadioGroup``. Use ``Label``, ``Badge`` and ``Icon`` for captions and symbols, ``ProgressBar.value`` for a level and ``Sparkline.push(sample)`` for recent readings.
+
+Release any previous LCD owner first. The context manager closes the display it creates. If you pass an existing LCD to ``Screen(lcd, ...)``, you retain ownership. With the built-in driver, ``Screen()`` and the direct display share one RGB565 canvas (two bytes per pixel, 150 KiB on Z20). A supplied display or older driver uses a separate UI canvas. Text adds one reusable 28-row strip (17.5 KiB on Z20). Only draw to ``screen.frame`` inside widget rendering. Do not resize or convert it in place. Capture is unavailable during painting or after a failed paint until the next successful refresh. Single-line text clips to its bounds. Center and right alignment are approximate for the proportional UTF-8 font. Set ``scale=1`` or ``2`` on labels for fixed-width ASCII.
+
+``Screen.update()`` skips unchanged frames and merges nearby changed rectangles for ``lcd.update()``. Moving a table selection within the viewport redraws only the old and new cells and the affected headers. Call ``widget.invalidate()`` after changing a style directly.
+
+LPUI writes a full frame on page switches, on firmware without ``lcd.update()``, or when the merged regions exceed 16 or cover at least 75% of the canvas. A transfer error raises ``OSError``. The next refresh repaints the entire page.
+
+Local MP3 player with LPUI
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Copy local MP3 files to ``/flash/music/`` and run ``example/labplus/audio/z20_player.py`` with LPUI and the Labplus ``audio`` player API. The example scans this directory only, starts without playback at volume 50 and needs no network or artwork files. If the directory is empty, tap either button to rescan. Duration is estimated from the MP3 header when available. The animated bars indicate playback and do not measure audio levels.
+
+Tap A to play, pause or resume. Tap B for the next track. Hold A or B to lower or raise the volume in steps of five. Press A and B together to open or close the playlist. In the list, B advances the highlight, holding B repeats, A starts the selected track and holding A returns without changing playback.
+
+On boards with touch support, tap the playlist button, a song row or the on-screen controls. Use + and - for volume. The layout requires at least 240 × 172 pixels. Z20 uses the physical buttons.
+
+Layers, graphics and animation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``page.add(widget)`` inserts a widget on the base layer. Each call to ``page.layer()`` creates a layer above the existing ones. Use ``layer.add(widget)`` and ``layer.visible`` to show or hide an overlay as a group. Widgets draw in insertion order within each layer. Overlap causes LPUI to recompose the affected area from bottom to top. Layers share the screen canvas. Each widget has fixed bounds and belongs to one page.
+
+Use ``Canvas.image`` for local drawing. Its RGB565 buffer costs two bytes per pixel and clips drawing to the viewport. After editing, call ``invalidate((x, y, w, h))`` in local coordinates, or ``invalidate()`` for the entire canvas. ``ImageView(x, y, w, h, image, fit="contain", roi=None)`` borrows its source. Choose ``contain`` to preserve the complete image, ``cover`` for a centered crop, or ``stretch`` to fill both dimensions. Native ``Image.draw_image()`` performs scaling and blending.
+
+.. code-block:: python
+
+   import time
+   import lpui as ui
+
+   page = ui.Page()
+   plot = page.add(ui.Canvas(16, 20, 288, 120))
+   plot.image.draw_circle(144, 60, 36, color=ui.MINT, fill=True)
+   overlay = page.layer()
+   overlay.add(ui.Badge(112, 64, 96, 32, "GO", scale=2))
+   bar = page.add(ui.ProgressBar(16, 160, 288, 12))
+
+   def level(value):
+       bar.value = value
+
+   page.schedule(ui.Animation(0, 100, 2000, level))
+   page.schedule(ui.Timer(1000, lambda: setattr(overlay, "visible", False), repeat=False))
+   with ui.Screen() as screen:
+       screen.show(page)
+       while True:
+           screen.update()
+           time.sleep_ms(12)
+
+``Screen.update()`` advances the visible page's tasks on the calling thread. ``Timer(interval_ms, callback)`` calls the callback at most once per update, skipping missed periods. ``Animation(start, end, duration_ms, callback)`` reports changed integer values. ``Animation.frames(images, interval_ms, callback)`` cycles through preloaded frames. Pause and resume with ``task.pause()`` and ``task.resume()``. Remove a task with ``page.unschedule(task)``. Completed one-shot tasks are removed automatically. To reuse one, call ``task.restart()`` and schedule it again.
+
+Game and camera examples
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Run ``example/labplus/ui/z20_game.py`` on Z20. Press B to start, pause, resume or play again. Press A to change lanes, or to reset during a pause or after the round. Collect 30 stars before hitting three mines. The game requests a step every 40 ms. Its ``GameView`` clips sprites to the viewport, restoring both old and new positions in tile and sprite order. ``Sprite.move_to(x, y)`` uses local coordinates. Indexed sprites can supply RGB565 color and grayscale alpha palettes with 256 entries each. ``TileMap.set(row, column, index)`` changes one tile. ``Collision.rect(a, b)`` tests sprite bounds and ``Collision.circle(x1, y1, r1, x2, y2, r2)`` includes touching circles.
+
+Run ``example/labplus/ui/camera_dashboard.py`` on the 480 × 854 Ledong Max with its camera and touchscreen. It combines a live window with an overlay, measured frame rate, recent samples, mirror and flip controls, pause and exit. Z20 has no onboard camera. The application owns sensor setup and shutdown. ``CameraView(16, 88, 448, 336, sensor.snapshot, interval=80)`` requests an RGB565 frame at most once per 80 ms and immediately scales it into a reusable 294 KiB buffer. Hiding the view or calling ``pause()`` stops capture requests. The cached view can still restore pixels under an overlay. ``resume()`` requests a new frame on the next visible update.
+
+Table and CSV
+~~~~~~~~~~~~~
+
+``Table`` takes a non-empty rectangular grid of literal values. It stores strings and never evaluates formulas. Cell indices start at zero, so ``table.select(0, 0)`` selects A1 and ``table.value`` reads or edits it. Limits are 256 rows, 26 columns, 4096 cells total and 256 characters per cell. Pass open text streams to ``table.load_csv(stream)`` and ``table.write_csv(stream)``.
+
+In the demo, tap A to advance a column, hold A to advance a row and tap B to edit. For integers, tap A to decrement or B to increment. For text, tap A to cycle characters, tap B to append and hold A to delete. Hold B to confirm. The screen displays Chinese, and the input choices include digits, uppercase English letters, a space, a period and a minus sign.
+
+While browsing, hold B for the menu. Tap A to move and B to select. Import lists UTF-8 CSV files in the board root directory. The reader accepts up to 65535 characters excluding the optional BOM and pads missing trailing cells with empty strings. A successful import replaces the in-memory grid. To keep changes, export first. Each export creates a new UTF-8 file with a BOM and CRLF endings, numbered from ``/sheet001.csv`` through ``/sheet999.csv``. Both operations preserve field text. When opening the file in spreadsheet software, import columns with leading zeros or formula characters as text.
+
+The display settings control row trends, key repeat and selection color. In the focus timer, A sets the duration or resets the timer and B starts or pauses it. Hold B to return to the menu.
+
 Ledong Max LCD
 ------------------
 

@@ -21,7 +21,10 @@ def restore(snapshot, wiki):
         raise ValueError('Companion media differs from published files')
     build.inventory.export(folder, board['inventory'])
     build.example_archive(folder, board, data['wikiTopics'], version)
-    build.render_site(folder, [board], version, data['sourceCommit'], standalone=True)
+    restored = build.render_site(folder, [board], version, data['sourceCommit'], standalone=True,
+                                 topics=data['wikiTopics'])
+    if restored != data['snapshotVersion']:
+        raise ValueError('Restored Wiki differs from the MCP snapshot')
     pack = build.board_pack(build.gen_mcp.build_pack(version), board, data['wikiTopics'])
     (folder / 'mcp-pack.json').write_text(build.dump(pack), encoding='utf8')
     for name, key in [('capabilities', 'features'), ('external-modules', 'externalModules')]:

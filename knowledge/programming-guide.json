@@ -591,5 +591,76 @@
     "example": "mpython_iot_check",
     "zh_CN": "掌控 IoT、掌控IOT、iot.mpython.cn 在发布、订阅和数据上报场景指 MQTT 服务。独立 ESP32-C2 主控另行区分。使用 umqtt.simple，旧固件默认 iot.mpython.cn 端口 1883，按控制台核实。先确认项目主题、设备权限和传输要求。设备凭据仅在本地填写，勿索取网页登录密码。明文连接仅用于允许的非敏感实验。先独立主题回环，再上报或订阅。",
     "en": "For telemetry, publishing or subscriptions, mPython IoT means the MQTT service, distinct from the ESP32-C2 board. Use umqtt.simple. Confirm the legacy iot.mpython.cn port 1883 setting, topic and device permissions in the console. Enter device credentials locally. Never request a web login password. Use plaintext only for permitted non-sensitive tests. Start with a dedicated echo topic."
+  },
+  {
+    "topic": "display",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "需要轻量控件和局部刷新时可选 LPUI。它使用 display 显示通道，先释放 LVGL 对 LCD 的占用。查询 lpui 主题获取操作指南。",
+    "en": "For lightweight widgets and partial updates, use LPUI on the display backend. Release the LCD from LVGL first. See the lpui topic."
+  },
+  {
+    "topic": "lpui",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "用 import lpui as ui 和 with ui.Screen() as screen。按 screen.grid() 的矩形添加组件，screen.show(page) 后循环调用 screen.update() 并短暂休眠。",
+    "en": "Use import lpui as ui and with ui.Screen() as screen. Place widgets with screen.grid(), call screen.show(page), then loop over screen.update() with a short sleep.",
+    "example": "lpui_dashboard"
+  },
+  {
+    "topic": "lpui",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "用 Table.value 编辑当前单元格。load_csv 和 write_csv 接收文本流，行列索引从零开始。",
+    "en": "Edit Table.value at the selection. Pass text streams to load_csv and write_csv. Row and column indices start at zero.",
+    "example": "lpui_sheet"
+  },
+  {
+    "topic": "lpui",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "用 GameView.add 添加 Sprite，move_to 移动精灵，Collision 判断碰撞。用 page.schedule 注册 Timer 或 Animation。",
+    "en": "Add sprites via GameView.add, move them with move_to and test collisions with Collision. Schedule Timer or Animation on the page.",
+    "example": "lpui_game"
+  },
+  {
+    "topic": "lpui",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "CameraView 按 interval 毫秒调用取帧函数。让应用初始化和关闭相机，避免另开 LCD。",
+    "en": "CameraView polls the frame provider at interval milliseconds. Manage the camera in the app and reuse the screen.",
+    "example": "lpui_camera"
+  },
+  {
+    "topic": "lpui",
+    "concept": "lpui",
+    "requires": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "zh_CN": "先把本地 MP3 放入 /flash/music/。按 A 播放或暂停，按 B 切歌，A+B 切换歌单。",
+    "en": "Place local MP3 files in /flash/music/. A toggles playback, B skips a track and A+B toggles the playlist.",
+    "example": "lpui_player"
   }
 ]

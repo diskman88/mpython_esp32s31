@@ -76,6 +76,109 @@ Board Manager 启动时以 100 kHz 初始化 I²C0，软复位时保留总线。
 
 P5、P11 分别与低电平有效的 A、B 键共用。GPIO21 接蜂鸣器输入，未引到 J1。外接模块需要独立总线时，``I2C(1)`` 默认使用 P6/P7（SCL/SDA），``SPI(2)`` 默认使用 P13/P14/P15（SCK/MISO/MOSI），均按需初始化。屏幕占用 ``SPI(1)``。使用外接串口时，请显式指定空闲的 TX 和 RX 引脚。
 
+轻量级界面组件库 lpui
+--------------------------------
+
+各板型固件均内置 ``lpui``。已配置 LCD 的板子可运行 ``example/labplus/ui/dashboard.py``，无需按键、触摸或摄像头。``screen.grid(cols, rows, col, row, colspan=1, rowspan=1, margin=0, gap=0)`` 按屏幕尺寸返回像素矩形 ``(x, y, w, h)``，行列从零开始，边距和间隔以像素为单位。固定坐标不会自动缩放。
+
+AtomS3R-M12 和 ESP32_P4X_VISION 未配置板载 LCD，需通过 ``ui.Screen(lcd)`` 传入显示适配器，实现 ``width()``、``height()`` 和 ``write(frame, fit=False)``。可选实现 ``update(frame, regions=rectangles)`` 支持局部更新。按键和相机帧由应用根据实际硬件提供。
+
+旧固件如已支持相应的图像和显示接口，可将整个 ``modules/labplus/lpui/`` 目录复制到板上的 ``/lib/lpui/``，包括 ``__init__.py``。如果之前使用单文件版 ``lpui.py`` 或 ``lpui.mpy``，先将旧文件移出导入路径，安装后重启解释器。已有程序可以继续使用 ``import lpui as ui``。表格、图表、绘图、动画、游戏和摄像头模块按需加载。运行 ``example/labplus/ui/z20_ui.py`` 可体验表格和专注计时。下例每短按一次 A 或 B 键，滑块就向左或向右移动一步。
+
+带原生 LPUI 的固件支持 ``ui.Card`` 和 ``ui.box`` 的抗锯齿圆角、垂直渐变、透明度和柔和阴影。``gradient`` 指定渐变终点颜色，``alpha`` 取 0 到 255，``shadow`` 在矩形四边内侧各预留指定像素。修改样式后调用 ``card.invalidate()``。旧固件只能绘制普通色块。
+
+.. code-block:: python
+
+   import lpui as ui
+
+   page = ui.Page()
+   card = page.add(ui.Card(8, 8, 208, 80, (40, 86, 170), 16,
+                           gradient=(22, 37, 82), alpha=230, shadow=5))
+   page.add(ui.Label(24, 28, 168, 40, "ESP-VISION", scale=2))
+
+.. code-block:: python
+
+   import time
+   import lpui as ui
+   from mpython import button_a, button_b
+
+   page = ui.Page()
+   level = page.add(ui.Slider(16, 96, 288, 20, value=50))
+   page.add(ui.Button(16, 180, 136, 40, "A", "-", on_click=lambda: level.adjust(-1)))
+   page.add(ui.Button(168, 180, 136, 40, "B", "+", on_click=lambda: level.adjust(1)))
+   with ui.Screen(keys=ui.Keys(button_a, button_b)) as screen:
+       screen.show(page)
+       while True:
+           screen.update()
+           time.sleep_ms(12)
+
+每页的每个实体键只能绑定一个 ``Button``。``update()`` 轮询按键，短按、长按和持续按住时分别调用无参数回调 ``on_click``、``on_hold`` 和 ``on_repeat``。回调应尽快返回，可用 ``screen.show(page)`` 切换页面，用 ``toggle()`` 切换 ``Switch`` 或 ``CheckBox``，用 ``move(1)`` 选中 ``Menu`` 或 ``RadioGroup`` 的下一项。用 ``Label``、``Badge`` 和 ``Icon`` 显示文字与图标，用 ``ProgressBar.value`` 设置进度，用 ``Sparkline.push(sample)`` 追加采样值。
+
+先释放其他程序占用的 LCD。退出 ``with`` 时，``Screen`` 会释放自己创建的显示对象。通过 ``Screen(lcd, ...)`` 传入的已有 LCD 由调用者管理。使用内置驱动时，``Screen()`` 与显示驱动共享一张 RGB565 画布，每像素 2 字节，Z20 上为 150 KiB。传入已有显示对象或使用旧驱动时，界面单独分配画布。首次绘制文字时分配可复用的 28 行缓冲，Z20 上为 17.5 KiB。仅在组件绘制时修改 ``screen.frame``，不要原地改变其尺寸或格式。绘制期间和绘制失败后，截屏暂停，直到下一次成功刷新。单行文字超出边界时会被裁剪。UTF-8 字体为变宽字体，居中和右对齐采用估算宽度。标签设为 ``scale=1`` 或 ``2`` 时使用等宽 ASCII 字体。
+
+``Screen.update()`` 跳过无变化的帧，合并相邻的变化区域后调用 ``lcd.update()``。表格选区在可见范围内移动时，只重绘新旧单元格和受影响的行列标题。直接修改样式后，调用 ``widget.invalidate()`` 标记组件需要重绘。
+
+切换页面、旧固件缺少 ``lcd.update()``、合并后的区域超过 16 个或占画布面积至少 75% 时，LPUI 会提交整帧。传输失败会抛出 ``OSError``，下一次刷新时自动重绘整页。
+
+LPUI 本地 MP3 播放器
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+将本地 MP3 文件放在 ``/flash/music/``，在支持 LPUI 和掌控板 ``audio`` 播放接口的固件上运行 ``example/labplus/audio/z20_player.py``。播放器只扫描这一级目录，初始音量为 50，启动时不自动播放，无需联网或额外封面文件。没有歌曲时短按任一键重新扫描。歌曲时长根据 MP3 文件头估算，无法估算时显示 ``--:--``。动态彩条只表示播放状态，不测量实际音频电平。
+
+短按 A 播放、暂停或继续，短按 B 切换下一首，长按 A 或 B 每次降低或提高 5 格音量。同时按 A+B 打开或关闭歌单。歌单中短按 B 下移，长按 B 连续移动，短按 A 播放选中歌曲，长按 A 返回并保留当前播放状态。
+
+支持触摸的板型可点按歌单、歌曲行和屏幕控制按钮，使用加减按钮调节音量。界面至少需要 240 × 172 像素。Z20 使用实体按键。
+
+图层、绘图与动画
+~~~~~~~~~~~~~~~~
+
+``page.add(widget)`` 把组件添加到底层。每次调用 ``page.layer()`` 都会在上方新建一个图层，用 ``layer.add(widget)`` 添加组件，设置 ``layer.visible`` 可整组显示或隐藏。同层组件按添加顺序绘制。出现遮挡时，LPUI 自下而上重新合成受影响的区域。各层共用屏幕画布。每个组件的边界固定，只能属于一个页面。
+
+使用 ``Canvas.image`` 在窗口内绘图。窗口的 RGB565 缓冲每像素占 2 字节，绘图自动裁剪到窗口内。修改后，用局部坐标调用 ``invalidate((x, y, w, h))`` 标记变化区域，或调用 ``invalidate()`` 重绘整个窗口。``ImageView(x, y, w, h, image, fit="contain", roi=None)`` 引用已有图片。``contain`` 等比显示完整图片，``cover`` 居中裁剪铺满窗口，``stretch`` 拉伸至窗口大小。缩放和透明混合交给原生 ``Image.draw_image()`` 完成。
+
+.. code-block:: python
+
+   import time
+   import lpui as ui
+
+   page = ui.Page()
+   plot = page.add(ui.Canvas(16, 20, 288, 120))
+   plot.image.draw_circle(144, 60, 36, color=ui.MINT, fill=True)
+   overlay = page.layer()
+   overlay.add(ui.Badge(112, 64, 96, 32, "GO", scale=2))
+   bar = page.add(ui.ProgressBar(16, 160, 288, 12))
+
+   def level(value):
+       bar.value = value
+
+   page.schedule(ui.Animation(0, 100, 2000, level))
+   page.schedule(ui.Timer(1000, lambda: setattr(overlay, "visible", False), repeat=False))
+   with ui.Screen() as screen:
+       screen.show(page)
+       while True:
+           screen.update()
+           time.sleep_ms(12)
+
+``Screen.update()`` 在调用线程推进当前页面的任务。``Timer(interval_ms, callback)`` 每次更新最多触发一次，跳过错过的周期。``Animation(start, end, duration_ms, callback)`` 在整数值变化时回调。``Animation.frames(images, interval_ms, callback)`` 循环播放预先加载的图片序列。用 ``task.pause()`` 和 ``task.resume()`` 暂停和继续，用 ``page.unschedule(task)`` 移除任务。一次性任务结束后自动移除，需要复用时调用 ``task.restart()`` 后重新调度。
+
+游戏与摄像头示例
+~~~~~~~~~~~~~~~~
+
+在 Z20 上运行 ``example/labplus/ui/z20_game.py`` 体验《星港快递》。按 B 开始、暂停、继续或再玩一局。按 A 换轨，暂停或结束时按 A 复位。目标是在撞到三颗雷之前收集 30 颗星。游戏每 40 毫秒请求推进一步。``GameView`` 将精灵限制在窗口内，按瓦片和精灵顺序重绘新旧位置。``Sprite.move_to(x, y)`` 使用窗口内的局部坐标。索引精灵可以使用各含 256 项的 RGB565 调色板和灰度透明度表。用 ``TileMap.set(row, column, index)`` 更换单个瓦片。``Collision.rect(a, b)`` 检测精灵矩形是否重叠，``Collision.circle(x1, y1, r1, x2, y2, r2)`` 检测两圆是否重叠或相切。
+
+在带摄像头和触摸屏的 480 × 854 乐动掌控 Max 上运行 ``example/labplus/ui/camera_dashboard.py``。页面组合了取景窗口、叠加标签、实时帧率和趋势图，可触控切换镜像、翻转、暂停和退出。Z20 没有板载摄像头。相机初始化和关闭由应用负责。``CameraView(16, 88, 448, 336, sensor.snapshot, interval=80)`` 每 80 毫秒最多请求一帧 RGB565 图像，立即缩放到一块可复用的 294 KiB 缓冲区。隐藏窗口或调用 ``pause()`` 后停止请求新帧，缓存仍可恢复被标签遮挡的像素。调用 ``resume()`` 后在下次可见更新时取新帧。
+
+表格与 CSV
+~~~~~~~~~~
+
+``Table`` 接收非空矩形数据，按字符串存储单元格内容，不计算公式。行列索引从 0 开始，``table.select(0, 0)`` 选中 A1，``table.value`` 可读写选中单元格。最多支持 256 行、26 列，总计不超过 4096 个单元格，每格最多 256 个字符。使用 ``table.load_csv(stream)`` 和 ``table.write_csv(stream)`` 读写 CSV，传入已打开的文本流。
+
+在表格示例中，短按 A 换列，长按 A 换行，短按 B 编辑。整数编辑时 A 减一、B 加一，文本编辑时 A 轮换字符、B 追加字符、长按 A 删除。长按 B 确认修改。文本可显示中文，按键输入提供数字、大写英文字母、空格、句点和减号。
+
+浏览时长按 B 打开菜单，按 A 选项、B 确认。导入时从板上根目录选择 UTF-8 CSV 文件。读取上限为 65535 个字符（不含文件头 BOM），缺失的尾列用空字符串补齐。成功载入将替换内存中的表格。需要保留修改时，请先选择“导出 CSV”，程序会依次新建 ``/sheet001.csv`` 至 ``/sheet999.csv``，使用带 BOM 的 UTF-8 和 CRLF 换行。导入和导出均保留原始字段文本。请在电子表格软件中按文本方式导入含前导零或公式字符的列。
+
+“显示设置”可切换行趋势图、按键连发及选中颜色。“专注计时”用 A 调整时长或重置，B 启动或暂停。长按 B 回到菜单。
+
 乐动掌控Max LCD
 ------------------
 

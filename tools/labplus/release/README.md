@@ -108,3 +108,40 @@ python tools/labplus/release/build.py "$BUILD" "$RUNTIME" "$OUT" --companion "$P
 PREVIOUS 目录放入可信发布的单板固件 catalog.json、对应的应用 esp-vision.bin、知识快照 labplus.json、插件 latest.json 和该清单指定的原始 tgz。先向可信发布源核实摘要。插件原样复用，CLI 字节必须匹配。首次发布单板可省略 --companion。发布多块板时可重复传入 --companion，每个目录对应不同主控的单板清单、应用和快照。升级后验证两个板型的 list_boards、list_assets、固件检查及旧链接。部署时脚本用站点域名替换 labplus.invalid。宝塔站点需载入最新 panel-nginx.conf。
 
 /assets/catalog.json 提供资源路径与 SHA-256。服务器保存两首原创教学短曲、语音文件和有随附许可的推理权重。ESP-SR 仅供乐鑫产品使用。其他模型保留上游下载链接，按目录核对哈希。模型不随应用更新写入设备。资源库只涉及文件下载，设备写入需另行操作。开发版本包含 dirty 标记时应保留完整版本用于测试，正式发布时从确定的源码重新构建。
+
+## 从 GitLab 构建到审核发布
+
+固件任务在 IDF 工作副本仍可访问时运行 `prepare.py`，核对应用、板型和分区，提取知识快照。每个任务只需传递本板的应用、固件清单和快照。GitLab 的 `labplus_knowledge_checks` 运行源码预览和中英文查询测试，`labplus_release_candidate` 汇总实际参与构建的 Labplus 板型，生成手册、离线审核页、归档和校验文件。单板任务沿用 `ESP_VISION_TEST_BOARD` 与对应的 `ESP_VISION_TEST_IDF_IMAGE`。知识内容单独变化时可先审查预览，需要完整归档时触发匹配的固件任务。构建任务没有生产部署权限。
+
+在仓库根目录准备前述依赖，将 BUILD 和 RUNTIME 设为已有构建和运行包目录，WORK 设为仓库外的新目录。下面以 Z20 为例。其他板型重复第一条命令，输出子目录必须与板型 ID 相同。
+
+```bash
+python -B tools/labplus/release/prepare.py "$BUILD" "$WORK/inputs/LABPLUS_Z20"
+python -B tools/labplus/release/build.py "$WORK/inputs" "$RUNTIME" "$WORK/output" --prepared
+bash "$WORK/output/release/deploy.sh" verify
+```
+
+可用 `--baseline "$PREVIOUS_RELEASE"` 比较上一版解压后的 release 目录或 labplus.json。使用审核页导出的 `--selection "$SELECTION"` 限定已准备的板型。该筛选决定本版网站和手册内容，历史归档保留策略不变。CI 输入必须来自当前提交。需要加入旧版主控时使用原有的 `--companion` 流程。只打包确认具备分发权限的内容。
+
+在受信任的电脑上打开输出目录里的 `review.html`，按板型核对示例、依赖、接口差异和检查提示。审核页不放在 public 中。进度按发布包保存在浏览器本地，禁用本地存储时仅在当前页面保留。存在退回项时需先解决或重新审核。全部通过后导出审核单，单独保存在非网站目录。审核单记录内容和决定，不验证审核人的身份。部署权限由服务器账号和审批流程控制。归档和审核单均须从独立可信渠道核对来源。
+
+### 独立测试环境和正式发布
+
+同一台 Linux 主机上使用两个不同的 HTTPS 域名。默认正式环境沿用 /opt/labplus、labplus.service 和 8787。测试环境使用 /opt/labplus-staging、labplus-staging.service 和 8788。两者的 current、previous、Nginx 配置和知识历史独立。两个进程只监听回环地址。先核对证书、站点访问控制及插件版本。仅在已核对摘要的解压目录执行以下操作，使用实际域名和审核单绝对路径。
+
+```bash
+bash deploy.sh verify
+LABPLUS_ENV=staging bash deploy.sh render staging.example.org
+sudo env LABPLUS_ENV=staging bash deploy.sh install staging.example.org
+LABPLUS_ENV=staging bash deploy.sh check staging.example.org
+sudo bash deploy.sh promote board.example.org "$APPROVAL"
+bash deploy.sh check board.example.org
+```
+
+测试站已有版本时用 update 替代 install。promote 验证包清单摘要、每板快照、示例审核覆盖、测试站当前版本及 HTTPS 查询，再安装或更新正式站。保留原有直接 install/update 运维流程，这些入口不执行审核单校验。需要强制审批的站点只向发布人员开放经审核的 promote 流程。回滚用对应环境的 rollback。宝塔用户将 deploy.sh 换为 panel.sh，按 [宝塔指南](BAOTA.md) 配置两个独立站点。不得在测试包上复用正式域名。
+
+### Review and promotion
+
+GitLab captures per-board app images and knowledge snapshots in the firmware jobs. The candidate job checks the source commit, app identity, example dependencies and MCP queries before generating the manuals, operator console and archive. A source preview alone cannot be promoted. The commands above also work locally. Pass an earlier release or snapshot with `--baseline`, or choose a subset of prepared boards with `--selection`. Keep the offline console and its exported receipt outside the web root. Review warnings and all lessons before approval. The receipt binds decisions to the manifest, snapshots and example IDs. Operator identity and authorization are enforced externally.
+
+Use two HTTPS hostnames on one machine. With `LABPLUS_ENV=staging`, the service, release tree and loopback port are labplus-staging, /opt/labplus-staging and 8788. Production retains labplus, /opt/labplus and 8787. Validate the archive separately, install or update staging, check its HTTPS endpoints, then use `promote` with the production hostname and absolute receipt path. Promotion requires the staging release to match. Direct install/update remain available to administrators without receipt enforcement. Roll back each environment separately. For BaoTa, include the matching panel-nginx.conf in each site and use panel.sh.

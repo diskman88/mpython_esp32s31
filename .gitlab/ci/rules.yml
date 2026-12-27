@@ -99,16 +99,35 @@
       when: never
     - if: '$ESP_VISION_TEST_BOARD && ($BOARD != $ESP_VISION_TEST_BOARD || $IDF_IMAGE != $ESP_VISION_TEST_IDF_IMAGE)'
       when: never
-    - if: '$ESP_VISION_TEST_BOARD || $ESP_VISION_BUILD_FIRMWARE == "1"'
-    - if: '$CI_COMMIT_TAG'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - &firmware_force
+      if: '$ESP_VISION_TEST_BOARD || $ESP_VISION_BUILD_FIRMWARE == "1"'
+    - &firmware_tag
+      if: '$CI_COMMIT_TAG'
+    - &firmware_mr
+      if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: *firmware_changes
-    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BEFORE_SHA != "0000000000000000000000000000000000000000"'
+    - &firmware_push
+      if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BEFORE_SHA != "0000000000000000000000000000000000000000"'
       changes: *firmware_changes
-    - if: '$CI_COMMIT_BRANCH && ($CI_PIPELINE_SOURCE != "push" || $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000")'
+    - &firmware_branch
+      if: '$CI_COMMIT_BRANCH && ($CI_PIPELINE_SOURCE != "push" || $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000")'
       changes:
         compare_to: 'refs/heads/master'
         paths: *firmware_changes
+
+.rules:labplus:candidate:
+  rules:
+    - if: '$ESP_VISION_DEVICE_CORE_ONLY == "1" || $CI_COMMIT_TAG =~ /^device-core-v/ || $ESP_VISION_IRISFW_ONLY == "1"'
+      when: never
+    - if: '$ESP_VISION_TEST_BOARD =~ /^LABPLUS_(Z20|MPYTHON_V3_S3|LEDONG_V2_S3)$/ && $ESP_VISION_TEST_IDF_IMAGE == "v5.5.6"'
+    - if: '$ESP_VISION_TEST_BOARD == "LABPLUS_LEDONG_MAX_S31" && $ESP_VISION_TEST_IDF_IMAGE == "release-v6.1"'
+    - if: '$ESP_VISION_TEST_BOARD'
+      when: never
+    - *firmware_force
+    - *firmware_tag
+    - *firmware_mr
+    - *firmware_push
+    - *firmware_branch
 
 # HIL consumes the same firmware matrix. Targeted hardware runs opt in explicitly
 # and select the same board/IDF pair, keeping literal artifact dependencies valid.

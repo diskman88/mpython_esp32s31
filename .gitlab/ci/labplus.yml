@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 Labplus
+# SPDX-License-Identifier: Apache-2.0
+
+.labplus_host:
+  image: node:24-bookworm-slim
+  tags: [build, internet, amd64]
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends ca-certificates git python3-venv
+    - git submodule sync -- lib/micropython
+    - git submodule update --init --depth 1 lib/micropython
+    - git -C lib/micropython submodule update --init --depth 1 lib/micropython-lib
+    - export ESP_VISION_WORK_DIR="$(mktemp -d)"
+    - python3 -m venv "$ESP_VISION_WORK_DIR/env"
+    - export PATH="$ESP_VISION_WORK_DIR/env/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+    - python -m pip install -r tools/ci/mcp/labplus/requirements.txt
+    - npm ci --prefix host/knowledge-mcp --ignore-scripts --no-audit --no-fund
+
+labplus_knowledge_checks:
+  extends: .labplus_host
+  stage: check
+  rules:
+    - if: '$ESP_VISION_DEVICE_CORE_ONLY == "1" || $CI_COMMIT_TAG =~ /^device-core-v/'
+      when: never
+    - if: '$ESP_VISION_TEST_BOARD || $ESP_VISION_BUILD_FIRMWARE == "1" || $CI_COMMIT_TAG'
+    - changes:
+        - .gitlab-ci.yml
+        - .gitlab/ci/labplus.yml
+        - knowledge/**/*
+        - boards/**/*
+        - tools/**/*
+        - docs/**/*
+        - example/**/*
+        - modules/**/*
+        - stubs/**/*
+        - host/labplus-plugin/**/*
+        - host/knowledge-mcp/**/*
+  script:
+    - python tools/ci/mcp/labplus/test_build.py
+    - python tools/ci/mcp/labplus/test_delivery.py
+    - python tools/ci/mcp/labplus/build.py --version "preview-$CI_COMMIT_SHORT_SHA" --out "$ESP_VISION_WORK_DIR/wiki"
+    - python tools/ci/mcp/labplus/quality.py "$ESP_VISION_WORK_DIR/wiki/labplus.json" --out labplus-quality.json
+    - node host/knowledge-mcp/scripts/check-labplus.mjs "$ESP_VISION_WORK_DIR/wiki/labplus.json"
+    - python tools/ci/mcp/labplus/review.py "$ESP_VISION_WORK_DIR/wiki/labplus.json" --out labplus-preview.html
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths: [labplus-quality.json, labplus-preview.html]
+
+# Consume only selected Labplus builds. A docs-only pipeline has no application
+# and cannot generate a deployable archive. No server credentials in build jobs.
+labplus_release_candidate:
+  extends: [.labplus_host, .rules:labplus:candidate]
+  stage: build_docs
+  needs:
+    - job: labplus_knowledge_checks
+      artifacts: false
+      optional: true
+    - job: "firmware: [v5.5.6, LABPLUS_Z20]"
+      optional: true
+    - job: "firmware: [v5.5.6, LABPLUS_MPYTHON_V3_S3]"
+      optional: true
+    - job: "firmware: [v5.5.6, LABPLUS_LEDONG_V2_S3]"
+      optional: true
+    - job: "firmware: [release-v6.1, LABPLUS_LEDONG_MAX_S31]"
+      optional: true
+  script:
+    - |
+      if [ -n "$ESP_VISION_TEST_BOARD" ]; then
+        test -s ".cache/labplus-inputs/$ESP_VISION_TEST_BOARD/labplus.json"
+      else
+        for board in LABPLUS_Z20 LABPLUS_MPYTHON_V3_S3 LABPLUS_LEDONG_V2_S3 LABPLUS_LEDONG_MAX_S31; do
+          test -s ".cache/labplus-inputs/$board/labplus.json"
+        done
+      fi
+    - npm ci --prefix host/device-cli --ignore-scripts --no-audit --no-fund
+    - python tools/labplus/release/build_runtime.py "$ESP_VISION_WORK_DIR/runtime"
+    - export OUT="$ESP_VISION_WORK_DIR/pack"
+    - python tools/labplus/release/build.py .cache/labplus-inputs "$ESP_VISION_WORK_DIR/runtime" "$OUT" --prepared
+    - bash "$OUT/release/deploy.sh" verify
+    - mkdir labplus-candidate
+    - cp "$OUT"/*.tar.gz "$OUT"/*.sha256 "$OUT/review.html" labplus-candidate/
+  artifacts:
+    expire_in: 1 week
+    paths: [labplus-candidate/]

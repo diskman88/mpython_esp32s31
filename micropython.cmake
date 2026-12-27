@@ -31,6 +31,7 @@ set(ESP_VISION_MODULE_SOURCES
     ${ESP_VISION_ROOT}/modules/py_esp_vision_launcher.c
     ${ESP_VISION_ROOT}/modules/py_uvc.c
     ${ESP_VISION_ROOT}/modules/py_display.c
+    ${ESP_VISION_ROOT}/modules/py_lpui.c
     ${ESP_VISION_ROOT}/modules/py_storage.c
     ${ESP_VISION_ROOT}/modules/py_image.c
     ${ESP_VISION_ROOT}/modules/py_imageio.c
@@ -225,6 +226,7 @@ endif()
 
 target_sources(usermod_esp_vision_platform INTERFACE
     ${ESP_VISION_ROOT}/platform/esp_vision_shapes.c
+    ${ESP_VISION_ROOT}/platform/lpui.c
     ${ESP_VISION_MODULE_SOURCES}
     ${ESP_VISION_BOARD_MANAGER_SOURCES}
     ${ESP_VISION_ROOT}/platform/debug.c

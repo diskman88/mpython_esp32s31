@@ -26,6 +26,15 @@ def manifest_inputs(base):
         name = getattr(call.func, 'id', None)
         if name == 'require':
             libraries.add(ast.literal_eval(call.args[0]))
+        if name == 'package' and call.args and any(
+                kw.arg == 'base_path' and getattr(kw.value, 'value', '') == '$(ESP_VISION_ROOT)/modules/labplus'
+                for kw in call.keywords):
+            package = ast.literal_eval(call.args[0])
+            if not package.isidentifier() or not (DRIVERS / package / '__init__.py').is_file():
+                raise ValueError(f'Invalid shared package: {package}')
+            shared[package] = DRIVERS / package / '__init__.py'
+            libraries.update(package + '.' + f.stem for f in (DRIVERS / package).glob('*.py')
+                             if not f.stem.startswith('_'))
         if name == 'freeze' and getattr(call.args[0], 'value', '') == '$(ESP_VISION_ROOT)/modules/labplus':
             for file in ast.literal_eval(call.args[1]):
                 if not re.fullmatch(r'\w+\.py', file) or not (DRIVERS / file).is_file():

@@ -85,20 +85,28 @@ def api_symbols(name, path, shared=None):
                     if isinstance(dst, ast.Name):
                         aliases[dst.id] = n.value.id
     collect(tree.body)
+    local_classes = classes.copy()
     # Resolve only the explicitly frozen shared driver classes, never execute firmware code.
     def inherit(nodes, seen):
         for node in nodes:
-            if not isinstance(node, ast.ImportFrom) or node.module not in (shared or {}) or node.module in seen:
+            if not isinstance(node, ast.ImportFrom) or not node.module:
                 continue
-            imported = ast.parse(read(shared[node.module]))
-            inherit(imported.body, seen | {node.module})
+            sibling = node.level == 1 and name.startswith('lpui.')
+            module = 'lpui.' + node.module if sibling else node.module
+            if module not in (shared or {}) or module in seen:
+                continue
+            imported = ast.parse(read(shared[module]))
+            inherit(imported.body, seen | {module})
+            bases = {obj.name: obj for obj in imported.body if isinstance(obj, ast.ClassDef)}
+            if sibling:
+                # An imported base may itself inherit from another class in
+                # the same file (GameView -> _RegionWidget -> Widget).
+                for key, cls in bases.items():
+                    classes.setdefault(key, cls)
             for ref in node.names:
                 alias = ref.asname or ref.name
-                if not alias.startswith('_'):
-                    continue
-                for obj in imported.body:
-                    if isinstance(obj, ast.ClassDef) and obj.name == ref.name:
-                        classes[alias] = obj
+                if (sibling or alias.startswith('_')) and ref.name in bases:
+                    classes.setdefault(alias, bases[ref.name])
     inherit(tree.body, set())
 
     local_nodes = set(ast.walk(tree))
@@ -110,6 +118,8 @@ def api_symbols(name, path, shared=None):
         prose, params = gen_mcp.parse_comments(comments, gen_api._collect_arg_names(fn.args) if fn else [])
         doc = prose or ast.get_docstring(node) or ''
         signature = gen_api._build_signature(key, fn.args) if fn else key
+        if fn and any(getattr(d, 'id', '') == 'classmethod' for d in fn.decorator_list):
+            signature = signature.replace('(cls, ', '(', 1).replace('(cls)', '()', 1)
         if fn and fn.returns and kind != 'class':
             signature += ' -> ' + ast.unparse(fn.returns)
         symbols[key] = dict(name=key, kind=kind, signatures=[signature], doc=doc, params=params)
@@ -123,6 +133,8 @@ def api_symbols(name, path, shared=None):
             methods(ast.unparse(base), instance, seen)
         for method in node.body:
             if isinstance(method, ast.FunctionDef) and method.name not in gen_api.SKIP_METHODS:
+                if any(isinstance(d, ast.Attribute) and d.attr == 'setter' for d in method.decorator_list):
+                    continue
                 prop = any(isinstance(d, ast.Name) and d.id == 'property' for d in method.decorator_list)
                 emit(instance + '.' + method.name, method, 'property' if prop else 'method',
                      None if prop else method)
@@ -130,7 +142,7 @@ def api_symbols(name, path, shared=None):
     for n in tree.body:
         if isinstance(n, ast.FunctionDef):
             emit(n.name, n, 'function', n)
-    for key, node in classes.items():
+    for key, node in local_classes.items():
         init = next((m for m in node.body if isinstance(m, ast.FunctionDef) and m.name == '__init__'), None)
         emit(key, node, 'class', init)
         methods(key, key, set())
@@ -366,6 +378,17 @@ def examples_for(board, profile, rules, modules, symbols, compiled=None):
         tree = ast.parse(code)
         used = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         used.update(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
+        # The native card and touch input are optional in these examples.
+        # Keep required imports (including mpython on the Z20) strict.
+        optional = {'lpui_dashboard': '_lpui', 'lpui_player': 'lcd_touch'}.get(item['id'])
+        if optional and optional not in modules:
+            guarded = {imp for guard in ast.walk(tree) if isinstance(guard, ast.Try)
+                       if any(getattr(h.type, 'id', '') == 'ImportError' for h in guard.handlers)
+                       for imp in guard.body if isinstance(imp, ast.Import)}
+            if not any((isinstance(n, ast.ImportFrom) and n.module == optional) or
+                       (isinstance(n, ast.Import) and n not in guarded and any(a.name == optional for a in n.names))
+                       for n in ast.walk(tree)):
+                used.discard(optional)
         if compiled is not None and not used <= compiled - set(board['hiddenModules']):
             continue
         unknown = used - set(modules) - {'time', 'machine', 'math', 'os', 'sys', 'gc', 'struct', 'json', 'errno'}
@@ -555,6 +578,10 @@ def build_board(path, profile, rules, output, common, inv=None):
         visible &= settings['compiled'][1]
     # LVGL widgets are generated from the selected firmware.
     example_modules = set(modules)
+    if 'lpui' in modules:
+        example_modules.update(m for m in libraries if m.startswith('lpui.'))
+        if not inv:
+            example_modules.add('random')
     # Some MicroPython libraries have no Labplus stub. Require their actual
     # compiled module (including import dependencies) before offering a lesson.
     if not inv and 'imageio' in modules:
@@ -836,8 +863,9 @@ def wiki_topics():
     return topics
 
 
-def render_site(out, boards, version, sha, standalone=False):
-    topics = wiki_topics()
+def render_site(out, boards, version, sha, standalone=False, topics=None):
+    if topics is None:
+        topics = wiki_topics()
     available = {('io:' + e['moduleId'] if 'moduleId' in e else e['id'])
                  for board in boards for e in board['examples']}
     for group in topics['examples']:

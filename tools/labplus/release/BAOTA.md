@@ -75,3 +75,9 @@ bash panel.sh check board.example.org
 若需退回上个已安装版本，执行 `bash panel.sh rollback board.example.org`，重载网站配置并再次运行 check。仅切换服务器文件与知识库，不改写用户设备。后台起不来时，查看 `systemctl status labplus --no-pager` 和 `journalctl -u labplus -n 30 --no-pager`。检查 Node.js 版本、路径权限和 8787 是否被占用。不要把完整日志中的敏感信息发到公开位置。
 
 参考 [宝塔建站](https://docs.bt.cn/getting-started/create-web)、[Node 版本管理](https://docs.bt.cn/user-guide/site/nodejs/)、[网站 SSL](https://docs.bt.cn/user-guide/site/php/site-config/ssl/)、[阿里云域名解析](https://help.aliyun.com/zh/dns/pubz-add-website-parsing)、[ICP备案](https://help.aliyun.com/zh/icp-filing/basic-icp-service/support/for-the-record-process-faq)、[ECS 安全组](https://help.aliyun.com/zh/ecs/user-guide/start-using-security-groups)、[轻量服务器防火墙](https://help.aliyun.com/zh/simple-application-server/user-guide/manage-the-firewall-of-a-server)。
+
+## 5. 独立测试站
+
+先创建独立的测试 HTTPS 站点并限制访问范围。测试站使用 `LABPLUS_ENV=staging bash panel.sh install staging.example.org`，在测试站的 server 块中加入 `include /opt/labplus-staging/current/panel-nginx.conf;`。在宝塔重载 Nginx 后运行 `LABPLUS_ENV=staging bash panel.sh check staging.example.org`。测试站的 update 和 rollback 同样显式指定 LABPLUS_ENV。测试服务名是 labplus-staging，本机端口是 8788。
+
+按[审核发布流程](README.md#独立测试环境和正式发布)检查同一包后，用 `bash panel.sh promote board.example.org "$APPROVAL"` 切换正式站。首次安装正式站仍需完成第 3 节的正式站 include、重载及检查。审核单使用绝对路径，保存在两个站点之外。

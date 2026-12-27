@@ -76,6 +76,26 @@ class CatalogTest(unittest.TestCase):
             shared, _ = build.catalog.manifest_inputs(base)
             self.assertEqual(set(shared), {'siot', 'smart_home_rules', 'smart_home_mqtt'})
 
+    def test_lpui_package_and_lazy_exports(self):
+        base = build.ROOT / 'boards/LABPLUS_Z20'
+        shared, libraries = build.catalog.manifest_inputs(base)
+        self.assertTrue({'lpui.game', 'lpui.table'} <= libraries)
+        root = shared['lpui']
+        self.assertEqual(root.name, '__init__.py')
+        trees = {'lpui': ast.parse(build.read(root))}
+        modules = {'lpui': {}, 'lpui.table': {'Table': {}, 'Table.load_csv': {}, 'Internal': {}}}
+        build.inventory.reexports(trees, modules, {'lpui.table': ['missing']})
+        self.assertFalse(modules['lpui'])
+        build.inventory.reexports(trees, modules)
+        self.assertEqual(set(modules['lpui']), {'Table', 'Table.load_csv'})
+        self.assertEqual(modules['lpui']['Table.load_csv']['via'], 'lpui.table.Table.load_csv')
+        game = build.api_symbols('lpui.game', root.with_name('game.py'), {'lpui.core': root.with_name('core.py')})
+        self.assertIn('GameView.invalidate', game)
+        self.assertNotIn('Widget', game)
+        api = build.api_symbols('lpui', build.ROOT / 'stubs/lpui.pyi')
+        self.assertEqual(api['Table.value']['kind'], 'property')
+        self.assertNotIn('cls', api['Animation.frames']['signatures'][0])
+
     def test_profile_and_private_scope(self):
         catalog = build.catalog
         board = dict(capabilities=['lcd', 'canvas', 'qr'], disabled=[])
@@ -208,6 +228,7 @@ class CatalogTest(unittest.TestCase):
             modules.setdefault(module, dict(symbols={}, unresolvedImports=[]))['symbols'][key] = dict(evidence='native')
         inv = dict(modules=modules, missingSources=[])
         modules['ssl']['unresolvedImports'] = ['tls']
+        ids.add('lpui.Screen.update')
         build.catalog.derive(board, config, defs, ids, set(), [], inv)
         self.assertTrue({'network.mqtt.client', 'python.math', 'pin.pwm'} <= set(board['capabilities']))
         self.assertNotIn('bus.soft_i2c', board['capabilities'])
@@ -215,11 +236,19 @@ class CatalogTest(unittest.TestCase):
         self.assertNotIn('softI2c', board['ports']['GPIO42/43'])
         self.assertEqual(config['evidence']['network.tls']['unresolvedImports'], {'ssl': ['tls']})
         self.assertIn('display.lvgl', board['capabilities'])
+        self.assertNotIn('display.lpui', board['capabilities'])
+        modules['lpui'] = dict(unresolvedImports=[], symbols={
+            key: dict(evidence='reexport') for key in ('Screen.update', 'Screen.grid', 'Page.add', 'Label', 'Button')
+        })
+        build.catalog.derive(board, config, defs, ids, set(), [], inv)
+        self.assertIn('display.lpui', board['capabilities'])
+        del modules['lpui']['symbols']['Screen.grid']
         del modules['lvgl_port']
         del modules['umqtt.simple']
         build.catalog.derive(board, config, defs, ids, set(), [], inv)
         self.assertNotIn('network.mqtt.client', board['capabilities'])
         self.assertNotIn('display.lvgl', board['capabilities'])
+        self.assertNotIn('display.lpui', board['capabilities'])
         self.assertTrue({'graphics.canvas', 'graphics.qrcode'} <= set(board['capabilities']))
         del modules['image']['symbols']['Image.draw_qrcode']
         build.catalog.derive(board, config, defs, ids, set(), [], inv)
@@ -519,6 +548,14 @@ class CatalogTest(unittest.TestCase):
             self.assertTrue(any('PIN_MAP' in block.get('text', '')
                                 for block in manual['chapters']['mpython']))
             b = next(b for b in catalog['boards'] if b['id'] == 'LABPLUS_LEDONG_MAX_S31' and b['profile'] == 'standard')
+            for product in catalog['boards']:
+                lessons = {e['id'] for e in product['examples'] if e['id'].startswith('lpui_')}
+                expected = {'lpui_dashboard'}
+                if product['id'] == 'LABPLUS_Z20':
+                    expected.update(('lpui_game', 'lpui_sheet', 'lpui_player'))
+                elif product['id'] == 'LABPLUS_LEDONG_MAX_S31':
+                    expected.add('lpui_camera')
+                self.assertEqual(lessons, expected)
             self.assertEqual((b['name'], b['nameEn']), ('乐动掌控Max', 'Ledong Max'))
             port = build.ROOT / 'boards' / b['id'] / 'port'
             self.assertEqual(build.load(port / 'board.json')['product'], b['nameEn'])

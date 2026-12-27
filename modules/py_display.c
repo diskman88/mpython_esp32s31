@@ -15,6 +15,7 @@
 #include "display.h"
 #include "fb_alloc.h"
 #include "py_helper.h"
+#include "py_image.h"
 
 typedef struct {
     mp_obj_base_t base;
@@ -26,6 +27,9 @@ typedef struct {
 // from an earlier raw-REPL script cannot tear down the display reused by the
 // next script.
 static esp_vision_display_obj_t *s_display_owner;
+// The aligned pixel pointer may be interior to a GC allocation. Keep the
+// allocation base alive independently of Python image metadata and views.
+MP_REGISTER_ROOT_POINTER(void *display_canvas_base);
 
 typedef struct {
     nlr_jump_callback_node_t callback;
@@ -104,6 +108,7 @@ static mp_obj_t py_display_make_new(const mp_obj_type_t *type,
         py_display_raise_esp_err(ret);
     }
 
+    MP_STATE_PORT(display_canvas_base) = NULL;
     self->active = true;
     s_display_owner = self;
     return MP_OBJ_FROM_PTR(self);
@@ -129,6 +134,7 @@ static mp_obj_t py_display_deinit(mp_obj_t self_in)
         if (s_display_owner == self) {
             s_display_owner = NULL;
             esp_vision_display_deinit();
+            MP_STATE_PORT(display_canvas_base) = NULL;
         }
     }
     return mp_const_none;
@@ -232,6 +238,87 @@ static mp_obj_t py_display_write(size_t n_args, const mp_obj_t *pos_args, mp_map
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(py_display_write_obj, 1, py_display_write);
 
+// Unlike write(), updates must preserve the exact source and destination bounds.
+static rectangle_t py_display_region(mp_obj_t region, const image_t *img)
+{
+    mp_obj_t *items;
+    mp_int_t values[4];
+    mp_obj_get_array_fixed_n(region, MP_ARRAY_SIZE(values), &items);
+    for (size_t i = 0; i < MP_ARRAY_SIZE(values); i++) {
+        if (!mp_obj_is_int(items[i])) {
+            mp_raise_TypeError(MP_ERROR_TEXT("region coordinates must be integers"));
+        }
+        values[i] = mp_obj_get_int(items[i]);
+        if (values[i] < 0 || values[i] > INT16_MAX) {
+            mp_raise_ValueError(MP_ERROR_TEXT("region coordinate out of range"));
+        }
+    }
+    rectangle_t rect = {values[0], values[1], values[2], values[3]};
+    if (!rect.w || !rect.h || rect.x + rect.w > img->w || rect.y + rect.h > img->h) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected a nonempty region inside the display"));
+    }
+    return rect;
+}
+
+static mp_obj_t py_display_update(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args)
+{
+    enum {
+        ARG_image,
+        ARG_roi,
+        ARG_regions,
+    };
+    static const mp_arg_t allowed_args[] = {
+        {MP_QSTR_image, MP_ARG_OBJ | MP_ARG_REQUIRED, {.u_rom_obj = MP_ROM_NONE}},
+        {MP_QSTR_roi, MP_ARG_OBJ | MP_ARG_KW_ONLY, {.u_rom_obj = MP_ROM_NONE}},
+        {MP_QSTR_regions, MP_ARG_OBJ | MP_ARG_KW_ONLY, {.u_rom_obj = MP_ROM_NONE}},
+    };
+
+    py_display_ensure_ready(pos_args[0]);
+    mp_arg_val_t args[MP_ARRAY_SIZE(allowed_args)];
+    mp_arg_parse_all(n_args - 1, pos_args + 1, kw_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
+    if ((args[ARG_roi].u_obj == mp_const_none) == (args[ARG_regions].u_obj == mp_const_none)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("specify exactly one of roi or regions"));
+    }
+
+    // Borrow a live Image only. No path decoding or framebuffer scratch allocations.
+    const image_t *img = py_helper_arg_to_image(args[ARG_image].u_obj, ARG_IMAGE_UNCOMPRESSED);
+    if (img->pixfmt != PIXFORMAT_RGB565 || !img->data ||
+            img->w != (int32_t)esp_vision_display_get_width() || img->h != (int32_t)esp_vision_display_get_height()) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected a display-sized RGB565 image"));
+    }
+
+    rectangle_t regions[ESP_VISION_DISPLAY_MAX_REGIONS];
+    size_t count = 1;
+    mp_obj_t *items = &args[ARG_roi].u_obj;
+    if (args[ARG_regions].u_obj != mp_const_none) {
+        mp_obj_get_array(args[ARG_regions].u_obj, &count, &items);
+        if (!count || count > MP_ARRAY_SIZE(regions)) {
+            mp_raise_ValueError(MP_ERROR_TEXT("invalid number of display regions"));
+        }
+    }
+    for (size_t i = 0; i < count; i++) {
+        regions[i] = py_display_region(items[i], img);
+    }
+
+    esp_err_t ret = esp_vision_display_update(img, regions, count);
+    if (ret != ESP_OK) {
+        py_display_raise_esp_err(ret);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(py_display_update_obj, 1, py_display_update);
+
+static mp_obj_t py_display_begin_paint(mp_obj_t self_in)
+{
+    py_display_ensure_ready(self_in);
+    esp_err_t ret = esp_vision_display_begin_paint();
+    if (ret != ESP_OK) {
+        py_display_raise_esp_err(ret);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(py_display_begin_paint_obj, py_display_begin_paint);
+
 static const mp_rom_map_elem_t py_display_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&py_display_deinit_obj)},
     {MP_ROM_QSTR(MP_QSTR_deinit), MP_ROM_PTR(&py_display_deinit_obj)},
@@ -240,6 +327,8 @@ static const mp_rom_map_elem_t py_display_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_clear), MP_ROM_PTR(&py_display_clear_obj)},
     {MP_ROM_QSTR(MP_QSTR_backlight), MP_ROM_PTR(&py_display_backlight_obj)},
     {MP_ROM_QSTR(MP_QSTR_write), MP_ROM_PTR(&py_display_write_obj)},
+    {MP_ROM_QSTR(MP_QSTR__begin_paint), MP_ROM_PTR(&py_display_begin_paint_obj)},
+    {MP_ROM_QSTR(MP_QSTR_update), MP_ROM_PTR(&py_display_update_obj)},
 };
 static MP_DEFINE_CONST_DICT(py_display_locals_dict, py_display_locals_dict_table);
 
@@ -251,8 +340,37 @@ MP_DEFINE_CONST_OBJ_TYPE(
     locals_dict, &py_display_locals_dict
 );
 
+// Allocate all Python objects before acquiring the panel. Retained Image
+// references remain valid after deinit, but cannot alias the next display.
+static mp_obj_t py_display_open_ui(mp_obj_t backlight)
+{
+    py_display_check_lease();
+    int level = mp_obj_get_int(backlight);
+    int width = esp_vision_display_get_default_width();
+    int height = esp_vision_display_get_default_height();
+    if (!width || !height) {
+        py_display_raise_esp_err(ESP_ERR_NOT_SUPPORTED);
+    }
+    esp_vision_display_obj_t *self = mp_obj_malloc_with_finaliser(esp_vision_display_obj_t, &esp_vision_display_type);
+    self->active = false;
+    image_t img = {.w = width, .h = height, .pixfmt = PIXFORMAT_RGB565};
+    image_alloc(&img, image_size(&img));
+    mp_obj_t pair[] = {MP_OBJ_FROM_PTR(self), py_image_from_struct(&img)};
+    mp_obj_t result = mp_obj_new_tuple(2, pair);
+    esp_err_t ret = esp_vision_display_init_shared((uint16_t *)img.data, level);
+    if (ret != ESP_OK) {
+        py_display_raise_esp_err(ret);
+    }
+    MP_STATE_PORT(display_canvas_base) = img._raw;
+    self->active = true;
+    s_display_owner = self;
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(py_display_open_ui_obj, py_display_open_ui);
+
 static const mp_rom_map_elem_t display_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_display)},
+    {MP_ROM_QSTR(MP_QSTR__open_ui), MP_ROM_PTR(&py_display_open_ui_obj)},
     {MP_ROM_QSTR(MP_QSTR_owner), MP_ROM_PTR(&py_display_owner_obj)},
     {MP_ROM_QSTR(MP_QSTR_Display), MP_ROM_PTR(&esp_vision_display_type)},
     {MP_ROM_QSTR(MP_QSTR_ESP32Display), MP_ROM_PTR(&esp_vision_display_type)},

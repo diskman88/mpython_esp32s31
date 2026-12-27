@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "esp_heap_caps.h"
+#include "esp_idf_version.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
 
@@ -242,6 +243,9 @@ static esp_err_t esp_vision_board_display_release_panel(esp_lcd_panel_io_handle_
 typedef struct {
     bool ready;
     bool frame_valid;
+    bool dma_pending;
+    bool shared;
+    bool painting;
     bool panel_leased;
     bool panel_draw_failed;
     bool boot_splash;
@@ -251,6 +255,8 @@ typedef struct {
     esp_lcd_panel_io_handle_t io_handle;
     esp_lcd_panel_handle_t panel_handle;
     uint16_t *framebuffer;
+    uint16_t *strip;
+    uint16_t *alternate;
     size_t framebuffer_size;
 } esp_vision_display_context_t;
 
@@ -263,10 +269,21 @@ static uint32_t esp_vision_display_clamp_backlight(uint32_t backlight)
 
 static void esp_vision_display_release_framebuffer(void)
 {
-    if (s_display.framebuffer != NULL) {
-        heap_caps_free(s_display.framebuffer);
-        s_display.framebuffer = NULL;
+    if (s_display.strip != NULL) {
+        heap_caps_free(s_display.strip);
+        s_display.strip = NULL;
     }
+    s_display.dma_pending = false;
+    if (s_display.alternate != NULL) {
+        heap_caps_free(s_display.alternate);
+        s_display.alternate = NULL;
+    }
+    if (s_display.framebuffer != NULL && !s_display.shared) {
+        heap_caps_free(s_display.framebuffer);
+    }
+    s_display.shared = false;
+    s_display.painting = false;
+    s_display.framebuffer = NULL;
     s_display.framebuffer_size = 0;
 }
 
@@ -298,26 +315,47 @@ static esp_err_t esp_vision_display_panel_disp_on_off(bool on)
     return (ret == ESP_ERR_NOT_SUPPORTED) ? ESP_OK : ret;
 }
 
+static bool esp_vision_display_uses_spi(void)
+{
+#ifdef ESP_VISION_USE_BOARD_MANAGER
+    return s_board_display_uses_spi;
+#else
+    return s_display.io_handle != NULL;
+#endif
+}
+
+static esp_err_t esp_vision_display_drain(void)
+{
+    if (!s_display.dma_pending) {
+        return ESP_OK;
+    }
+    // A failed drain must also be retried before a recovery write reuses the buffer.
+    esp_err_t ret = esp_lcd_panel_io_tx_param(s_display.io_handle, -1, NULL, 0);
+    s_display.dma_pending = ret != ESP_OK;
+    return ret;
+}
+
+static esp_err_t esp_vision_display_queue_rect(int x, int y, int w, int h, const uint16_t *pixels)
+{
+    esp_err_t ret = esp_lcd_panel_draw_bitmap(s_display.panel_handle, x, y, x + w, y + h, pixels);
+    // Even a failed SPI submission can leave the source borrowed by DMA.
+    s_display.dma_pending = esp_vision_display_uses_spi() && s_display.io_handle != NULL;
+    return ret;
+}
+
+static esp_err_t esp_vision_display_draw_rect(int x, int y, int w, int h, const uint16_t *pixels)
+{
+    esp_err_t ret = esp_vision_display_queue_rect(x, y, w, h, pixels);
+    esp_err_t drain_ret = esp_vision_display_drain();
+    return ret == ESP_OK ? drain_ret : ret;
+}
+
 static esp_err_t esp_vision_display_submit_frame(void)
 {
     s_display.frame_valid = false;
-    esp_err_t ret = esp_lcd_panel_draw_bitmap(s_display.panel_handle,
-                                              0, 0, s_display.width, s_display.height,
-                                              s_display.framebuffer);
-#ifdef ESP_VISION_USE_BOARD_MANAGER
-    bool drain_io = s_board_display_uses_spi;
-#else
-    bool drain_io = s_display.io_handle != NULL;
-#endif
-    if (drain_io && (s_display.io_handle != NULL)) {
-        // Color transfers borrow the buffer asynchronously. A command-less
-        // parameter transaction drains queued DMA before reuse or capture.
-        esp_err_t drain_ret = esp_lcd_panel_io_tx_param(s_display.io_handle, -1, NULL, 0);
-        if (ret == ESP_OK) {
-            ret = drain_ret;
-        }
-    }
+    esp_err_t ret = esp_vision_display_draw_rect(0, 0, s_display.width, s_display.height, s_display.framebuffer);
     s_display.frame_valid = (ret == ESP_OK);
+    s_display.painting = false;
     return ret;
 }
 
@@ -370,7 +408,7 @@ uint32_t esp_vision_display_get_default_height(void)
     return ESP_VISION_LCD_HEIGHT;
 }
 
-esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t backlight)
+static esp_err_t display_init(uint32_t width, uint32_t height, uint32_t backlight, uint16_t *pixels)
 {
     if (s_display.panel_leased) {
         return ESP_ERR_INVALID_STATE;
@@ -386,16 +424,23 @@ esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t back
     }
 
     if (s_display.ready) {
-        if ((s_display.width == width) && (s_display.height == height)) {
+        if (!pixels && !s_display.shared && (s_display.width == width) && (s_display.height == height)) {
             s_display.boot_splash = false;
             return esp_vision_display_set_backlight(backlight);
         }
         esp_vision_display_deinit();
     }
 
-    esp_err_t ret = esp_vision_display_alloc_framebuffer(width, height);
-    if (ret != ESP_OK) {
-        return ret;
+    esp_err_t ret;
+    if (pixels) {
+        s_display.framebuffer = pixels;
+        s_display.framebuffer_size = width * height * sizeof(*pixels);
+        s_display.shared = true;
+    } else {
+        ret = esp_vision_display_alloc_framebuffer(width, height);
+        if (ret != ESP_OK) {
+            return ret;
+        }
     }
 
     ret = esp_vision_board_display_backlight_init();
@@ -422,12 +467,40 @@ esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t back
     return ret;
 }
 
+esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t backlight)
+{
+    return display_init(width, height, backlight, NULL);
+}
+
+esp_err_t esp_vision_display_init_shared(uint16_t *pixels, uint32_t backlight)
+{
+    if (!pixels || esp_vision_display_owner() != ESP_VISION_DISPLAY_OWNER_NONE) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    return display_init(0, 0, backlight, pixels);
+}
+
+esp_err_t esp_vision_display_begin_paint(void)
+{
+    if (!s_display.ready || !s_display.shared) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t ret = esp_vision_display_drain();
+    if (ret == ESP_OK) {
+        s_display.painting = true;
+    }
+    return ret;
+}
+
 void esp_vision_display_deinit(void)
 {
     if (s_display.panel_leased) {
         return;
     }
     if ((s_display.panel_handle != NULL) || (s_display.io_handle != NULL)) {
+        // Retry a failed SPI drain while the IO handle is still live. Panel
+        // teardown also waits for outstanding transactions before freeing IO.
+        (void)esp_vision_display_drain();
         esp_vision_board_display_deinit_panel(s_display.io_handle, s_display.panel_handle);
         s_display.panel_handle = NULL;
         s_display.io_handle = NULL;
@@ -568,6 +641,9 @@ esp_err_t esp_vision_display_get_frame(image_t *frame)
     if ((ESP_VISION_LCD_WIDTH == 0) || (ESP_VISION_LCD_HEIGHT == 0)) {
         return ESP_ERR_NOT_SUPPORTED;
     }
+    if (s_display.painting) {
+        return ESP_ERR_INVALID_STATE;
+    }
     void *pixels = s_display.framebuffer;
     size_t size = s_display.framebuffer_size;
 #if ESP_VISION_LCD_SINGLE_RGB565_FB
@@ -632,11 +708,15 @@ esp_err_t esp_vision_display_clear(bool display_off)
         return ESP_ERR_INVALID_STATE;
     }
 
+    esp_err_t ret = esp_vision_display_drain();
+    if (ret != ESP_OK) {
+        return ret;
+    }
     if (display_off) {
         return esp_vision_display_panel_disp_on_off(false);
     }
 
-    esp_err_t ret = esp_vision_display_panel_disp_on_off(true);
+    ret = esp_vision_display_panel_disp_on_off(true);
     if (ret != ESP_OK) {
         return ret;
     }
@@ -671,8 +751,12 @@ esp_err_t esp_vision_display_write(const image_t *img, const esp_vision_display_
     if (!s_display.ready) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (img == NULL) {
+    if (img == NULL || img->data == NULL) {
         return ESP_ERR_INVALID_ARG;
+    }
+    esp_err_t ret = esp_vision_display_drain();
+    if (ret != ESP_OK) {
+        return ret;
     }
 
     rectangle_t full_roi = {
@@ -689,6 +773,16 @@ esp_err_t esp_vision_display_write(const image_t *img, const esp_vision_display_
 
     if ((config == NULL) || config->fit) {
         esp_vision_display_get_fit_transform(img, roi, &x, &y, &x_scale, &y_scale);
+    }
+
+    if (img->pixfmt == PIXFORMAT_RGB565 && img->w == (int)s_display.width && img->h == (int)s_display.height &&
+            roi->x == 0 && roi->y == 0 && roi->w == img->w && roi->h == img->h &&
+            x == 0 && y == 0 && x_scale == 1.0f && y_scale == 1.0f) {
+        // A full opaque canvas needs neither a black background nor resampling.
+        if (img->data != (uint8_t *)s_display.framebuffer) {
+            memmove(s_display.framebuffer, img->data, s_display.framebuffer_size);
+        }
+        return esp_vision_display_submit_frame();
     }
 
     image_t dst_img = {
@@ -718,4 +812,117 @@ esp_err_t esp_vision_display_write(const image_t *img, const esp_vision_display_
                      NULL);
 
     return esp_vision_display_submit_frame();
+}
+
+// One DMA descriptor on ESP32-S3. Allocate only for non-contiguous transfers.
+#define DISPLAY_STRIP_BYTES 4092
+
+static esp_err_t esp_vision_display_update_rect(const image_t *img, const rectangle_t *r)
+{
+    int width = (int)s_display.width;
+    int offset = r->y * width + r->x;
+    uint16_t *dst = s_display.framebuffer + offset;
+    const uint8_t *src = img->data + offset * sizeof(*dst);
+    size_t row_bytes = r->w * sizeof(*dst);
+    if (r->w == width || r->h == 1) {
+        if (src != (uint8_t *)dst) {
+            memmove(dst, src, row_bytes * r->h);
+        }
+        return esp_vision_display_draw_rect(r->x, r->y, r->w, r->h, dst);
+    }
+
+    if (src != (uint8_t *)dst) {
+        for (int row = 0; row < r->h; ++row) {
+            memmove(dst + row * width, src + row * width * sizeof(*dst), row_bytes);
+        }
+    }
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0)
+    if (!esp_vision_display_uses_spi()) {
+        // RGB and DSI video panels can copy strided pixels into their own framebuffer.
+        esp_err_t ret = esp_lcd_panel_draw_bitmap_2d(s_display.panel_handle,
+                                                     r->x, r->y, r->x + r->w, r->y + r->h,
+                                                     s_display.framebuffer, s_display.width, s_display.height,
+                                                     r->x, r->y, r->x + r->w, r->y + r->h);
+        if (ret != ESP_ERR_NOT_SUPPORTED) {
+            return ret;
+        }
+    }
+#endif
+
+    // draw_bitmap expects packed rows. Under memory pressure submit one row
+    // directly at a time, with no allocation or padding outside the rectangle.
+    int rows = DISPLAY_STRIP_BYTES / row_bytes;
+    if (rows > 1 && s_display.strip == NULL) {
+        s_display.strip = esp_vision_memory_aligned_alloc(16, DISPLAY_STRIP_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
+    }
+    if (s_display.strip == NULL || rows < 1) {
+        rows = 1;
+    }
+    // Pack the next strip while SPI still owns the previous one. Only one
+    // transfer is outstanding, even on drivers without completion callbacks.
+    bool pipeline = rows > 1 && r->h > rows && esp_vision_display_uses_spi();
+    if (pipeline && !s_display.alternate) {
+        s_display.alternate = esp_vision_memory_aligned_alloc(16, DISPLAY_STRIP_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
+    }
+    pipeline = pipeline && s_display.alternate;
+    uint16_t *pack = s_display.strip;
+    for (int row = 0; row < r->h; row += rows) {
+        int n = r->h - row < rows ? r->h - row : rows;
+        const uint16_t *pixels = dst + row * width;
+        if (n > 1) {
+            for (int i = 0; i < n; ++i) {
+                memcpy(pack + i * r->w, pixels + i * width, row_bytes);
+            }
+            pixels = pack;
+        }
+        esp_err_t ret = esp_vision_display_drain();
+        if (ret != ESP_OK) {
+            return ret;
+        }
+        if (pipeline) {
+            ret = esp_vision_display_queue_rect(r->x, r->y + row, r->w, n, pixels);
+            pack = pack == s_display.strip ? s_display.alternate : s_display.strip;
+            if (ret != ESP_OK) {
+                (void)esp_vision_display_drain();
+            }
+        } else {
+            ret = esp_vision_display_draw_rect(r->x, r->y + row, r->w, n, pixels);
+        }
+        if (ret != ESP_OK) {
+            return ret;
+        }
+    }
+    return esp_vision_display_drain();
+}
+
+esp_err_t esp_vision_display_update(const image_t *img, const rectangle_t *regions, size_t count)
+{
+    if (!s_display.ready || !s_display.frame_valid) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (img == NULL || img->data == NULL || img->pixfmt != PIXFORMAT_RGB565 ||
+            img->w != (int)s_display.width || img->h != (int)s_display.height ||
+            regions == NULL || count == 0 || count > ESP_VISION_DISPLAY_MAX_REGIONS) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        const rectangle_t *r = &regions[i];
+        if (r->x < 0 || r->y < 0 || r->w <= 0 || r->h <= 0 ||
+                r->x + r->w > img->w || r->y + r->h > img->h) {
+            return ESP_ERR_INVALID_ARG;
+        }
+    }
+
+    // A partially failed batch cannot provide a consistent capture. Only a
+    // successful full write or clear can establish the next baseline.
+    s_display.frame_valid = false;
+    for (size_t i = 0; i < count; ++i) {
+        esp_err_t ret = esp_vision_display_update_rect(img, &regions[i]);
+        if (ret != ESP_OK) {
+            return ret;
+        }
+    }
+    s_display.painting = false;
+    s_display.frame_valid = true;
+    return ESP_OK;
 }

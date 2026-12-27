@@ -446,5 +446,9 @@
   "sensing.external_pressure": {
     "name": "外接 SPL06 气压",
     "category": "外接功能"
+  },
+  "display.lpui": {
+    "name": "LPUI 轻量级界面",
+    "category": "软件与图形"
   }
 }

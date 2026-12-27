@@ -113,7 +113,7 @@ def reuse_plugin(source, runtime, dest):
     shutil.copyfile(source / 'latest.json', dest / 'latest.json')
 
 
-def companion(source, public, backend, boards):
+def companion(source, public, backend, boards, *, commit=None):
     """Re-index a previously published application without changing its bytes or API inventory."""
     catalog = public / 'firmware/catalog.json'
     releases = json.loads(catalog.read_bytes())
@@ -127,9 +127,12 @@ def companion(source, public, backend, boards):
     snapshot = source / 'labplus.json'
     data = json.loads(snapshot.read_bytes())
     spec, = data['boards']
+    if commit and (data['sourceCommit'] != commit or source.name != board):
+        raise ValueError('Prepared board or source commit mismatch')
     key = data.pop('snapshotVersion')
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
     if (key != hashlib.sha256(canonical.encode()).hexdigest() or spec['id'] != board
+            or spec['capabilityBasis'] != 'build' or spec['profile'] != 'standard'
             or spec['target'] != chip or spec['inventory']['appSha256'] != sha or data['firmwareVersion'] != version
             or image['sha256'] != sha or image['bytes'] != app.stat().st_size or image['bytes'] > size
             or image['partitionTable'] != dict(offset=0x8000, bytes=3072, sha256=table_sha)
@@ -145,9 +148,27 @@ def companion(source, public, backend, boards):
     image['url'] = 'https://labplus.invalid/' + target.relative_to(public).as_posix()
     releases['releases'].append(entry)
     catalog.write_text(json.dumps(releases, indent=2) + '\n', encoding='utf8')
-    shutil.copyfile(snapshot, backend / f'history-{key}.json')
+    run(sys.executable, '-B', 'tools/ci/mcp/labplus/quality.py', snapshot)
+    run('node', 'host/knowledge-mcp/scripts/check-labplus.mjs', snapshot)
+    filename = f'history-{key}.json' if boards else 'labplus.json'
+    shutil.copyfile(snapshot, backend / filename)
+    if not boards:
+        shutil.copyfile(snapshot, public / 'wiki/labplus.json')
     run(sys.executable, '-B', 'tools/ci/mcp/labplus/restore.py', snapshot, public / 'wiki')
     return board
+
+
+def prepared_boards(folder, selection):
+    available = {p.name: p for p in folder.resolve().glob('LABPLUS_*') if p.is_dir()}
+    if not selection:
+        return sorted(available.values())
+    value = json.loads(selection.read_bytes())
+    ids = value.get('boards')
+    if (value.get('schemaVersion') != 1 or not isinstance(ids, list) or not ids
+            or not all(isinstance(k, str) and k in available and k in LAYOUTS for k in ids)
+            or len(set(ids)) != len(ids)):
+        raise ValueError('Select unique boards with matching prepared inputs')
+    return [available[k] for k in sorted(ids)]
 
 
 def main():
@@ -155,33 +176,53 @@ def main():
     parser.add_argument('build', type=Path)
     parser.add_argument('runtime', type=Path)
     parser.add_argument('out', type=Path)
+    parser.add_argument('--selection', type=Path, help='Board selection exported by the review console')
+    parser.add_argument('--baseline', type=Path, help='Previous release directory or labplus.json for review')
+    parser.add_argument('--prepared', action='store_true', help='Read board directories produced by prepare.py')
     parser.add_argument('--plugin-files', type=Path)
     parser.add_argument('--companion', type=Path, action='append', default=[])
     parser.add_argument('--esp-sr', type=Path)
     parser.add_argument('--esp-dl', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
+    if args.selection and (not args.prepared or args.companion):
+        parser.error('--selection requires --prepared without additional companions')
     out = args.out.resolve()
     if out.is_relative_to(ROOT):
         parser.error('Use a new output outside the checkout')
     out.mkdir(parents=True)
     tree = out / 'release'
     public = tree / 'public'
-    board_id, version, app_hash = firmware(args.build.resolve(), public)
     wiki = public / 'wiki'
-    run(sys.executable, '-B', 'tools/ci/mcp/labplus/build.py', '--version', version,
-        '--firmware-build', args.build.resolve(), '--out', wiki)
-    snapshot = wiki / 'labplus.json'
-    data = json.loads(snapshot.read_bytes())
-    board, = data['boards']
-    if (board['id'] != board_id or board['inventory']['appSha256'] != app_hash
-            or data['firmwareVersion'] != version or board['capabilityBasis'] != 'build'):
-        raise ValueError('Firmware and knowledge snapshot mismatch')
-    run('node', 'host/knowledge-mcp/scripts/check-labplus.mjs', snapshot)
     backend = tree / 'private/mcp'
     run('node', 'host/knowledge-mcp/scripts/bundle-labplus.mjs', backend)
-    shutil.copyfile(snapshot, backend / 'labplus.json')
-    boards = [board_id]
+    if args.prepared:
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        wiki.mkdir(parents=True)
+        (public / 'firmware').mkdir()
+        (public / 'firmware/catalog.json').write_text('{"schemaVersion":1,"releases":[]}', encoding='utf8')
+        boards = []
+        for source in prepared_boards(args.build, args.selection):
+            boards.append(companion(source, public, backend, boards, commit=commit))
+        if not boards:
+            parser.error('No prepared Labplus boards')
+        board_id = boards[0]
+        data = json.loads((wiki / 'labplus.json').read_bytes())
+        version = data['firmwareVersion']
+    else:
+        board_id, version, app_hash = firmware(args.build.resolve(), public)
+        run(sys.executable, '-B', 'tools/ci/mcp/labplus/build.py', '--version', version,
+            '--firmware-build', args.build.resolve(), '--out', wiki)
+        snapshot = wiki / 'labplus.json'
+        data = json.loads(snapshot.read_bytes())
+        board, = data['boards']
+        if (board['id'] != board_id or board['inventory']['appSha256'] != app_hash
+                or data['firmwareVersion'] != version or board['capabilityBasis'] != 'build'):
+            raise ValueError('Firmware and knowledge snapshot mismatch')
+        run(sys.executable, '-B', 'tools/ci/mcp/labplus/quality.py', snapshot)
+        run('node', 'host/knowledge-mcp/scripts/check-labplus.mjs', snapshot)
+        shutil.copyfile(snapshot, backend / 'labplus.json')
+        boards = [board_id]
     for source in args.companion:
         boards.append(companion(source.resolve(), public, backend, boards))
     for current in boards:
@@ -212,16 +253,18 @@ def main():
         '--mode', 'update', '--json')
     if args.esp_sr:
         run('node', 'host/knowledge-mcp/scripts/check-labplus-release.mjs', tree)
-    for name in ['deploy.sh', 'retain.mjs', 'nginx.conf.in', 'labplus.service', 'README.md',
+    for name in ['deploy.sh', 'approval.mjs', 'retain.mjs', 'nginx.conf.in', 'labplus.service', 'README.md',
                  'panel.sh', 'panel-nginx.conf', 'BAOTA.md']:
         (tree / name).write_bytes((HERE / name).read_bytes().replace(b'\r\n', b'\n'))
     (tree / 'SHA256SUMS').write_bytes(''.join(
         digest(p) + '  ' + p.relative_to(tree).as_posix() + '\n'
         for p in sorted(tree.rglob('*')) if p.is_file()).encode())
+    run(sys.executable, '-B', 'tools/ci/mcp/labplus/review.py', tree, '--out', out / 'review.html',
+        *(['--baseline', args.baseline.resolve()] if args.baseline else []))
     plugin_version = json.loads((public / 'plugin/latest.json').read_bytes())['version']
-    prefix = 'labplus_multi' if args.companion else firmware_prefix(board_id)
-    # Include every board and the service files in the multi-board release identifier.
-    identifier = digest(tree / 'SHA256SUMS') if args.companion else data['snapshotVersion']
+    prefix = 'labplus_multi' if len(boards) > 1 else firmware_prefix(board_id)
+    # Distinguish service and deployment changes even for a single board.
+    identifier = digest(tree / 'SHA256SUMS')
     archive = out / f'{prefix}-{version}-{identifier[:8]}-plugin-{plugin_version}.tar.gz'
     with tarfile.open(archive, 'w:gz') as tar:
         tar.add(tree, arcname='release')

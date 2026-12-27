@@ -408,3 +408,21 @@ node host/knowledge-mcp/dist/cli.js --pack (Join-Path $folder 'mcp-pack.json')
 - 协议模块在主控 manifest 启用对应驱动。板级 `modules.json` 使用 `ledongModules` 引入 `ledong-bindings.json` 的公共绑定，独立绑定可覆盖同名项。外接 RFID 需要硬件 I²C 和固件 RFID 组件。公开示例位于 `example/labplus/ledong_modules`。
 - 先按商品名查询 `get_external_module`，再按实物丝印、供电、方向和引脚能力确定接线。拨码地址使用七位整数传给 `find_available_ports` 和 `check_module_compatibility`。数码管确认芯片，TM1650 同时占用 0x24 及 0x34–0x37。气压使用外接 SPL06 的 0x77 地址。公共总线由主控管理。
 - 例程定义函数，导入时不运行。例子中 `gpio` 为本板原生编号，`bus` 为已确认的 I²C 对象。语音识别及合成使用 115200，实物为 9600 时传入对应的 baud 参数。中文合成示例用 GB2312 字节。电导率仅返回两个原始字节。
+
+## 板级检索和审核
+
+`search_knowledge` 接受与其他 Labplus 工具相同的板型和精确版本选择，支持 `query`、可选的 `kind`（example、api、guide、capability）以及 1 至 30 的 `limit`。例如在已选 Z20 的查询参数中加入 `{"query":"我想做个听歌的播放器","kind":"example"}`。工具对该快照已公开的内容建立内存索引，结合中英文同义词、中文相邻字、词频和标题相关度排序。无需外部模型服务。命中结果提供编号、匹配词和摘要，生成程序前再用 get_example、get_dependencies 或 get_api 验证。search_docs 保留原有的精确文本查找。
+
+将 SITE 设为生成目录，WORK 设为仓库外工作目录。检查所有可见示例和编程指导，生成只供维护者使用的离线管理页。
+
+```bash
+python -B tools/ci/mcp/labplus/quality.py "$SITE/labplus.json" --out "$WORK/quality.json"
+python -B tools/ci/mcp/labplus/review.py "$SITE/labplus.json" --out "$WORK/review.html"
+python -B tools/ci/mcp/labplus/test_delivery.py
+```
+
+检查器静态分析直接导入和别名调用，核对可见接口、板型条件、依赖、示例引用和双语指南。编译清单已排除的参考项和未解析的导入以提示显示。错误阻止打包。运行时创建的实例、动态属性、文件内容与硬件接线仍需另外验证。用 `--baseline` 指定旧快照或旧发布目录查看差异。预览页可以导出下一次的板型选择，完整包才可导出发布审核单。详见[打包和双环境发布](../tools/labplus/release/README.md#从-gitlab-构建到审核发布)。
+
+### Search and audit
+
+Use `search_knowledge` with the selected board, profile and exact firmware version. Set query to a Chinese or English task description and optionally restrict kind to example, api, guide or capability. The local index ranks public records with bilingual concepts, Chinese bigrams and weighted terms. Verify the returned IDs with exact lookup tools. The commands above check direct imported calls, board requirements, lesson references and bilingual guidance without running examples. Inventory warnings require review. Dynamic calls and physical hardware require separate verification. Compare versions with `--baseline`. A preview can export board selections. Only a complete archive supports a release receipt.

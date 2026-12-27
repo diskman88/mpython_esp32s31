@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Sequence, overload
 
 from image import Image
 
 #: Region of interest tuple: (x, y, w, h).
 ROI = tuple[int, int, int, int] | Sequence[int]
+Region = tuple[int, int, int, int] | list[int]
 
 
 #: Read the LCD owner without initializing the panel. Returns "display", "lvgl" or None.
@@ -55,6 +56,13 @@ class ESP32Display:
         roi: ROI | None = None,
         fit: bool = True,
     ) -> None: ...
+    #: Copy regions from a display-sized RGB565 image at matching screen coordinates.
+    #: Supply one roi or a list or tuple of 1 to 16 regions. Other pixels are preserved.
+    #: Each (x, y, w, h) must contain integers and have positive size entirely within the display.
+    @overload
+    def update(self, image: Image, *, roi: Region, regions: None = None) -> None: ...
+    @overload
+    def update(self, image: Image, *, roi: None = None, regions: list[Region] | tuple[Region, ...]) -> None: ...
 
 
 Display = ESP32Display

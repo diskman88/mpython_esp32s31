@@ -418,6 +418,16 @@
       "external": [
         "土壤湿度"
       ]
+    },
+    "lpui": {
+      "capabilities": [
+        "display.lpui"
+      ]
+    },
+    "lpui.CameraView": {
+      "capabilities": [
+        "camera"
+      ]
     }
   },
   "examples": [
@@ -5067,6 +5077,161 @@
         ]
       },
       "path": "example/labplus/network/mpython_iot_receive.py"
+    },
+    {
+      "id": "lpui_dashboard",
+      "path": "example/labplus/ui/dashboard.py",
+      "title": "自适应仪表盘",
+      "description": "用 Screen.grid() 布局标签和进度条，无需按键或触摸。",
+      "observe": "观察屏幕分辨率和进度条的变化。",
+      "change": "调整 margin 和 gap，比较组件间距。",
+      "requires": {
+        "capabilities": [
+          "display.lpui"
+        ],
+        "symbols": [
+          "lpui.Screen.grid",
+          "lpui.Badge",
+          "lpui.Card",
+          "lpui.ProgressBar"
+        ]
+      }
+    },
+    {
+      "id": "lpui_sheet",
+      "path": "example/labplus/ui/z20_ui.py",
+      "title": "可编辑表格与专注计时",
+      "description": "用 A、B 键选择和编辑单元格，导入和导出 CSV 文本。",
+      "observe": "长按 B 打开菜单，导出表格后重新导入。",
+      "change": "修改初始数据或调整列宽。",
+      "requires": {
+        "capabilities": [
+          "display.lpui",
+          "button.a",
+          "button.b",
+          "storage.flash"
+        ],
+        "symbols": [
+          "lpui.Table.load_csv",
+          "lpui.Table.write_csv",
+          "lpui.Sparkline",
+          "lpui.Keys",
+          "mpython.button_a.is_pressed",
+          "mpython.button_b.is_pressed",
+          "lpui.Table.select",
+          "lpui.Menu",
+          "lpui.RadioGroup",
+          "lpui.Slider",
+          "lpui.Switch",
+          "lpui.CheckBox"
+        ],
+        "boards": [
+          "LABPLUS_Z20"
+        ]
+      }
+    },
+    {
+      "id": "lpui_game",
+      "path": "example/labplus/ui/z20_game.py",
+      "title": "星港快递双键小游戏",
+      "description": "用精灵、瓦片背景和碰撞检测实现双轨收集游戏。",
+      "observe": "按 B 开始或暂停，按 A 换轨，暂停时按 A 重置。",
+      "change": "修改 GOAL 改变通关目标。",
+      "requires": {
+        "capabilities": [
+          "display.lpui",
+          "button.a",
+          "button.b"
+        ],
+        "symbols": [
+          "lpui.GameView.add",
+          "lpui.Sprite",
+          "lpui.TileMap",
+          "lpui.Collision.rect",
+          "lpui.Timer",
+          "lpui.Animation",
+          "mpython.button_a.is_pressed",
+          "mpython.button_b.is_pressed",
+          "lpui.Collision.circle",
+          "lpui.Sprite.move_to",
+          "lpui.Page.schedule",
+          "lpui.Animation.frames"
+        ],
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "modules": [
+          "random"
+        ]
+      }
+    },
+    {
+      "id": "lpui_camera",
+      "path": "example/labplus/ui/camera_dashboard.py",
+      "title": "相机预览与触摸面板",
+      "description": "把相机帧限制在窗口内，同时显示绘图和控件。",
+      "observe": "操作触摸控件，观察预览和图层变化。",
+      "change": "调整 CameraView 的刷新间隔。",
+      "requires": {
+        "capabilities": [
+          "display.lpui",
+          "camera",
+          "display.touch"
+        ],
+        "symbols": [
+          "lpui.CameraView",
+          "lpui.Canvas",
+          "sensor.snapshot",
+          "lcd_touch.Touch",
+          "lpui.Sparkline",
+          "lpui.Switch",
+          "lpui.CameraView.pause",
+          "lpui.CameraView.resume"
+        ],
+        "boards": [
+          "LABPLUS_LEDONG_MAX_S31"
+        ]
+      }
+    },
+    {
+      "id": "lpui_player",
+      "path": "example/labplus/audio/z20_player.py",
+      "title": "本地 MP3 播放器",
+      "description": "从 /flash/music/ 读取本地歌曲，显示封面、进度和歌单。",
+      "observe": "启动时音量为 50，不自动播放。按 A 播放或暂停，按 B 切歌。",
+      "change": "调整音量提示的显示时间。",
+      "requires": {
+        "capabilities": [
+          "display.lpui",
+          "audio.playback",
+          "storage.flash",
+          "button.a",
+          "button.b"
+        ],
+        "symbols": [
+          "lpui.Menu",
+          "lpui.Animation",
+          "lpui.Timer",
+          "audio.player_init",
+          "audio.play",
+          "audio.player_status",
+          "audio.pause",
+          "audio.resume",
+          "mpython.button_a.is_pressed",
+          "mpython.button_b.is_pressed",
+          "lpui.Page.schedule",
+          "lpui.Keys",
+          "audio.set_volume",
+          "audio.stop",
+          "audio.player_deinit"
+        ],
+        "boards": [
+          "LABPLUS_Z20"
+        ],
+        "files": [
+          "/flash/music/*.mp3"
+        ]
+      }
     }
   ],
   "chapters": {

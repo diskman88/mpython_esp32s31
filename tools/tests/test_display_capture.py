@@ -216,7 +216,7 @@ typedef int esp_err_t;
 #define ESP_VISION_LCD_HEIGHT 240
 typedef struct { int w, h, pixfmt; size_t size; uint8_t *data; } image_t;
 typedef void *esp_lcd_panel_handle_t;
-static struct { bool ready, frame_valid, panel_leased, panel_draw_failed; void *panel_handle;
+static struct { bool ready, frame_valid, painting, panel_leased, panel_draw_failed; void *panel_handle;
                 uint16_t *framebuffer; int width, height; size_t framebuffer_size; } s_display;
 static uint16_t pixels[6] = {0xf800,0x07e0,0x001f,0xffff,0,0x1234};
 #if ESP_VISION_LCD_SINGLE_RGB565_FB
@@ -313,8 +313,8 @@ int main(void) {
         if not compiler:
             self.skipTest('native C compiler unavailable')
         production = (ROOT / 'platform/display.c').read_text()
-        init = production[production.index('esp_err_t esp_vision_display_init(uint32_t'):
-                          production.index('\nvoid esp_vision_display_deinit(void)')]
+        init = production[production.index('static esp_err_t display_init(uint32_t'):
+                          production.index('\nesp_err_t esp_vision_display_init_shared(')]
         harness = r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -325,7 +325,8 @@ typedef int esp_err_t;
 #define ESP_ERR_INVALID_STATE 2
 #define ESP_VISION_LCD_WIDTH 240
 #define ESP_VISION_LCD_HEIGHT 240
-static struct { bool ready, panel_leased, boot_splash; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
+#include <stddef.h>
+static struct { bool ready, panel_leased, boot_splash, shared; uint16_t *framebuffer; size_t framebuffer_size; uint32_t width,height,backlight; int io_handle,panel_handle; } s_display;
 static int allocations, releases, clear_result;
 static int esp_vision_display_alloc_framebuffer(uint32_t w,uint32_t h) { assert(w==240 && h==240); allocations++; return 0; }
 static void esp_vision_display_release_framebuffer(void) { releases++; }

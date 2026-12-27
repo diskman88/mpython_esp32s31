@@ -6,6 +6,22 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Add a Ledong V2 LPUI MQTT example with A-button publishing, acknowledgement counts, subscription previews, automatic reconnect and SoftAP address conflict handling.
+
+- Generate firmware-matched Labplus release candidates in GitLab CI, audit example calls and dependencies, and review board selections, API changes and example decisions offline. Support separate staging and production instances with snapshot checks and reviewed promotion.
+
+- Add board-scoped Chinese and English task search to Labplus MCP while retaining exact API lookup.
+
+- Index LPUI in the Labplus knowledge base with firmware-aware API references, bilingual guides, display planning and five board-filtered examples.
+
+- Share the direct display canvas with LPUI, pipeline SPI strip packing, and accelerate damage merging and RGB565 composition in C. Add antialiased rounded cards with gradients, opacity and soft shadows.
+
+- Add `Display.update()` for one to sixteen same-coordinate RGB565 regions. LPUI and the Z20 music player use partial updates when available and keep full-frame support for older firmware.
+
+- Freeze LPUI on all boards and add resolution-aware screen grids. Provide a MicroPython package with layered widgets, clipped canvases, image and camera views, sprites, tile maps, collision checks and cooperative animations. Examples include a Z20 CSV editor, focus timer and two-button arcade game, plus a Ledong Max touchscreen camera dashboard.
+
+- Build the Z20 local MP3 player with LPUI, responsive illustrated covers, fade transitions, playback progress, a timed volume overlay and a playlist with two-button and touch controls.
+
 - Package multiple distinct Labplus boards in one deployment using repeated `--companion` options and an archive identifier covering all release files.
 
 - Document the mPython IoT MQTT service and add portable echo, ADC publishing and reconnecting subscription lessons for Labplus boards.
@@ -115,6 +131,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Copy unscaled, display-sized RGB565 frames directly and reuse a small DMA strip for narrow LCD updates.
+
 - Use the SC7U22 at 0x18 on Ledong MAX S31. Its IMU now returns six motion values. Keep calibration separate from older sensor offsets.
 
 - Release the MicroPython interpreter lock during ESPDet model execution and reject concurrent changes to an active detector.
@@ -159,6 +177,8 @@ All notable changes to ESP-VISION are recorded here. The format follows [Keep a 
 - Use one lazily allocated UVC application frame buffer and generate the fallback logo at runtime. Keep published UVC APIs and accept application JPEG dimensions independently of the negotiated mode.
 
 ### Fixed
+
+- Restore native RGB565 byte order after SPI DMA completes on S3-EYE and S31-CHATBOT so subsequent draws and captures retain their colors.
 
 - Restore the MicroPython CDC + MSC product ID on Z20, mPython V3 and Ledong V2 to avoid Windows JTAG driver conflicts with the Flash drive.
 

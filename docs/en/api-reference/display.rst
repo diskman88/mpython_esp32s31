@@ -73,7 +73,27 @@ Use ``x`` and ``y`` for placement, ``x_scale`` and ``y_scale`` for explicit scal
        fit=False,
    )
 
-When ``fit=False``, the explicit position and scale values control the output. The ROI is expressed in source-image coordinates as ``(x, y, width, height)``; reducing the ROI also reduces the amount of image data sent to the display pipeline.
+When ``fit=False``, the explicit position and scale values control the output. The ROI uses source-image coordinates ``(x, y, width, height)``. A call to ``write()`` composes a complete frame, filling uncovered pixels with black. An unscaled, display-sized RGB565 image at the origin takes a direct copy path.
+
+Updating part of the screen
+---------------------------
+
+Use ``lcd.update()`` to preserve pixels outside the changed rectangles. Reuse the display-sized RGB565 canvas from the example above. Source and screen coordinates match.
+
+.. code-block:: python
+
+   canvas.draw_rectangle(20, 60, 80, 8, color=(80, 220, 180), fill=True)
+   lcd.update(canvas, roi=(20, 60, 80, 8))
+
+   canvas.draw_rectangle(20, 60, 80, 8, color=(6, 8, 18), fill=True)
+   canvas.draw_rectangle(20, 80, 80, 8, color=(80, 220, 180), fill=True)
+   lcd.update(canvas, regions=[(20, 60, 80, 8), (20, 80, 80, 8)])
+
+Pass either ``roi`` or ``regions``. Each rectangle is a tuple or list of four integers ``(x, y, width, height)`` with positive dimensions inside the display. A batch accepts a tuple or list of 1 to 16 rectangles. All rectangles are checked before drawing. If a transfer fails, the panel may show a partial result. Use ``lcd.write(canvas)`` or ``lcd.clear()`` to restore a complete frame before updating or capturing again.
+
+On SPI panels such as the Z20, only the selected pixels cross the bus. A 320 × 240 RGB565 frame contains 153,600 bytes of pixel data. An 80 × 8 bar needs 1,280 bytes, excluding window commands. On continuously scanned RGB and MIPI DSI video panels, updates reduce framebuffer copying while the panel link continues to carry full frames. Screen capture uses the last complete frame and includes all successful updates.
+
+For narrow rectangles spanning multiple strips, the SPI driver can pack the next strip while DMA reads the previous one. It allocates up to two 4,092-byte buffers on demand, falling back to a single buffer or individual rows under memory pressure. Calls wait for the last transfer to finish. Panels that synchronously restore byte order cannot overlap packing with DMA.
 
 Backlight and Cleanup
 ---------------------

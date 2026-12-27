@@ -9,12 +9,14 @@
 
 #include "esp_camera.h"
 #include "esp_lcd_panel_interface.h"
+#include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_vendor.h"
 
 #include "dev_custom.h"
 
 #include "boardconfig.h"
 
+static esp_lcd_panel_io_handle_t s_st7789_io;
 static esp_err_t (*s_st7789_draw_bitmap)(esp_lcd_panel_t *panel,
                                          int x_start,
                                          int y_start,
@@ -35,7 +37,16 @@ static esp_err_t esp_vision_s3_eye_draw_bitmap(esp_lcd_panel_t *panel,
     for (size_t i = 0; i < count; i++) {
         pixels[i] = (uint16_t)((pixels[i] >> 8) | (pixels[i] << 8));
     }
-    return s_st7789_draw_bitmap(panel, x_start, y_start, x_end, y_end, color_data);
+    esp_err_t ret = s_st7789_draw_bitmap(panel, x_start, y_start, x_end, y_end, color_data);
+    // Even a failed submission can leave DMA reading the packed pixels.
+    esp_err_t drain = esp_lcd_panel_io_tx_param(s_st7789_io, -1, NULL, 0);
+    if (drain != ESP_OK) {
+        return drain;
+    }
+    for (size_t i = 0; i < count; i++) {
+        pixels[i] = __builtin_bswap16(pixels[i]);
+    }
+    return ret;
 }
 
 esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
@@ -47,6 +58,7 @@ esp_err_t lcd_panel_factory_entry_t(esp_lcd_panel_io_handle_t io,
         return ret;
     }
 
+    s_st7789_io = io;
     s_st7789_draw_bitmap = (*panel_handle)->draw_bitmap;
     (*panel_handle)->draw_bitmap = esp_vision_s3_eye_draw_bitmap;
     return ESP_OK;

@@ -78,6 +78,18 @@ class DeviceCorePipelineRulesTests(unittest.TestCase):
                     "hil": self.rules[".rules:test:target"],
                 }.items()}
 
+    def test_labplus_only_packages_selected_firmware(self):
+        rules = self.rules[".rules:labplus:candidate"]["rules"]
+        for board, image in [("LABPLUS_Z20", "v5.5.6"), ("LABPLUS_LEDONG_MAX_S31", "release-v6.1")]:
+            target = self.variables(ESP_VISION_TEST_BOARD=board, ESP_VISION_TEST_IDF_IMAGE=image)
+            self.assertTrue(selected(rules, target, []))
+            self.assertFalse(selected(rules, dict(target, ESP_VISION_TEST_IDF_IMAGE="unqualified"), []))
+            self.assertFalse(selected(rules, dict(target, ESP_VISION_DEVICE_CORE_ONLY="1"), []))
+        self.assertTrue(selected(rules, self.variables(), ["modules/py_display.c"]))
+        self.assertFalse(selected(rules, self.variables(), ["knowledge/rules.json"]))
+        self.assertFalse(selected(rules, self.variables(ESP_VISION_TEST_BOARD="ESP32_P4X_EYE"),
+                                  ["modules/py_display.c"]))
+
     def test_sdk_changes_on_master_do_not_build_or_flash(self):
         actual = self.jobs(self.variables(CI_COMMIT_BRANCH="master", CI_COMMIT_REF_PROTECTED="true"),
                            ["host/device-core/package.json"])

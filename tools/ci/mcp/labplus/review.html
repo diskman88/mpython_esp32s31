@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Labplus -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Labplus · 知识库审核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18323d;background:#f3f6f7;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#102e36;color:white}header>div,main{max-width:1240px;margin:auto;padding:18px 26px}
+header>div,.row,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:21px;letter-spacing:.3px}header small{color:#accccd}header span{margin-left:auto}
+h1{font-size:24px;line-height:1.4;margin:6px 0}h2{font-size:18px;margin:5px 0 12px}p{margin:7px 0}
+button,select,input{padding:9px 13px;border:1px solid #cbd9db;border-radius:7px;background:white;color:inherit;font:inherit;max-width:100%}
+button,select{cursor:pointer}button:hover:not(:disabled){border-color:#007c71;color:#00786c}
+button:disabled{cursor:default;opacity:.48}button.primary,button.primary:hover:not(:disabled){color:white;background:#007567;border-color:#007567}
+select{min-width:150px}input[type=search]{flex:1;min-width:150px}small,.sub{font-size:13px;color:#526b75}
+.row{justify-content:space-between}nav{margin:15px 0 12px;border-bottom:1px solid #cbd9db;gap:4px}
+nav button{background:none;border:none;border-radius:0;border-bottom:3px solid transparent;padding:10px}
+nav [aria-pressed=true]{font-weight:600;border-color:#007567;color:#006e62}
+#grid{margin-top:14px;display:grid;grid-template-columns:minmax(230px,31%) minmax(0,1fr);border:1px solid #d4dfe2;border-radius:11px;background:white;overflow:hidden}
+#results,article{height:clamp(320px,50vh,720px);overflow:auto;overflow-wrap:anywhere}
+#results{border-right:1px solid #d4dfe2}article{padding:20px}
+#results button{display:block;text-align:left;border:none;border-radius:0;width:100%;padding:12px 15px;border-bottom:1px solid #ebefef}
+#results button[aria-current=true]{box-shadow:inset 4px 0 #008374;background:#e5f5f1}
+#results small{display:block;margin-top:4px}#results>p{padding:14px}
+code,pre{font:13px/1.65 ui-monospace,Consolas,monospace}pre{background:#142f38;color:#e8f5ed;border-radius:7px;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{color:#006456;background:#ddf3eb;padding:3px 9px;border-radius:4px;font-size:13px}
+.bad{color:#9a382a;background:#fcece8}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+footer{padding:15px 0;justify-content:space-between}footer small{display:block}details{padding:6px 0;overflow-wrap:anywhere}
+summary{cursor:pointer;color:#006e62}.line{padding:10px 0;border-bottom:1px solid #e4ebed}.line b{display:block}
+#status{margin:0;color:#006456}#info{overflow-wrap:anywhere}.quiet{font-size:13px;color:#526b75}
+@media(max-width:690px){header>div,main{padding:14px}header span{margin:0}#grid{grid-template-columns:100%}#results{height:180px;border-right:0;border-bottom:1px solid #d4dfe2}article{height:auto;padding:15px}nav button{padding:8px 5px}h1{font-size:21px}}
+</style>
+<header><div><strong>Labplus</strong><small>知识库管理</small><span id="mode"></span></div></header>
+<main>
+<div class="row"><div><h1 id="product"></h1><div id="info" class="sub"></div></div>
+<label>板型 <select id="board"></select></label></div>
+<details><summary>发布包与版本信息</summary><div id="meta"></div></details>
+<details><summary>选择下一次打包的板型</summary>
+<p class="quiet">导出供 build.py --prepared --selection 使用的板型清单。当前包仍需全量审核。</p>
+<div id="choices" class="actions"></div><button id="selection">导出板型清单</button></details>
+<nav aria-label="管理功能"></nav>
+<div class="row"><input type="search" id="search" placeholder="按名称、编号、API 或说明查找" aria-label="搜索"><select id="filter" aria-label="筛选"></select><small id="count"></small></div>
+<div id="grid"><div id="results"></div><article></article></div>
+<footer><div><b id="progress"></b><small id="notice"></small></div><div class="row"><button id="batch">整板审核</button><button id="export" class="primary" disabled>导出发布审核单</button></div></footer>
+<p id="status" role="status"></p>
+</main>
+<script type="application/json" id="data"><!--DATA--></script>
+<script>
+'use strict'
+const $=q=>document.querySelector(q), data=JSON.parse($('#data').textContent), boards=Object.keys(data.boards)
+const storageKey='labplus-review-'+(data.releaseId||boards.map(k=>data.boards[k].snapshot).join('-'))
+let decisions={}
+try{decisions=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch{}
+const reasons={'reference-only':'参考声明未匹配到编译接口，已从公开 API 隐藏','unresolved-import':'编译清单无法解析导入依赖','missing-in-build':'公开接口缺少编译证据','unknown-call':'调用未收录的接口','hidden-module':'调用已隐藏的模块','missing-capability':'缺少必需能力','unknown-example':'找不到引用的示例','missing-translation':'缺少对应语言的指南'}
+const rowsByBoard={}, tabs={examples:'示例审核',api:'API 参考',features:'板型能力',changes:'版本差异',issues:'质量检查'}
+const elem=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
+function button(text,fn,cls){const n=elem('button',text,cls);n.onclick=fn;return n}
+function section(parent,title,body){const d=elem('details','');d.append(elem('summary',title),elem('pre',body));parent.append(d)}
+function compare(b,old){
+ const changes=[]
+ if(!old)return changes
+ for(const type of ['api','features','examples','guides']){
+  const index=list=>{
+   const map=new Map()
+   for(const x of list){
+    const base=x.id||[x.topic,x.concept,x.example].filter(Boolean).join('/')
+    let key=base,i=1
+    while(map.has(key))key=base+' #'+(++i)
+    map.set(key,x)
+   }
+   return map
+  }
+  const now=index(b[type]),prev=index(old[type])
+  for(const id of new Set([...now.keys(),...prev.keys()])){
+   const before=prev.get(id),after=now.get(id)
+   if(JSON.stringify(before)===JSON.stringify(after))continue
+   const change=!after?'移除':!before?'新增':'修改'
+   changes.push({id,title:(tabs[type]||'编程指导')+' · '+change,change,before,after})
+  }
+ }
+ return changes
+}
+for(const key of boards){
+ const b=data.boards[key]
+ $('#board').add(new Option(b.name+' · '+key.split('/')[1],key))
+ const pick=elem('label',''),box=elem('input','');box.type='checkbox';box.checked=true;box.value=key.split('/')[0]
+ pick.append(box,document.createTextNode(b.name));$('#choices').append(pick)
+ rowsByBoard[key]={...b,changes:compare(b,data.previous[key]),issues:b.reports.issues.map(i=>({...i,id:i.source,title:i.subject}))}
+}
+let key=boards[0],tab='examples',selected
+const current=()=>rowsByBoard[key]
+const decision=(id,board=key)=>decisions[board+'/'+id]||'待审核'
+function save(ids,value){
+ for(const id of ids)decisions[key+'/'+id]=value
+ try{localStorage.setItem(storageKey,JSON.stringify(decisions))}catch{$('#status').textContent='当前浏览器无法保存进度，请在关闭前导出审核单。'}
+ render()
+}
+function progress(){
+ const b=current(),done=b.examples.filter(e=>decision(e.id)==='通过').length
+ const warnings=boards.reduce((n,k)=>n+rowsByBoard[k].issues.filter(i=>i.level==='warning').length,0)
+ const errors=boards.reduce((n,k)=>n+rowsByBoard[k].issues.filter(i=>i.level==='error').length,0)
+ const ready=boards.filter(k=>rowsByBoard[k].examples.every(e=>decision(e.id,k)==='通过')).length
+ $('#progress').textContent='本板通过 '+done+' / '+b.examples.length+'　·　全部板型 '+ready+' / '+boards.length+'　·　错误 '+errors+'　·　提示 '+warnings
+ $('#export').disabled=!data.releaseId||ready!==boards.length||errors>0||boards.some(k=>rowsByBoard[k].basis!=='build')
+ $('#batch').disabled=b.issues.some(i=>i.level==='error')||b.examples.some(e=>decision(e.id)==='退回')||done===b.examples.length
+ $('#notice').textContent=data.releaseId?'审核单仅适用于本次发布包，正式发布还需核对测试环境。':'预览快照仅供检查。请使用完整发布包生成审核单。'
+}
+function detail(item){
+ const box=$('article');box.replaceChildren();box.scrollTop=0
+ if(!item){
+  box.append(elem('h2',tab==='changes'&&!data.previous[key]?'尚未提供对比版本':tab==='issues'&&!current().issues.length?'静态检查通过':'没有匹配项'))
+  if(tab==='changes'&&!data.previous[key])box.append(elem('p','生成审核页时用 --baseline 指定上一版发布目录或 labplus.json。'))
+  if(tab==='issues')box.append(elem('p','检查范围包括直接调用、能力依赖和指南引用。动态调用与硬件行为仍需实际测试。'))
+  return
+ }
+ box.append(elem('h2',item.title||item.name||item.id),elem('code',item.id))
+ if(tab==='examples'){
+  box.append(elem('p',item.description),elem('span',decision(item.id),'tag'+(decision(item.id)==='退回'?' bad':'')))
+  const actions=elem('div','','actions')
+  for(const v of ['通过','退回','待审核'])actions.append(button(v==='待审核'?'撤销决定':v,()=>save([item.id],v),v==='通过'?'primary':''))
+  box.append(actions)
+  if(item.observe)box.append(elem('p',item.observe))
+  section(box,'依赖和直接调用',JSON.stringify({requires:item.requires,calls:current().reports.references[item.id]},null,2))
+  box.append(elem('pre',item.code))
+ }else if(tab==='api'){
+  box.append(elem('pre',item.signatures.join('\n')),elem('p',item.doc||'暂无补充说明'))
+  section(box,'参数和依赖',JSON.stringify({params:item.params,requires:item.requires},null,2))
+ }else if(tab==='changes'){
+  for(const [title,record] of [['当前版本',item.after],['对比版本',item.before]])if(record)box.append(elem('h3',title),elem('pre',JSON.stringify(record,null,2)))
+ }else{
+  if(item.reason){
+   box.append(elem('p',item.level==='warning'?'提示 · 需人工核对':'错误 · 阻止审核','tag'+(item.level==='error'?' bad':'')))
+   box.append(elem('p',reasons[item.reason]||item.reason))
+  }
+  if(item.line)box.append(elem('p','示例第 '+item.line+' 行'))
+  box.append(elem('pre',JSON.stringify(item,null,2)))
+ }
+}
+function render(){
+ const b=current(),q=$('#search').value.toLowerCase().trim(),filter=$('#filter').value
+ const rows=b[tab].filter(r=>(!filter||filter===(tab==='examples'?decision(r.id):r.change||r.status||r.kind||r.level))&&(!q||JSON.stringify(r).toLowerCase().includes(q)))
+ if(!rows.includes(selected))selected=rows[0]
+ const list=$('#results'),scroll=list.scrollTop;list.replaceChildren()
+ for(const r of rows){
+  const label=tab==='api'?r.id:r.title||r.name||r.id
+  const el=button(label,()=>{selected=r;render()})
+  el.setAttribute('aria-current',String(selected===r))
+  el.append(elem('small',tab==='examples'?decision(r.id)+' · '+r.id:tab==='api'?r.kind:r.id+(r.status?' · '+r.status:r.level?' · '+r.level:'')))
+  list.append(el)
+ }
+ if(!rows.length)list.append(elem('p','无记录','quiet'))
+ list.scrollTop=scroll;$('#count').textContent=rows.length+' 项';detail(selected);progress()
+}
+function show(next){
+ tab=next;selected=null;const b=current(),old=data.previous[key]
+ $('#mode').textContent=data.releaseId?'离线审核　/　'+data.releaseId.slice(0,12):'知识快照预览'
+ $('#product').textContent=b.name
+ $('#info').textContent=key+' · '+b.target+' · '+b.version+' · '+(b.basis==='build'?'编译核对':'源码预览')
+ const meta=$('#meta');meta.replaceChildren()
+ for(const [label,value] of [['包清单 SHA-256',data.releaseId],['知识快照',b.snapshot],['应用 SHA-256',b.application],['对比版本',old?.version],['对比快照',old?.snapshot]]){
+  if(value)meta.append(elem('div',label+'　'+value,'line'))
+ }
+ const nav=$('nav');nav.replaceChildren()
+ for(const [k,label] of Object.entries(tabs)){
+  const el=button(label+' '+b[k].length,()=>show(k));el.setAttribute('aria-pressed',String(k===tab));nav.append(el)
+ }
+ $('#search').value='';$('#filter').replaceChildren(new Option('全部',''))
+ const values=tab==='examples'?['待审核','通过','退回']:new Set(b[tab].map(r=>r.change||r.status||r.kind||r.level))
+ for(const value of values)$('#filter').add(new Option(value,value))
+ $('#results').scrollTop=0;render()
+}
+$('#board').onchange=e=>{key=e.target.value;show(tab)}
+$('#filter').onchange=$('#search').oninput=()=>{selected=null;$('#results').scrollTop=0;render()}
+$('#batch').onclick=()=>{
+ const pending=current().examples.filter(e=>decision(e.id)==='待审核')
+ if(confirm('确认已核对 '+current().name+' 的全部 '+pending.length+' 个待审核示例？此操作包括筛选之外的项目。'))save(pending.map(e=>e.id),'通过')
+}
+function download(object,filename){
+ const a=elem('a','');a.download=filename
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(object,null,2)],{type:'application/json'}));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#status').textContent='已导出 '+filename+'，尚未部署。'
+}
+$('#selection').onclick=()=>{
+ const selected=[...new Set([...document.querySelectorAll('#choices input:checked')].map(n=>n.value))]
+ if(!selected.length){$('#status').textContent='至少选择一块板。';return}
+ download({schemaVersion:1,boards:selected},'labplus-boards.json')
+}
+$('#export').onclick=()=>{
+ const receipt={schemaVersion:1,releaseId:data.releaseId,decision:'approved',boards:{}}
+ for(const id of boards)receipt.boards[id]={snapshot:rowsByBoard[id].snapshot,approved:rowsByBoard[id].examples.map(e=>e.id).sort()}
+ download(receipt,'approval-'+data.releaseId.slice(0,12)+'.json')
+}
+show(tab)
+</script>
+</html>

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 freeze("$(PORT_DIR)/modules")
+package("lpui", base_path="$(ESP_VISION_ROOT)/modules/labplus")
 freeze("$(ESP_VISION_ROOT)/modules", "py_inisetup.py")
 freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "board_inisetup.py")
 freeze("$(ESP_VISION_ROOT)/boards/LABPLUS_LEDONG_MAX_S31", "mpython.py")

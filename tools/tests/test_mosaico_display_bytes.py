@@ -16,7 +16,7 @@ class MosaicoDisplayBytesTests(unittest.TestCase):
         callback = board[board.index('static esp_err_t esp_vision_mosaico_draw_bitmap('):
                          board.index('\nstatic const co5300_lcd_init_cmd_t')]
         display = (ROOT / 'platform/display.c').read_text()
-        submit = display[display.index('static esp_err_t esp_vision_display_submit_frame('):
+        submit = display[display.index('static bool esp_vision_display_uses_spi('):
                          display.index('\nvoid esp_vision_display_init0(')]
         source = r'''
 #include <assert.h>
@@ -33,7 +33,7 @@ static uint16_t pixels[4];
 static const uint16_t native[4]={0x18c3,0xf800,0x07e0,0x001f};
 static const uint16_t wire[4]={0xc318,0x00f8,0xe007,0x1f00};
 static struct {
-    bool frame_valid;
+    bool frame_valid, dma_pending, painting;
     int width,height;
     int *io_handle;
     esp_lcd_panel_t *panel_handle;

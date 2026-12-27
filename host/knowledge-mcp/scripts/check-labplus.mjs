@@ -31,6 +31,35 @@ try {
   assert.deepEqual(versions.firmwareVersions, [firmwareVersion])
   const ask = async (name, args) => (await call(c, name, { ...select, ...args })).result
   for (const b of pack.boards) {
+    if (b.capabilities.includes('display.lpui')) {
+      const get = async (name, args) => (await call(c, name, { board:b.id, profile:b.profile, firmwareVersion, ...args })).result
+      const ids = (await get('list_examples', { module:'lpui' })).map(e => e.id)
+      assert.ok(ids.includes('lpui_dashboard'))
+      assert.equal((await get('get_api', { query:'lpui.Screen.update' })).id, 'lpui.Screen.update')
+      const search = (query, kind) => get('search_knowledge', {query, kind})
+      assert.equal((await search('lpui.Screen.update'))[0].id, 'lpui.Screen.update')
+      if (ids.includes('lpui_sheet')) assert.equal((await search('Excel editor', 'example'))[0].id, 'lpui_sheet')
+      if (ids.includes('lpui_player')) assert.equal((await search('我想做个听歌的播放器', 'example'))[0].id, 'lpui_player')
+      if (!b.capabilities.includes('camera')) {
+        assert.ok(!(await search('相机实时取景', 'example')).some(e => e.id === 'lpui_camera'))
+      }
+      for (const lang of ['zh_CN', 'en']) {
+        const advice = await get('get_programming_guide', { lang, topics:['lpui'] })
+        assert.deepEqual(advice.sections.map(s => s.example).sort(), [...ids].sort())
+        const guide = await get('get_concept', { topic:'lpui', lang })
+        assert.match(guide.body, /screen\.grid/)
+        if (!b.capabilities.includes('camera')) assert.doesNotMatch(guide.body, /CameraView/)
+      }
+      for (const scene of ids) {
+        const plan = await get('plan_display', { scene, active:'lvgl', uses:['lvgl'] })
+        assert.deepEqual([plan.owner, plan.action, plan.example, plan.conflicts], ['display', 'switch', scene, ['lvgl']])
+        assert.match((await get('get_example', { query:scene })).code, /import lpui as ui/)
+      }
+      if (!b.capabilities.includes('camera')) {
+        assert.equal((await get('plan_display', { scene:'lpui_camera' })).available, false)
+        assert.equal((await get('get_api', { query:'lpui.CameraView' })).available, false)
+      }
+    }
     if (b.examples.some(e => e.id === 'mpython_iot_check')) {
       const target = { board:b.id, profile:b.profile, firmwareVersion }
       for (const lang of ['zh_CN', 'en']) {
@@ -508,6 +537,11 @@ try {
   assert.equal((await fetch(url, {method:'POST', headers:{Origin:'https://example.invalid'}})).status, 403)
   assert.equal((await fetch(url)).status, 405)
   await remote.connect(new StreamableHTTPClientTransport(url))
+  if (pack.boards[0].capabilities.includes('display.lpui')) {
+    const lookup = await call(remote, 'search_knowledge', {...select, query:'lpui.Screen.update', kind:'api', limit:1})
+    assert.equal(lookup.result[0].id, 'lpui.Screen.update')
+    await call(remote, 'search_knowledge', {...select, query:'lpui', snapshotVersion:'wrong'}, true)
+  }
   const first = await call(remote, 'get_programming_guide', select)
   assert.equal(first.snapshot.snapshotVersion, pack.snapshotVersion)
   const alt = {board:alternate.boards[0].id, firmwareVersion:alternate.firmwareVersion, lang:'en'}

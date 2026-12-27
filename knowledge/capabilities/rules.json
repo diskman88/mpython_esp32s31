@@ -234,5 +234,22 @@
       "espdl.FaceRecognizer.deinit"
     ],
     "note": "需分别提供 MSR、MNP 和 MFN 或 MBF 模型。登记记录仅保存在内存中。"
+  },
+  "display.lpui": {
+    "api": "lpui.Screen.update",
+    "requires": [
+      "display.lcd",
+      "graphics.canvas"
+    ],
+    "libraries": [
+      "lpui"
+    ],
+    "buildApi": [
+      "lpui.Screen.grid",
+      "lpui.Page.add",
+      "lpui.Label",
+      "lpui.Button",
+      "display.Display.write"
+    ]
   }
 }

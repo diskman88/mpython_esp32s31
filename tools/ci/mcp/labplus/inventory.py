@@ -179,15 +179,17 @@ def inspect_build(folder, board, version, extract):
         for key, item in extract(name, path, shared).items():
             entries[key] = dict(kind=item['kind'], signatures=item['signatures'], evidence='source')
         collect(tree.body, entries)
-    reexports(trees, modules)
     dependencies, edges = {}, {}
     for name, tree in trees.items():
         imports = set()
         for node in tree.body:
             if isinstance(node, ast.Import):
                 imports.update(a.name for a in node.names)
-            if isinstance(node, ast.ImportFrom) and not node.level:
-                imports.add(node.module)
+            if isinstance(node, ast.ImportFrom) and node.module:
+                if not node.level:
+                    imports.add(node.module)
+                elif node.level == 1 and (name == 'lpui' or name.startswith('lpui.')):
+                    imports.add('lpui.' + node.module)
         edges[name] = imports
         dependencies[name] = sorted(m for m in imports if m not in modules and
                                     not any(n.startswith(m + '.') for n in modules))
@@ -200,6 +202,7 @@ def inspect_build(folder, board, version, extract):
                 if missing_deps:
                     dependencies[name] = sorted(set(dependencies[name]) | missing_deps)
                     changed = True
+    reexports(trees, modules, dependencies)
     board_instances(getattr(trees.get('mpython'), 'body', []), modules, dependencies)
     return dict(referenceOnly={}, board=board['id'], target=board['target'], profile=board['profile'], firmwareVersion=version,
                 appSha256=hashlib.sha256(binary.read_bytes()).hexdigest(), missingSources=missing,
@@ -283,9 +286,21 @@ def collect(nodes, entries, prefix='', conditional=False):
                                        evidence='conditional' if conditional else 'source'))
 
 
-def reexports(trees, modules):
+def reexports(trees, modules, dependencies=None):
     for name, tree in sorted(trees.items()):
-        for node in tree.body:
+        exports = list(tree.body)
+        # LPUI loads larger widgets lazily. Only count explicitly published
+        # globals backed by an import from a frozen sibling module.
+        if name == 'lpui':
+            for fn in tree.body:
+                if isinstance(fn, ast.FunctionDef) and fn.name == '__getattr__':
+                    public = {k for n in fn.body if isinstance(n, ast.Global) for k in n.names}
+                    for n in ast.walk(fn):
+                        if (isinstance(n, ast.ImportFrom) and n.level == 1 and n.module
+                                and not (dependencies or {}).get('lpui.' + n.module)):
+                            exports.append(ast.ImportFrom(module=n.module, level=1, names=[
+                                a for a in n.names if (a.asname or a.name) in public]))
+        for node in exports:
             if name == 'asyncio' and isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == '_attrs':
                 for attr, sub in ast.literal_eval(node.value).items():
                     for key, item in modules.get('asyncio.' + sub, {}).items():

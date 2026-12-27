@@ -340,5 +340,16 @@
     {
       "example": "servo_center"
     }
+  ],
+  "lpui": [
+    {
+      "text": "使用 import lpui as ui。先释放其他 LCD 使用者，再用 with ui.Screen() as screen 管理显示。用 screen.grid() 获取矩形，用 page.add() 添加组件，调用 screen.show(page) 后循环执行 screen.update()。"
+    },
+    {
+      "example": "lpui_dashboard"
+    },
+    {
+      "text": "直接改变样式后调用 invalidate()。对 Canvas.image 绘图后可用局部坐标标记变化区域。用 page.schedule() 注册 Timer 或 Animation，回调要及时返回。"
+    }
   ]
 }

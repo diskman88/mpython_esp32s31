@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -33,6 +34,9 @@ void esp_vision_display_init0(void);
 uint32_t esp_vision_display_get_default_width(void);
 uint32_t esp_vision_display_get_default_height(void);
 esp_err_t esp_vision_display_init(uint32_t width, uint32_t height, uint32_t backlight);
+// Caller retains the aligned, default-size RGB565 canvas until deinit.
+esp_err_t esp_vision_display_init_shared(uint16_t *pixels, uint32_t backlight);
+esp_err_t esp_vision_display_begin_paint(void);
 void esp_vision_display_deinit(void);
 bool esp_vision_display_is_ready(void);
 
@@ -49,8 +53,11 @@ uint32_t esp_vision_display_get_backlight(void);
 esp_err_t esp_vision_display_set_backlight(uint32_t backlight);
 esp_err_t esp_vision_display_clear(bool display_off);
 esp_err_t esp_vision_display_write(const image_t *img, const esp_vision_display_draw_config_t *config);
+// Same-coordinate rectangles from a display-sized RGB565 canvas.
+#define ESP_VISION_DISPLAY_MAX_REGIONS 16
+esp_err_t esp_vision_display_update(const image_t *img, const rectangle_t *regions, size_t count);
 // Borrow the last RGB565 frame submitted to the panel. Call on the VM task;
-// the view expires on the next display write, clear or deinit. No panel readback.
+// the view expires on the next write, update, clear or deinit. No panel readback.
 esp_err_t esp_vision_display_get_frame(image_t *frame);
 
 // Exclusive panel lease for a renderer that manages its own draw buffers.

@@ -379,6 +379,15 @@
         "mpython_i18n"
       ],
       "source": "inventory"
+    },
+    {
+      "id": "lpui",
+      "title": "LPUI 轻量级界面",
+      "description": "页面、图层、组件、局部刷新与动画",
+      "items": [
+        "lpui"
+      ],
+      "source": "labplus"
     }
   ],
   "examples": [
@@ -754,6 +763,20 @@
       "description": "协程、线程、内存和自动化",
       "guide": "runtime-practice",
       "apiTopic": "runtime"
+    },
+    {
+      "id": "lpui",
+      "title": "LPUI 界面实践",
+      "description": "从自适应布局到交互应用",
+      "items": [
+        "lpui_dashboard",
+        "lpui_sheet",
+        "lpui_game",
+        "lpui_camera",
+        "lpui_player"
+      ],
+      "apiTopic": "lpui",
+      "guide": "lpui"
     }
   ],
   "official": {

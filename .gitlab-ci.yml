@@ -42,6 +42,7 @@ include:
   - local: '.gitlab/ci/docs.yml'
   - local: '.gitlab/ci/deploy.yml'
   - local: '.gitlab/ci/mcp.yml'
+  - local: '.gitlab/ci/labplus.yml'
 
 pre_commit:
   stage: check
@@ -178,6 +179,14 @@ check_readme_links:
       fi
     - python tools/ci/launchpad/build_identity.py "$BOARD" "$CI_COMMIT_SHA"
     - python tools/ci/irisfw/record_build.py "$BOARD"
+    # Capture before the intermediate frozen sources and qstr tables disappear.
+    - |
+      case "$BOARD" in
+        LABPLUS_Z20|LABPLUS_LEDONG_MAX_S31|LABPLUS_MPYTHON_V3_S3|LABPLUS_LEDONG_V2_S3)
+          python -c 'import jsonschema' || python -m pip install 'jsonschema>=4,<5'
+          python -B tools/labplus/release/prepare.py "build/$BOARD"/idf* ".cache/labplus-inputs/$BOARD"
+          ;;
+      esac
   after_script:
     - |
       if [ -d "build/$BOARD" ]; then
@@ -225,6 +234,7 @@ check_readme_links:
       - build/$BOARD/idf*/project_description.json
       - build/$BOARD/idf*/release-build-identity.json
       - build/$BOARD/idf*/irisfw-build.json
+      - .cache/labplus-inputs/$BOARD/
 
 # Qualified board/IDF pairs: P4/S3 use pinned v5.5.6; S31 requires v6.1.
 firmware:

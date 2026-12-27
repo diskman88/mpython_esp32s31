@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
 // SPDX-License-Identifier: Apache-2.0
 // Separate Labplus service shared by stdio and Streamable HTTP.
+import { searchKnowledge } from './labplus-search.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +15,7 @@ function displayGuidance(board) {
   if (!guide) return {}
   return { displayGuidance: {
     topic: guide.id, guidance: guide.body,
-    examples: board.examples.filter(e => e.modules.some(m => ['display', 'lvgl_port'].includes(m))).map(e => e.id),
+    examples: board.examples.filter(e => e.modules.some(m => ['display', 'lvgl_port', 'lpui'].includes(m))).map(e => e.id),
     states: Object.fromEntries((board.features || []).filter(f => f.id.startsWith('display.')).map(f => [f.id, f.status])),
     live: false,
   } }
@@ -26,7 +27,8 @@ function planDisplay(board, { scene, active, uses }) {
   if (!board.guides?.some(g => g.id === 'display-selection')) return null
   const has = id => board.capabilities.includes(id)
   const examples = new Set(board.examples.map(e => e.id))
-  const camera = scene === 'camera' || scene === 'camera_widgets'
+  const lpui = scene.startsWith('lpui_')
+  const camera = scene === 'camera' || scene === 'camera_widgets' || scene === 'lpui_camera'
   const widgets = scene === 'widgets' || scene === 'camera_widgets'
   const plan = {
     scene, active, live: false, topic: 'display-selection',
@@ -38,12 +40,13 @@ function planDisplay(board, { scene, active, uses }) {
     return { ...plan, available: true, owner: null, action: 'leave_unchanged', conflicts: uses }
   }
   if (!has('display.lcd')) return unavailable('display.lcd')
+  if (lpui && !has('display.lpui')) return unavailable('display.lpui')
   if (camera && !has('camera')) return unavailable('camera')
   if (scene === 'qr' && !has('graphics.qrcode')) return unavailable('graphics.qrcode')
   if (scene === 'photo' && !board.modules.image?.some(s => s.name === 'load')) return unavailable('image.load')
   if (scene === 'raw_touch' && !has('display.touch')) return unavailable('display.touch')
 
-  const owner = widgets || (active === 'lvgl' && scene !== 'raw_touch') ? 'lvgl' : 'display'
+  const owner = widgets || (!lpui && active === 'lvgl' && scene !== 'raw_touch') ? 'lvgl' : 'display'
   const lv = owner === 'lvgl'
   const lesson = id => [id, 'z20_' + id, 'v3_' + id, 'v2_' + id].find(key => examples.has(key)) || id
   const example = lv ? (camera ? 'lvgl_camera' : widgets ? (examples.has('lvgl_controls') ? 'lvgl_controls' : lesson('lvgl_buttons')) : null)
@@ -70,9 +73,9 @@ function planDisplay(board, { scene, active, uses }) {
         : 'Release lvgl_port outside callbacks before opening a direct display or raw touch handle.',
     }[action],
     releaseCameraIfCreated: camera,
-    refresh: lv ? (widgets && !camera ? 'Update widget properties' : 'Use a persistent RGB565 lv.canvas and invalidate it')
+    refresh: lpui ? 'screen.update()' : lv ? (widgets && !camera ? 'Update widget properties' : 'Use a persistent RGB565 lv.canvas and invalidate it')
       : 'lcd.write(img)',
-    cleanup: ['reuse', 'inspect'].includes(action) ? [] : lv ? ['lvgl_port.deinit()']
+    cleanup: ['reuse', 'inspect'].includes(action) ? [] : lpui ? ['screen.deinit()'] : lv ? ['lvgl_port.deinit()']
       : scene === 'raw_touch' ? ['tp.deinit()', 'lcd.deinit()'] : ['lcd.deinit()'],
   }
 }
@@ -165,8 +168,9 @@ function createServer(packs, records) {
     ...(b.assets ? { assetTool: 'list_assets', categories: [...new Set(b.assets.map(a => a.category))] } : {}),
     product: b.product, photos: b.photos || [], summary: b.summary, resources: b.resources, start: b.start, partitions: b.partitions,
   }))
-  tool('plan_display', 'Select one LCD owner before writing UI code. Infer the scene from the requested effect. Supply active from code or a verified observation, and uses for simultaneous resources in the proposed code. Static only.', {
-    scene: z.enum(['offscreen', 'drawing', 'photo', 'qr', 'camera', 'raw_touch', 'widgets', 'camera_widgets']),
+  tool('plan_display', 'Select one LCD owner before writing UI code. For LPUI use lpui_dashboard for general widgets or the matching lpui_* scene. Infer other scenes from the requested effect. Supply active from code or a verified observation, and uses for simultaneous resources in the proposed code. Static only.', {
+    scene: z.enum(['offscreen', 'drawing', 'photo', 'qr', 'camera', 'raw_touch', 'widgets', 'camera_widgets',
+      'lpui_dashboard', 'lpui_camera', 'lpui_sheet', 'lpui_game', 'lpui_player']),
     active: z.enum(['none', 'display', 'lvgl', 'unknown']).default('unknown'),
     uses: z.array(z.enum(['display', 'raw_touch', 'lvgl'])).default([]),
   }, planDisplay)
@@ -399,7 +403,7 @@ function createServer(packs, records) {
       if (a.symbol !== undefined && !Object.hasOwn(symbols,a.symbol)) return null
       return {appSha256:b.inventory.appSha256, module:a.module, live:false, ...metadata,
         ...apiReference(topics,a.module,b.target),
-        ...(['display','lvgl','lvgl_port','lcd_touch'].includes(a.module) ? displayGuidance(b) : {}),
+        ...(['display','lvgl','lvgl_port','lcd_touch','lpui'].includes(a.module) ? displayGuidance(b) : {}),
         symbols:a.symbol === undefined ? symbols : {[a.symbol]:symbols[a.symbol]} }
     })
   tool('list_modules', 'Board-specific modules and symbol counts.', {}, (b,_,topics) =>
@@ -420,6 +424,11 @@ function createServer(packs, records) {
   tool('get_concept', 'Read a guide using its topic ID and language.', {
     topic: z.string(), lang: z.enum(['zh_CN', 'en']).default('zh_CN'),
   }, (b, a) => b.guides.find(g => g.id === a.topic && g.lang === a.lang))
+  tool('search_knowledge', 'Find relevant APIs, lessons, guides and enabled features by a Chinese or English task description. Ranked matches are suggestions. Verify exact IDs with get_api, get_example, get_concept or check_capability.', {
+    query: z.string().trim().min(1).max(256),
+    kind: z.enum(['example', 'api', 'guide', 'capability']).optional(),
+    limit: z.number().int().positive().max(30).default(8),
+  }, (b, a) => searchKnowledge(b, a.query, a.limit, a.kind))
   tool('search_docs', 'Search Chinese or English labels, symbols, pins, examples, resources and guides.', {
     ...query, limit: z.number().int().positive().max(50).default(12),
   }, (b, a) => {
